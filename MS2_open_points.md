@@ -17,7 +17,7 @@ Sections 3 and 4 are 35 of the 95 points. Section 5 is the largest single part, 
 
 **Update 17 Nov:** the feedback on Milestone 1 is in `MS1_feedback.md`, and the draft now answers its four points (meetup poll and attendance, group size not met, safety beyond the word filter, a pilot with real groups); see the first table in `MS2_Report_draft_notes.md`.
 
-**A draft of the whole report in English (8 pages) is on this branch:** `MS2_Report_EN_draft.docx` and `.pdf`. `MS2_Report_draft_notes.md` lists what was changed in each of your parts and seven decisions that are still yours. Please read your own sections and answer those seven points; after that the final version is translated into Chinese and zipped.
+**A draft of the whole report is on this branch, in English and in Chinese (8 pages each):** `MS2_Report_EN_draft.docx` / `.pdf` and `MS2_Report_ZH_draft.docx` / `.pdf`. Chiang, Joanna: the Chinese is Dustin's translation and needs your read. `MS2_Report_draft_notes.md` lists what was changed in each of your parts and seven decisions that are still yours. Please read your own sections and answer those seven points; after that the final version is translated into Chinese and zipped.
 
 ## Section 1
 

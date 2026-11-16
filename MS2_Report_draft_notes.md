@@ -2,6 +2,15 @@
 
 Draft: `MS2_Report_EN_draft.docx` / `.pdf`, 8 pages, all six sections in the order of the brief. It is built from Chiang's sections 1 and 2 (`ms2_Q1&Q2.pdf`), Felix's sections 3 and 4 (the v2 version), and two new sections 5 and 6 written from the code. The PDF was made with LibreOffice; if you export from Word, check that it is still 8 pages and that no table is split. The figures are in `figures/` (the two diagrams as editable `.svg`). Dustin, 17 Nov 2026.
 
+## The Chinese version (for Chiang and Joanna)
+
+`MS2_Report_ZH_draft.docx` / `.pdf` is the same report in Traditional Chinese, also 8 pages. I translated it; please read it as native speakers and change whatever sounds wrong. It is built from one table of sentence pairs, so if you send me corrections (or mark them in the docx), I put them in and both versions stay in step.
+
+- Where the English kept your sentences, the Chinese uses your own wording: Chiang's from `ms2_Q1&Q2.pdf`, and the findings F1 to F4 as they stand in the submitted Milestone 1.
+- Terms I chose and am not sure about: 小組 (for a matched group, as in Milestone 1), 房間方塊 (room tile), 敏感字眼審查 (word filter, the Milestone 1 term), 聚會規劃 (meetup plan), 「我會到」 ("I'm in"), 試辦 (pilot), 中介資料表 (junction table), 來自的國家 (home country), 停用帳號 (suspend an account).
+- The button texts in section 2.2 and the screenshots stay in English, because the website is in English so far. The labels inside Felix's three diagrams also stay in English.
+- Table captions are not in italics in the Chinese version.
+
 ## New since the first draft: the feedback on Milestone 1
 
 The professor's feedback (`MS1_feedback.md`) praises the problem definition and the requirements work, and then asks for four things. The draft now answers each of them. Nothing of this is built yet; it is specified in section 1 and planned in section 6.3.
