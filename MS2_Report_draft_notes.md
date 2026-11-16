@@ -13,7 +13,7 @@ The professor's feedback (`MS1_feedback.md`) praises the problem definition and 
 | Safety beyond the word filter: reporting, blocking, administrator, data protection | Feature "Report and block" in Table 2, a row in Table 3, a safety point in 6.2 |
 | Small in-person gatherings to measure participation, quality and willingness to come again | Pilot with two or three real groups in Table 12 (3 to 14 Dec), results shown in Milestone 4 |
 
-Dustin's decision behind the second row: BUJU still sets no place and no time, but it now carries the planning.
+Dustin's decision behind the second row: BUJU still sets no place and no time, but it now carries the planning. Table 3 also names interview 1 as a reason for the attendance step (the interviewee's point that people sign up and then do not come), and the meetup plan lets a group start a new poll to meet again, because he named meeting the same people several times as the first condition for friendship.
 
 ## Sections 1 and 2 (Chiang)
 
