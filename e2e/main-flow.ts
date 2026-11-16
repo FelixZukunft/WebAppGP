@@ -86,14 +86,14 @@ type TestStudent = {
 };
 
 const OTHER_STUDENTS: TestStudent[] = [
-  { studentId: "b11902031", displayName: "Mei", studentType: "local", native: ["zh"], learning: [["en", "intermediate"], ["de", "beginner"]], interests: ["Food & night markets", "Music"] },
-  { studentId: "b12705014", displayName: "Yu-Ting", studentType: "local", native: ["zh", "nan"], learning: [["en", "advanced"]], interests: ["Hiking", "Photography"] },
-  { studentId: "r13922108", displayName: "Wei", studentType: "local", native: ["zh"], learning: [["ja", "beginner"]], interests: ["Games", "Movies & series"] },
-  { studentId: "b13303077", displayName: "Hsin-Yi", studentType: "local", native: ["zh"], learning: [["en", "beginner"], ["ko", "beginner"]], interests: ["Coffee & tea", "Art & museums"] },
-  { studentId: "t14a01001", displayName: "Tom", studentType: "international", native: ["en"], learning: [["zh", "beginner"]], interests: ["Hiking", "Food & night markets"], homeCountry: "Canada" },
-  { studentId: "t14a01002", displayName: "Sakura", studentType: "international", native: ["ja"], learning: [["zh", "intermediate"]], interests: ["Photography", "Coffee & tea"], homeCountry: "Japan" },
-  { studentId: "t14a01003", displayName: "Min-jun", studentType: "international", native: ["ko"], learning: [["zh", "beginner"], ["en", "intermediate"]], interests: ["Games", "Music"], homeCountry: "South Korea" },
-  { studentId: "t14a01004", displayName: "Léa", studentType: "international", native: ["fr"], learning: [["zh", "beginner"]], interests: ["Art & museums", "Travel"], homeCountry: "France" },
+  { studentId: "b00000001", displayName: "Mei", studentType: "local", native: ["zh"], learning: [["en", "intermediate"], ["de", "beginner"]], interests: ["Food & night markets", "Music"] },
+  { studentId: "b00000002", displayName: "Yu-Ting", studentType: "local", native: ["zh", "nan"], learning: [["en", "advanced"]], interests: ["Hiking", "Photography"] },
+  { studentId: "r00000003", displayName: "Wei", studentType: "local", native: ["zh"], learning: [["ja", "beginner"]], interests: ["Games", "Movies & series"] },
+  { studentId: "b00000004", displayName: "Hsin-Yi", studentType: "local", native: ["zh"], learning: [["en", "beginner"], ["ko", "beginner"]], interests: ["Coffee & tea", "Art & museums"] },
+  { studentId: "t00000002", displayName: "Tom", studentType: "international", native: ["en"], learning: [["zh", "beginner"]], interests: ["Hiking", "Food & night markets"], homeCountry: "Canada" },
+  { studentId: "t00000003", displayName: "Sakura", studentType: "international", native: ["ja"], learning: [["zh", "intermediate"]], interests: ["Photography", "Coffee & tea"], homeCountry: "Japan" },
+  { studentId: "t00000004", displayName: "Min-jun", studentType: "international", native: ["ko"], learning: [["zh", "beginner"], ["en", "intermediate"]], interests: ["Games", "Music"], homeCountry: "South Korea" },
+  { studentId: "t00000005", displayName: "Léa", studentType: "international", native: ["fr"], learning: [["zh", "beginner"]], interests: ["Art & museums", "Travel"], homeCountry: "France" },
 ];
 
 /** Signs a student up over the API, saves the profile and puts them into the queue of a room. */
@@ -147,7 +147,8 @@ async function check(name: string, run: () => Promise<void>): Promise<void> {
   }
 }
 
-const ME = "t14902123"; // the student the browser plays: an exchange student from Germany
+const ME = "t00000001"; // the student the browser plays: an exchange student from Germany.
+// All student IDs in this file are made up (zeros), so that none of them can belong to a real student.
 let browser: Browser | undefined;
 
 async function main(): Promise<void> {
@@ -257,9 +258,9 @@ async function main(): Promise<void> {
     await b.click("Meet friends");
     await b.click("Café");
     await b.waitForText("Bring a friend (optional)");
-    await b.type('input[name="friendStudentId"]', "b11902031");
+    await b.type('input[name="friendStudentId"]', "b00000001");
     await b.click("Join tonight's matching");
-    await b.waitForText("Together with b11902031");
+    await b.waitForText("Together with b00000001");
     await shot("08-waiting");
   });
 
@@ -310,7 +311,7 @@ async function main(): Promise<void> {
 
   await check("the saved profile is shown again after a reload", async () => {
     await b.goto(`${BASE}/profile`);
-    await b.waitForText("Signed in as t14902123");
+    await b.waitForText("Signed in as t00000001");
     const name = await b.eval<string>(`document.querySelector('input[name="displayName"]').value`);
     if (name !== "Jonas") throw new Error(`display name is "${name}"`);
     await shot("11-profile-saved", true);
