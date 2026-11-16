@@ -61,7 +61,7 @@ The brief asks for: updated problem definition and interview findings, final lis
 - [x] Test cases: ten in the draft, eight of them really run, two (word filter, reports) with the expected result only.
 - [x] Known issues and test results so far: in the draft.
 - [ ] Unfinished items with a planned week, and the next tasks of each member: the draft has a proposal. Chiang, Joanna, Felix: check your own rows.
-- [ ] Work plan for Milestones 3 and 4: the draft gives weeks, not dates. Does anyone have the two dates?
+- [ ] Work plan for Milestones 3 and 4: the draft plans with Milestone 3 on 2 December and Milestone 4 on 16 December (it may be 23 December). Say so if you have other dates.
 
 ## The report as a whole
 
