@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/* The look follows the team's hand-drawn wireframes: warm paper, sepia ink,
+   a peach marker for "you are here", and one strong colour for the main action.
+
+   Design rules used here:
+   - the palette is built in OKLCH, so equal lightness looks equal
+   - borders use an alpha colour, so they blend into any background
+   - nested corners: inner radius = outer radius - padding
+   - gradients are mixed "in oklch", so they do not turn grey in the middle
+   - full-height areas use dvh, which also works in Safari on a phone */
+@theme {
+  --color-paper: oklch(0.972 0.014 80);
+  --color-card: oklch(0.992 0.006 85);
+  --color-ink: oklch(0.33 0.035 55);
+  --color-ink-soft: oklch(0.5 0.035 55);
+  --color-line: oklch(0.33 0.035 55 / 0.14);
+  --color-line-strong: oklch(0.33 0.035 55 / 0.3);
+  --color-peach: oklch(0.88 0.075 68);
+  --color-peach-soft: oklch(0.945 0.04 70);
+  --color-lantern: oklch(0.55 0.19 33);
+  --color-lantern-dark: oklch(0.47 0.17 33);
+  --color-leaf: oklch(0.47 0.1 160);
+  --color-leaf-soft: oklch(0.95 0.035 160);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+
+  /* one radius scale; a tile (24px) with 8px padding holds elements of 16px, and so on */
+  --radius-tile: 24px;
+  --radius-inner: 16px;
+  --radius-chip: 12px;
+
+  /* soft shadows in the ink colour, never pure black */
+  --shadow-soft: 0 1px 1px oklch(0.33 0.035 55 / 0.05), 0 8px 20px -8px oklch(0.33 0.035 55 / 0.18);
+  --shadow-lift: 0 1px 1px oklch(0.33 0.035 55 / 0.06), 0 14px 30px -10px oklch(0.33 0.035 55 / 0.28);
+}
+
+html {
+  background: oklch(0.93 0.02 75);
+}
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lantern);
+  outline-offset: 2px;
+}
+
+/* ---------- textures, so the screens are not flat ---------- */
+
+/* film grain: a tiny noise pattern laid over a surface */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.28  0 0 0 0 0.16  0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* warm glow, like a lantern above the page */
+.glow {
+  background:
+    radial-gradient(120% 70% at 85% -10% in oklch, oklch(0.84 0.13 50 / 0.75), transparent 60%),
+    radial-gradient(90% 60% at 0% 0% in oklch, oklch(0.9 0.08 85 / 0.9), transparent 65%),
+    var(--color-paper);
+}
+
+/* a tile that can be pressed */
+.tile {
+  border-radius: var(--radius-tile);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-soft);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+.tile:active {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .tile:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile:hover,
+  .tile:active {
+    transition: none;
+    transform: none;
+  }
+}

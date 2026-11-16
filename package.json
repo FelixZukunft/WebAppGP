@@ -2,6 +2,7 @@
   "name": "buju",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "不揪？BUJU: matches local and international NTU students into small groups",
   "workspaces": [
     "shared",
@@ -18,9 +19,13 @@
     "start": "npm run start -w server",
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
-    "match": "npm run match -w server"
+    "match": "npm run match -w server",
+    "check:browser": "npm run build && tsx e2e/main-flow.ts"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

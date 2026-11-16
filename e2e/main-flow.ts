@@ -1,0 +1,361 @@
+// Browser check of the main flow, the way a student uses BUJU on a phone:
+// sign in with a code -> fill in the profile -> pick a room -> wait -> (matching runs) -> see the group.
+//
+//   npm run check:browser
+//
+// It builds nothing fake: a real server on its own port, a real (throwaway) PostgreSQL database,
+// a real headless Chrome. The screenshots land in docs/screenshots/.
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { config } from "dotenv";
+import pg from "pg";
+import { Browser } from "./cdp";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const SERVER_DIR = `${ROOT}server`;
+const SHOTS = `${ROOT}docs/screenshots`;
+const PORT = 3199;
+const BASE = `http://127.0.0.1:${PORT}`;
+const DB_NAME = "buju_browser_check";
+
+config({ path: `${ROOT}.env`, quiet: true });
+const mainDatabase = new URL(process.env.DATABASE_URL!);
+const checkDatabase = new URL(mainDatabase);
+checkDatabase.pathname = `/${DB_NAME}`;
+const serverEnv = { ...process.env, PORT: String(PORT), DATABASE_URL: checkDatabase.href, SIGN_IN_LIMIT: "1000", NODE_ENV: "development" };
+
+// ---------- the throwaway database and server ----------
+
+async function sql(statement: string): Promise<void> {
+  const admin = new URL(mainDatabase);
+  admin.pathname = "/postgres";
+  const client = new pg.Client({ connectionString: admin.href });
+  await client.connect();
+  try {
+    await client.query(statement);
+  } finally {
+    await client.end();
+  }
+}
+
+let serverLog = "";
+let server: ChildProcess | undefined;
+
+async function startServer(): Promise<void> {
+  await sql(`DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)`);
+  await sql(`CREATE DATABASE ${DB_NAME}`);
+  execFileSync("npx", ["prisma", "migrate", "deploy"], { cwd: SERVER_DIR, env: serverEnv, stdio: "pipe" });
+  execFileSync("npx", ["tsx", "prisma/seed.ts"], { cwd: SERVER_DIR, env: serverEnv, stdio: "pipe" });
+
+  server = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], { cwd: SERVER_DIR, env: serverEnv });
+  server.stdout!.on("data", (chunk) => (serverLog += chunk));
+  server.stderr!.on("data", (chunk) => (serverLog += chunk));
+  for (let i = 0; i < 100; i++) {
+    if (server.exitCode !== null) throw new Error(`the server stopped early (is port ${PORT} taken?)\n${serverLog}`);
+    const up = await fetch(`${BASE}/api/me`).then((r) => r.status === 401, () => false);
+    if (up) return;
+    await sleep(100);
+  }
+  throw new Error(`the server did not start\n${serverLog}`);
+}
+
+/** Without SMTP settings the server prints each login code in its log. This reads the newest one for an address. */
+async function loginCodeFor(studentId: string): Promise<string> {
+  const pattern = new RegExp(`login code for ${studentId}@ntu\\.edu\\.tw: (\\d{6})`, "g");
+  for (let i = 0; i < 50; i++) {
+    const found = [...serverLog.matchAll(pattern)].at(-1);
+    if (found) return found[1]!;
+    await sleep(100);
+  }
+  throw new Error(`no login code for ${studentId} in the server log`);
+}
+
+// ---------- other students, so there is someone to be matched with ----------
+// They sign up through the same API as everyone else; nothing is written into the database directly.
+
+type TestStudent = {
+  studentId: string;
+  displayName: string;
+  studentType: "local" | "international";
+  native: string[];
+  learning: [code: string, level: "beginner" | "intermediate" | "advanced"][];
+  interests: string[];
+  homeCountry?: string;
+};
+
+const OTHER_STUDENTS: TestStudent[] = [
+  { studentId: "b11902031", displayName: "Mei", studentType: "local", native: ["zh"], learning: [["en", "intermediate"], ["de", "beginner"]], interests: ["Food & night markets", "Music"] },
+  { studentId: "b12705014", displayName: "Yu-Ting", studentType: "local", native: ["zh", "nan"], learning: [["en", "advanced"]], interests: ["Hiking", "Photography"] },
+  { studentId: "r13922108", displayName: "Wei", studentType: "local", native: ["zh"], learning: [["ja", "beginner"]], interests: ["Games", "Movies & series"] },
+  { studentId: "b13303077", displayName: "Hsin-Yi", studentType: "local", native: ["zh"], learning: [["en", "beginner"], ["ko", "beginner"]], interests: ["Coffee & tea", "Art & museums"] },
+  { studentId: "t14a01001", displayName: "Tom", studentType: "international", native: ["en"], learning: [["zh", "beginner"]], interests: ["Hiking", "Food & night markets"], homeCountry: "Canada" },
+  { studentId: "t14a01002", displayName: "Sakura", studentType: "international", native: ["ja"], learning: [["zh", "intermediate"]], interests: ["Photography", "Coffee & tea"], homeCountry: "Japan" },
+  { studentId: "t14a01003", displayName: "Min-jun", studentType: "international", native: ["ko"], learning: [["zh", "beginner"], ["en", "intermediate"]], interests: ["Games", "Music"], homeCountry: "South Korea" },
+  { studentId: "t14a01004", displayName: "Léa", studentType: "international", native: ["fr"], learning: [["zh", "beginner"]], interests: ["Art & museums", "Travel"], homeCountry: "France" },
+];
+
+/** Signs a student up over the API, saves the profile and puts them into the queue of a room. */
+async function signUpOverApi(student: TestStudent, roomName: string | null): Promise<void> {
+  let cookie = "";
+  async function api(method: string, path: string, body?: unknown): Promise<any> {
+    const response = await fetch(`${BASE}/api${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const setCookie = response.headers.get("set-cookie");
+    if (setCookie) cookie = setCookie.split(";")[0]!;
+    const json = response.status === 204 ? null : await response.json();
+    if (!response.ok) throw new Error(`${method} ${path} -> ${response.status} ${JSON.stringify(json)}`);
+    return json?.data;
+  }
+
+  await api("POST", "/login-codes", { studentId: student.studentId });
+  await api("POST", "/session", { studentId: student.studentId, code: await loginCodeFor(student.studentId) });
+  const options = await api("GET", "/options");
+  await api("PUT", "/me/profile", {
+    displayName: student.displayName,
+    studentType: student.studentType,
+    goal: "both",
+    languages: [
+      ...student.native.map((code) => ({ code, kind: "native", level: "native" })),
+      ...student.learning.map(([code, level]) => ({ code, kind: "learning", level })),
+    ],
+    interestIds: options.interests.filter((i: any) => student.interests.includes(i.nameEn)).map((i: any) => i.id),
+    homeCountry: student.homeCountry ?? "",
+    showHomeCountry: Boolean(student.homeCountry),
+  });
+  if (roomName) {
+    const room = options.rooms.find((r: any) => r.nameEn === roomName);
+    await api("POST", `/rooms/${room.id}/requests`, {});
+  }
+}
+
+// ---------- the checks ----------
+
+const results: string[] = [];
+async function check(name: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+    results.push(`ok    ${name}`);
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    console.log(`FAIL  ${name}`);
+    throw new Error(`check failed: ${name}\n${error instanceof Error ? error.message : error}`);
+  }
+}
+
+const ME = "t14902123"; // the student the browser plays: an exchange student from Germany
+let browser: Browser | undefined;
+
+async function main(): Promise<void> {
+  mkdirSync(SHOTS, { recursive: true });
+  await startServer();
+  for (const student of OTHER_STUDENTS) await signUpOverApi(student, "Night market");
+
+  browser = await Browser.launch();
+  const b = browser;
+  const shot = (name: string, fullPage = false) => b.screenshot(`${SHOTS}/${name}.png`, fullPage);
+  await b.viewport(390, 844, true); // a phone
+
+  await check("the sign-in screen loads", async () => {
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Sign in with your NTU student ID");
+    await shot("01-sign-in");
+  });
+
+  await check("something that is not a student ID is refused before anything is sent", async () => {
+    await b.type('input[name="studentId"]', "hello@gmail.com");
+    await b.click("Send my code");
+    await b.waitForText("A student ID looks like b12345678");
+    if (/login code for hello/.test(serverLog)) throw new Error("a code was sent anyway");
+  });
+
+  await check("a student ID gets a code, sent to the NTU address", async () => {
+    await b.type('input[name="studentId"]', ME.toUpperCase()); // capitals are accepted
+    await b.click("Send my code");
+    await b.waitForText(`We sent it to ${ME}@ntu.edu.tw`);
+  });
+
+  const code = await loginCodeFor(ME);
+
+  await check("a wrong code is refused and says how many tries are left", async () => {
+    await b.type('input[name="code"]', code === "000000" ? "111111" : "000000");
+    await b.click("Sign in");
+    await b.waitForText("That code is not right. 4 tries left.");
+    await shot("02-wrong-code");
+  });
+
+  await check("the right code signs in and leads to the empty profile", async () => {
+    await b.type('input[name="code"]', code);
+    await b.click("Sign in");
+    await b.waitForText("Tell us a bit about you");
+  });
+
+  await check("an empty profile is not saved, and every missing field is named", async () => {
+    await b.click("Save and find a group");
+    await b.waitForText("Choose a display name with at least 2 characters");
+    await b.waitForText("Say whether you are a local or an international student");
+    await b.waitForText("Add at least one native language");
+    await b.waitForText("Pick at least one interest");
+    await shot("03-profile-errors", true);
+  });
+
+  await check("the profile can be filled in by tapping", async () => {
+    await b.type('input[name="displayName"]', "Jonas");
+    await b.click("International student", "I am a");
+    await b.click("Both", "I am here for");
+    await b.click("German", "I speak (native)");
+    await b.click("Mandarin", "I am learning");
+    await b.click("Hiking", "I like");
+    await b.click("Food & night markets", "I like");
+    await b.type('input[name="realName"]', "Jonas Weber");
+    await b.type('input[name="homeCountry"]', "Germany");
+    await b.eval(`document.querySelector('[aria-label="Show my home country to my group"]').click()`);
+    await b.waitForText("Shown to my group");
+    await shot("04-profile", true);
+  });
+
+  await check("saving the profile opens the first filter screen", async () => {
+    await b.click("Save and find a group");
+    await b.waitForText("What are you looking for?");
+    await b.waitForText("Hi Jonas");
+    await shot("05-filter-kind");
+  });
+
+  await check("the second filter screen shows the rooms from the database", async () => {
+    await b.click("Meet friends");
+    await b.waitForText("What are you up for?");
+    for (const room of ["Night market", "Beach", "Campus", "Café"]) await b.waitForText(room);
+    await shot("06-filter-rooms");
+  });
+
+  await check("a tap on a room opens the sheet to join tonight's matching", async () => {
+    await b.click("Night market");
+    await b.waitForText("Join tonight's matching");
+    await shot("07-join-sheet");
+  });
+
+  await check("a friend who has no account is refused", async () => {
+    await b.type('input[name="friendStudentId"]', "b99999999");
+    await b.click("Join tonight's matching");
+    await b.waitForText("Your friend has to sign in to BUJU once");
+  });
+
+  await check("joining leads to 'matching in progress'", async () => {
+    await b.type('input[name="friendStudentId"]', "");
+    await b.eval(`(() => { const el = document.querySelector('input[name="friendStudentId"]'); el.focus(); el.select(); document.execCommand("delete"); })()`);
+    await b.click("Join tonight's matching");
+    await b.waitForText("We'll find your group tonight.");
+    await b.waitForText("On your own");
+  });
+
+  await check("a second room can be joined together with a friend", async () => {
+    await b.click("Join another room");
+    await b.click("Meet friends");
+    await b.click("Café");
+    await b.waitForText("Bring a friend (optional)");
+    await b.type('input[name="friendStudentId"]', "b11902031");
+    await b.click("Join tonight's matching");
+    await b.waitForText("Together with b11902031");
+    await shot("08-waiting");
+  });
+
+  await check("a room the student already waits in is marked, and joining twice is not offered", async () => {
+    await b.goto(`${BASE}/match/interest`);
+    await b.waitForText("waiting");
+    await shot("09-rooms-waiting");
+    await b.click("Night market");
+    await b.waitForText("You are already in tonight's matching for this room");
+    if (await b.hasText("Join tonight's matching")) throw new Error("the join button is still offered");
+  });
+
+  await check("the language rooms are listed on their own screen", async () => {
+    await b.goto(`${BASE}/match/language`);
+    await b.waitForText("Which languages?");
+    for (const room of ["Mandarin–English", "Mandarin–Japanese", "Mandarin–Korean"]) await b.waitForText(room);
+    await shot("13-language-rooms");
+  });
+
+  await check("before the matching ran, there is no group", async () => {
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("No group yet");
+  });
+
+  let matchingOutput = "";
+  await check("the matching forms mixed groups from the nine students waiting for the night market", async () => {
+    matchingOutput = execFileSync("npx", ["tsx", "src/matching/cli.ts"], { cwd: SERVER_DIR, env: serverEnv, encoding: "utf8" });
+    writeFileSync(`${SHOTS}/matching-run.txt`, matchingOutput);
+    if (!/Night market.*\b9\b.*\b2\b.*\b9\b.*\b0\b/.test(matchingOutput)) throw new Error(`unexpected result:\n${matchingOutput}`);
+  });
+
+  await check("the group page shows the group, with public profile fields only", async () => {
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("Your groups");
+    await b.waitForText("Night market");
+    await b.waitForText("you");
+    if (await b.hasText("@ntu.edu.tw")) throw new Error("an email address is visible");
+    if (await b.hasText("Jonas Weber")) throw new Error("the real name is visible although it is switched off");
+    await b.waitForText("Germany"); // the home country was switched on
+    await shot("10-groups", true);
+  });
+
+  await check("the café request is still waiting, because nobody else joined that room", async () => {
+    await b.goto(`${BASE}/waiting`);
+    await b.waitForText("Café");
+    if (await b.hasText("Night market")) throw new Error("the matched request is still listed as waiting");
+  });
+
+  await check("the saved profile is shown again after a reload", async () => {
+    await b.goto(`${BASE}/profile`);
+    await b.waitForText("Signed in as t14902123");
+    const name = await b.eval<string>(`document.querySelector('input[name="displayName"]').value`);
+    if (name !== "Jonas") throw new Error(`display name is "${name}"`);
+    await shot("11-profile-saved", true);
+  });
+
+  await check("the layout also holds on a desktop screen", async () => {
+    await b.viewport(1280, 800, false);
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("Your groups");
+    await shot("12-desktop-groups");
+    await b.viewport(390, 844, true);
+  });
+
+  await check("signing out leads back to the sign-in screen", async () => {
+    await b.goto(`${BASE}/profile`);
+    await b.click("Sign out");
+    await b.waitForText("Sign in with your NTU student ID");
+  });
+
+  await check("no errors in the browser console", async () => {
+    if (b.errors.length > 0) throw new Error(b.errors.join("\n"));
+  });
+
+  writeFileSync(`${SHOTS}/browser-check.txt`, `${results.join("\n")}\n\n${results.length} checks passed\n`);
+  console.log(`\n${results.length} checks passed. Screenshots: docs/screenshots/`);
+}
+
+async function cleanUp(): Promise<void> {
+  await browser?.close().catch(() => {});
+  if (server && server.exitCode === null) {
+    server.kill("SIGTERM");
+    await once(server, "exit");
+  }
+  await sql(`DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)`).catch(() => {});
+}
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => void cleanUp().then(() => process.exit(1)));
+}
+
+try {
+  await main();
+} catch (error) {
+  console.error(`\n${error instanceof Error ? error.message : error}`);
+  process.exitCode = 1;
+} finally {
+  await cleanUp();
+}

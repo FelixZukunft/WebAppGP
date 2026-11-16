@@ -27,4 +27,6 @@ export const env = {
       }
     : null,
   mailFrom: process.env.MAIL_FROM ?? "BUJU <no-reply@buju.local>",
+  // how many sign-in calls one address may make in 15 minutes
+  signInLimit: Number(process.env.SIGN_IN_LIMIT ?? 10),
 };

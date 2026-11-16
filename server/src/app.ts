@@ -6,6 +6,7 @@ import express, { Router, type Express } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { requireUser } from "./auth";
+import { env } from "./env";
 import { errorHandler, notFound } from "./http";
 import type { Mailer } from "./mail";
 import { groupRoutes } from "./routes/groups";
@@ -19,10 +20,10 @@ export function createApp(options: { mailer: Mailer; rateLimits?: boolean }): Ex
   app.use(express.json({ limit: "20kb" }));
   app.use(cookieParser());
 
-  // At most 10 sign-in calls per 15 minutes from one address, so nobody can guess codes by trying.
+  // At most 10 sign-in calls per 15 minutes from one address (SIGN_IN_LIMIT), so nobody can guess codes by trying.
   const signInLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 10,
+    limit: env.signInLimit,
     standardHeaders: true,
     legacyHeaders: false,
     skip: () => options.rateLimits === false,

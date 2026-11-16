@@ -1,0 +1,25 @@
+ok    the sign-in screen loads
+ok    something that is not a student ID is refused before anything is sent
+ok    a student ID gets a code, sent to the NTU address
+ok    a wrong code is refused and says how many tries are left
+ok    the right code signs in and leads to the empty profile
+ok    an empty profile is not saved, and every missing field is named
+ok    the profile can be filled in by tapping
+ok    saving the profile opens the first filter screen
+ok    the second filter screen shows the rooms from the database
+ok    a tap on a room opens the sheet to join tonight's matching
+ok    a friend who has no account is refused
+ok    joining leads to 'matching in progress'
+ok    a second room can be joined together with a friend
+ok    a room the student already waits in is marked, and joining twice is not offered
+ok    the language rooms are listed on their own screen
+ok    before the matching ran, there is no group
+ok    the matching forms mixed groups from the nine students waiting for the night market
+ok    the group page shows the group, with public profile fields only
+ok    the café request is still waiting, because nobody else joined that room
+ok    the saved profile is shown again after a reload
+ok    the layout also holds on a desktop screen
+ok    signing out leads back to the sign-in screen
+ok    no errors in the browser console
+
+23 checks passed

@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { hashLoginCode } from "../src/auth";
 import { prisma } from "../src/db";
 import { runMatching } from "../src/matching/run";
+import { createApp } from "../src/app";
 import { app, profile, resetDatabase, roomId, sentCodes, signIn, signInWithProfile } from "./helpers";
 
 beforeEach(resetDatabase);
@@ -70,6 +71,15 @@ describe("sign-in with a code", () => {
     expect(res.body.error.code).toBe("validation_failed");
     expect(res.body.error.fields).toHaveProperty("studentId");
     expect(await prisma.emailCode.count()).toBe(0);
+  });
+
+  it("stops answering sign-in calls after 10 tries from one address", async () => {
+    const limited = createApp({ mailer: { async sendLoginCode() {} } }); // rate limits on, as in production
+    for (let call = 1; call <= 10; call++) {
+      await request(limited).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
+    }
+    const blocked = await request(limited).post("/api/login-codes").send({ studentId: "b12345678" }).expect(429);
+    expect(blocked.body.error.code).toBe("too_many_attempts");
   });
 
   it("answers 401 without a session, and after signing out", async () => {
