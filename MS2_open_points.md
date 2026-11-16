@@ -1,6 +1,6 @@
 # MS2: what is still open before we submit
 
-State: Monday 16 Nov 2026. Deadline: Wednesday 18 Nov, 14:20, on NTU COOL. One zip per team with the PDF and its editable files, report of about 6 to 8 pages.
+State: Monday 16 Nov 2026, evening (updated after the first code was pushed). Deadline: Wednesday 18 Nov, 14:20, on NTU COOL. One zip per team with the PDF and its editable files, report of about 6 to 8 pages.
 
 ## Where each section stands
 
@@ -10,10 +10,12 @@ State: Monday 16 Nov 2026. Deadline: Wednesday 18 Nov, 14:20, on NTU COOL. One z
 | 2. User interface and flow | 15% | Chiang, Joanna | Draft with five wireframes and a user flow; points below still open |
 | 3. Architecture, front end and back end | 20% | Felix, Dustin | Written (`MS2_Q3&Q4_EN_v2.docx`); waits for Felix's OK |
 | 4. Database and API | 15% | Felix, Dustin | Written (same file) |
-| 5. Implementation progress and evidence | 25% | Felix, Dustin | Nothing yet: there is no code in the repo |
-| 6. Tests, risks and next steps | 10% | Chiang, Joanna | Nothing yet |
+| 5. Implementation progress and evidence | 25% | Felix, Dustin | A first slice runs on branch `feature/first-slice`; the section is drafted from it |
+| 6. Tests, risks and next steps | 10% | Chiang, Joanna | Drafted by Dustin from the code (10 test cases, 8 of them run); waits for Chiang and Joanna |
 
 Sections 3 and 4 are 35 of the 95 points. Section 5 is the largest single part, and the brief calls it the key of this milestone: design drawings alone are not enough.
+
+Dustin has a draft of the whole report in English (8 pages) that takes up the points below. He shares it once he has read it through himself.
 
 ## Section 1
 
@@ -41,23 +43,25 @@ The brief asks for: updated problem definition and interview findings, final lis
 ## Sections 3 and 4
 
 - [ ] Felix: OK on v2? The list of changes with reasons is in `MS2_Q3&Q4_v2_changes.md`.
-- [ ] Shorten to about three pages when the report is put together. The two sections are four pages now, and the whole report should be about six to eight.
+- [x] Length: in the full draft the two sections keep every sentence; the three figures are slightly smaller, and the whole report has 8 pages.
 - [ ] Figure and table numbers shift once sections 1 and 2 stand in front.
 
 ## Section 5
 
-- [ ] Code. Dustin is building a first slice on branch `feature/first-slice`: the database with all eleven tables, sign-in by code, profile, rooms and join requests, the screens at phone width, and tests. Felix: if you have already started coding, say so, so nothing is built twice.
-- [ ] Screenshots of the running website.
-- [ ] A list of finished functions and a list of unfinished ones.
+- [x] Code. Branch `feature/first-slice`: the database with all eleven tables, sign-in by code, profile, the two filter screens, joining a room, the matching (every evening at 20:00, or `npm run match`), and the group page. `README.md` on that branch says how to run it. Felix: please look at the branch before you write code of your own, so nothing is built twice.
+- [x] Tests: 32 automated tests (`npm test`) and a browser run of 23 steps (`npm run check:browser`) pass.
+- [x] Screenshots of the running website: `docs/screenshots/` on that branch.
+- [x] Lists of finished and unfinished functions: in the report draft.
+- [ ] Not built yet (Milestone 3): group chat, word filter, reports, emails, English/Chinese switch, deployment.
 - [ ] The repo link. This repo is private, so the professor cannot open it. Before submitting, make it public or invite him (Felix is the admin).
+- [ ] Merging `feature/first-slice` into `main`: Felix's call.
 
 ## Section 6
 
-- [ ] At least five test cases that cover the main functions and the important exceptions. Cases that were really run are marked as such.
-- [ ] Known issues and test results so far.
-- [ ] Unfinished items with a planned date for each.
-- [ ] Work plan for Milestones 3 and 4. Does anyone have the two dates?
-- [ ] The next tasks of each member.
+- [x] Test cases: ten in the draft, eight of them really run, two (word filter, reports) with the expected result only.
+- [x] Known issues and test results so far: in the draft.
+- [ ] Unfinished items with a planned week, and the next tasks of each member: the draft has a proposal. Chiang, Joanna, Felix: check your own rows.
+- [ ] Work plan for Milestones 3 and 4: the draft gives weeks, not dates. Does anyone have the two dates?
 
 ## The report as a whole
 
