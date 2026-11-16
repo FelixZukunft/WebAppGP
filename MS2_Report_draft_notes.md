@@ -1,26 +1,41 @@
 # MS2 report draft: what I changed in your parts, and what you need to decide
 
-Draft: `MS2_Report_EN_draft.docx` / `.pdf`, 8 pages, all six sections in the order of the brief. The PDF was made with LibreOffice; if you export from Word, check that it is still 8 pages and that no table is split. The figures are in `figures/` (the two diagrams as editable `.svg`). It is built from Chiang's sections 1 and 2 (`ms2_Q1&Q2.pdf`), Felix's sections 3 and 4 (the v2 version), and two new sections 5 and 6 written from the code. Dustin, 16 Nov 2026.
+Draft: `MS2_Report_EN_draft.docx` / `.pdf`, 8 pages, all six sections in the order of the brief. It is built from Chiang's sections 1 and 2 (`ms2_Q1&Q2.pdf`), Felix's sections 3 and 4 (the v2 version), and two new sections 5 and 6 written from the code. The PDF was made with LibreOffice; if you export from Word, check that it is still 8 pages and that no table is split. The figures are in `figures/` (the two diagrams as editable `.svg`). Dustin, 17 Nov 2026.
+
+## New since the first draft: the feedback on Milestone 1
+
+The professor's feedback (`MS1_feedback.md`) praises the problem definition and the requirements work, and then asks for four things. The draft now answers each of them. Nothing of this is built yet; it is specified in section 1 and planned in section 6.3.
+
+| The feedback asks for | Where the draft answers it |
+|---|---|
+| Matching rules, and what happens when the minimum group size is not met | Table 2 (matching row), flow 2, risks in 6.2: nobody is put into a group that breaks the rules; the request is tried again every evening; after three evenings a notice with a busier room; only two or three rooms at the start |
+| Activity scheduling and attendance confirmation | New feature "Meetup plan" in Table 2: the group votes on time and place in a poll, each member confirms with "I'm in", and after the date answers "did we meet" and "would I come again". Table 3 says why. Figure 2 shows the steps |
+| Safety beyond the word filter: reporting, blocking, administrator, data protection | Feature "Report and block" in Table 2, a row in Table 3, a safety point in 6.2 |
+| Small in-person gatherings to measure participation, quality and willingness to come again | Pilot with two or three real groups in Table 12 (3 to 14 Dec), results shown in Milestone 4 |
+
+Dustin's decision behind the second row: BUJU still sets no place and no time, but it now carries the planning.
 
 ## Sections 1 and 2 (Chiang)
 
 | Part | Kept | Changed or added | Why |
 |---|---|---|---|
-| 1.1 Problem | Your two sentences on exchange students | Added the local students' side, one sentence that says what BUJU does, and Table 1 with findings F1 to F4 from Milestone 1 | The brief asks for "interview findings", and sections 3 and 4 refer to F2 and F3 |
-| 1.2 Features | Your table and its three features | Filled in "Processing"; added the columns "User" and "Priority"; added the rows "Sign-in" and "Report" | You asked us to fill in processing; the brief suggests user and priority; sections 3 and 4 work with these five areas |
-| 1.3 Flows | Both flows | Flow 1 names the student ID and the code. Flow 2: "the next day" is now "at 20:00 the same evening, otherwise the request stays open for the next evening" | That is how the matching is designed and built |
-| 1.4 Changes | Your first two sentences and the sentence on filters | The rest is now Table 3. Three changes are new in the list: no place and time set by the platform, text chat only, matching once a day | Milestone 1 promised meetups, voice messages and calls; the report has to say that this changed |
-| 2.1 Wireframes | Your drawing, nothing redrawn | The second filter screen sits at the right end of the row; your handwritten notes are in the caption | Keeps the figure flat, so the report stays at 8 pages |
-| 2.2 User flow | Your steps | Redrawn. Added sign-in and the waiting step; "Fail" leads back to waiting; chat, report and leave are marked as planned. **"Vote for more function" is left out** | I could not tell what it means. Tell me and I put it back |
-| 2.3 Screens and requirements | Your three rows | Added a "Screen" column and two rows (matching in progress, group page) | Covers all five screens |
+| 1.1 Problem | Your two sentences on exchange students | The local students' side, one sentence that says what BUJU does, and Table 1 with findings F1 to F4 from Milestone 1 | The brief asks for "interview findings", and sections 3 and 4 refer to F2 and F3 |
+| 1.2 Features | Your table and its three features | "Processing" filled in; columns "User" and "Priority"; rows "Sign-in", "Meetup plan", "Report and block" | You asked us to fill in processing; the brief suggests user and priority; the last two rows come from the feedback |
+| 1.3 Flows | Both flows | Flow 1 names the student ID and the code. Flow 2: "the next day" is now "at 20:00 the same evening, otherwise tried again the next evening", and it ends with chat, vote and confirmation | That is how the matching is designed and built |
+| 1.4 Changes | Your first two sentences and the sentence on filters | The rest is Table 3 with six changes, among them: no place and time set by the platform but a poll; text chat only; no contact details shown; matching once a day; report, block, administrator | Milestone 1 promised meetups, voice messages, calls and "contact only if both sides want it"; the report has to say what became of them |
+| 2.1 Wireframes | Your drawing, nothing redrawn | The second filter screen sits at the right end of the row; your handwritten notes are in the caption | Keeps the figure flat |
+| 2.2 User flow | Your steps | Redrawn in the colours of the website. Added sign-in and waiting; "Fail" leads back to waiting; chat, "plan the meetup" and "after the date" are dashed (planned). **"Vote for more function" is left out as a separate box**: if you meant the vote on time and place, it is now "Plan the meetup" | I could not tell what it means |
+| 2.3 Screens and requirements | Your three rows | A "Screen" column and two rows (matching in progress, group page) | Covers all five screens |
 
 ## Sections 3 and 4 (Felix), on top of v2
 
 - Figures 1 to 3 are now Figures 3 to 5, Tables 1 to 5 are now Tables 5 to 9.
 - Table 6 (packages): `react-i18next` and `Socket.IO` carry a `*` (not in the code yet). The row "Running & testing" says supertest and a scripted run in headless Chrome where it said Playwright, because that is what the code uses.
 - Table 8 (endpoints): the endpoints that are not built yet carry a `*`.
-- Your three figures are slightly smaller (15.9 to 14.6 cm, 12.4 to 11.2 cm wide). With the original sizes the report has 9 pages.
-- No sentence of yours is cut.
+- 3.5: the sentence on place and time now ends with "helped by a poll and an attendance confirmation (planned, section 6.3)". Table 5: the matching cell of the front-end column is one line shorter. Both were my sentences from v2.
+- Your three figures are smaller: 15.9 to 14.6 cm, 12.4 to 10.8 cm, 15.9 to 14.6 cm wide. With the original sizes the report has 9 pages.
+- Layout of the whole report: top and bottom margins are 1.5 cm (were 2.0), and the first row of every table is in the peach of the website (was green).
+- No other sentence of yours is changed, and none is cut. The poll, blocking and the administrator are **not** in your sections 3 and 4: they need a few more tables and endpoints, which belong to Milestone 3.
 
 ## Sections 5 and 6 (new)
 
@@ -28,10 +43,13 @@ Written from the code on branch `feature/first-slice`. Every number in them (32 
 
 ## Decisions I need from you
 
-1. **Table 12, next tasks and weeks.** I filled in who does what and when, following the roles of Milestone 1 and the milestone dates (see point 2). These are proposals. Change what does not fit. One thing to keep in mind: the final project brief says in a footnote that PM and QA/QC are also expected to write some code. That is why Chiang has the test code and the word list, and Joanna the Chinese text file.
-2. **Milestones 3 and 4.** Dates as Dustin has them: Milestone 3 on 2 December, Milestone 4 on 16 or 23 December. The plan in Table 12 aims at 16 December, so it holds for both. Correct me if you have other dates.
+1. **Table 12, next tasks and dates.** I filled in who does what and when. These are proposals. The final project brief says in a footnote that PM and QA/QC are also expected to write some code, so Joanna has the poll screen (Milestone 1 gave her the "room and meetup pages") and Chiang the word list and the test code (Milestone 1: test cases and meetup testing).
+2. **Milestones 3 and 4.** Dates as Dustin has them: Milestone 3 on 2 December, Milestone 4 on 16 or 23 December. The plan aims at 16 December, so it holds for both.
 3. **Group page.** Chiang's note says users can search for a group and select their own. In the design the system forms the groups. The draft follows the design. Fine?
-4. **The room tiles.** "Night market", "Beach", "Campus", "Café" are read as "what are you up for", not as a booked place, because BUJU sets no place and no time. Fine?
+4. **The room tiles.** "Night market", "Beach", "Campus", "Café" are read as "what are you up for", not as a booked place. Fine?
 5. **The name.** 不揪 is "bù jiū" in pinyin, so the Latin spelling would be BUJIU. Is "BUJU" intended?
 6. **Repo.** It is private. Before we submit, someone has to make it public or invite the professor.
-7. **Report as a fifth feature with priority "Should".** Agree?
+7. **Three things from Milestone 1 that the draft does not take up.** Tell me if one of them should go back in:
+   - "someone leading" each group (it was part of priority 1 in Milestone 1). With the poll, any member can propose a time.
+   - the profile page was Chiang's in the Milestone 1 role table; it is already built in the first slice.
+   - "the first sessions are free" and the sentence on later fees. Milestone 2 does not ask about money; willingness to pay is in the interviews of Table 12.
