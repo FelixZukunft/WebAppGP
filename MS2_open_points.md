@@ -15,7 +15,7 @@ State: Monday 16 Nov 2026, evening (updated after the first code was pushed). De
 
 Sections 3 and 4 are 35 of the 95 points. Section 5 is the largest single part, and the brief calls it the key of this milestone: design drawings alone are not enough.
 
-Dustin has a draft of the whole report in English (8 pages) that takes up the points below. He shares it once he has read it through himself.
+**A draft of the whole report in English (8 pages) is on this branch:** `MS2_Report_EN_draft.docx` and `.pdf`. `MS2_Report_draft_notes.md` lists what was changed in each of your parts and seven decisions that are still yours. Please read your own sections and answer those seven points; after that the final version is translated into Chinese and zipped.
 
 ## Section 1
 
