@@ -1,0 +1,39 @@
+// The only data we prepare in advance: the interests and the starter rooms.
+// (The list of languages is a fixed list in shared/src/index.ts.)
+// Running this twice changes nothing, because every row is matched by its English name.
+import type { PrismaClient } from "./generated/prisma/client";
+
+export const INTERESTS = [
+  { nameEn: "Food & night markets", nameZh: "美食與夜市" },
+  { nameEn: "Coffee & tea", nameZh: "咖啡與茶" },
+  { nameEn: "Hiking", nameZh: "爬山" },
+  { nameEn: "Sports", nameZh: "運動" },
+  { nameEn: "Music", nameZh: "音樂" },
+  { nameEn: "Movies & series", nameZh: "電影與影集" },
+  { nameEn: "Games", nameZh: "遊戲" },
+  { nameEn: "Travel", nameZh: "旅行" },
+  { nameEn: "Photography", nameZh: "攝影" },
+  { nameEn: "Art & museums", nameZh: "藝術與博物館" },
+  { nameEn: "Reading", nameZh: "閱讀" },
+  { nameEn: "Cooking", nameZh: "料理" },
+];
+
+export const ROOMS = [
+  { type: "language", nameEn: "Mandarin–English", nameZh: "中文–英文" },
+  { type: "language", nameEn: "Mandarin–Japanese", nameZh: "中文–日文" },
+  { type: "language", nameEn: "Mandarin–Korean", nameZh: "中文–韓文" },
+  { type: "interest", nameEn: "Night market", nameZh: "夜市" },
+  { type: "interest", nameEn: "Beach", nameZh: "海邊" },
+  { type: "interest", nameEn: "Campus", nameZh: "校園" },
+  { type: "interest", nameEn: "Café", nameZh: "咖啡廳" },
+] as const;
+
+export async function seedBaseData(prisma: PrismaClient): Promise<void> {
+  for (const interest of INTERESTS) {
+    await prisma.interest.upsert({ where: { nameEn: interest.nameEn }, update: interest, create: interest });
+  }
+  for (const [index, room] of ROOMS.entries()) {
+    const data = { ...room, sortOrder: index };
+    await prisma.room.upsert({ where: { nameEn: room.nameEn }, update: data, create: data });
+  }
+}

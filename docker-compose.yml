@@ -1,0 +1,22 @@
+# Starts the PostgreSQL database for development:  docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: buju
+      POSTGRES_PASSWORD: buju
+      POSTGRES_DB: buju
+    ports:
+      - "5432:5432"
+    volumes:
+      - buju-db:/var/lib/postgresql/data
+      # creates the second database that the tests use
+      - ./server/prisma/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buju -d buju"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  buju-db:

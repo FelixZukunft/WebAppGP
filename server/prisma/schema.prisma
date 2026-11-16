@@ -1,0 +1,231 @@
+// The eleven tables of BUJU (report section 4.1).
+// Table and column names in the database use snake_case; the names in code use camelCase.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StudentType {
+  local
+  international
+}
+
+enum Goal {
+  language_exchange
+  meet_friends
+  both
+}
+
+enum LanguageKind {
+  native
+  learning
+}
+
+enum LanguageLevel {
+  beginner
+  intermediate
+  advanced
+  native
+}
+
+enum RoomType {
+  language
+  interest
+}
+
+enum RequestStatus {
+  waiting
+  matched
+  cancelled
+  expired
+}
+
+enum GroupStatus {
+  active
+  closed
+}
+
+enum ReportStatus {
+  open
+  reviewed
+  dismissed
+}
+
+// 1. users: one row per student. No gender and no photo field (interview finding F3).
+// The profile fields are empty until the student fills in the profile after the first sign-in.
+model User {
+  id              Int          @id @default(autoincrement())
+  email           String       @unique // always <student ID>@ntu.edu.tw
+  displayName     String?      @map("display_name")
+  studentType     StudentType? @map("student_type")
+  goal            Goal?
+  realName        String       @default("") @map("real_name")
+  homeCountry     String       @default("") @map("home_country")
+  showRealName    Boolean      @default(false) @map("show_real_name")
+  showHomeCountry Boolean      @default(false) @map("show_home_country")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  languages       UserLanguage[]
+  interests       UserInterest[]
+  requests        MatchRequest[] @relation("requester")
+  namedAsFriend   MatchRequest[] @relation("friend")
+  memberships     GroupMember[]
+  messages        Message[]
+  reportsFiled    Report[]       @relation("reporter")
+  reportsReceived Report[]       @relation("reported")
+
+  @@map("users")
+}
+
+// 2. user_languages: the languages a student speaks or learns (one row per language).
+model UserLanguage {
+  userId       Int           @map("user_id")
+  languageCode String        @map("language_code")
+  kind         LanguageKind
+  level        LanguageLevel
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, languageCode])
+  @@map("user_languages")
+}
+
+// 3. interests: the list a student picks from. New interests are added as data.
+model Interest {
+  id     Int    @id @default(autoincrement())
+  nameEn String @unique @map("name_en")
+  nameZh String @map("name_zh")
+
+  users UserInterest[]
+
+  @@map("interests")
+}
+
+// 4. user_interests: junction table between users and interests (many-to-many).
+model UserInterest {
+  userId     Int @map("user_id")
+  interestId Int @map("interest_id")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interest Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@id([userId, interestId])
+  @@map("user_interests")
+}
+
+// 5. rooms: one tile on the filter screens, for example "Mandarin–English" or "Night market".
+model Room {
+  id        Int      @id @default(autoincrement())
+  type      RoomType
+  nameEn    String   @unique @map("name_en")
+  nameZh    String   @map("name_zh")
+  sortOrder Int      @default(0) @map("sort_order")
+
+  requests MatchRequest[]
+  groups   Group[]
+
+  @@map("rooms")
+}
+
+// 6. match_requests: "put me into tonight's matching for this room", optionally with one friend.
+// A student can have only one waiting request per room. PostgreSQL enforces this with a
+// partial unique index that is written by hand in the first migration
+// (match_requests_one_waiting_per_room), because the Prisma schema cannot express it.
+model MatchRequest {
+  id           Int           @id @default(autoincrement())
+  userId       Int           @map("user_id")
+  roomId       Int           @map("room_id")
+  friendUserId Int?          @map("friend_user_id")
+  status       RequestStatus @default(waiting)
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  user   User  @relation("requester", fields: [userId], references: [id], onDelete: Cascade)
+  room   Room  @relation(fields: [roomId], references: [id])
+  friend User? @relation("friend", fields: [friendUserId], references: [id], onDelete: SetNull)
+
+  @@index([roomId, status])
+  @@map("match_requests")
+}
+
+// 7. groups: the result of a matching run, 3 to 6 students from one room.
+model Group {
+  id        Int         @id @default(autoincrement())
+  roomId    Int         @map("room_id")
+  status    GroupStatus @default(active)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  room     Room          @relation(fields: [roomId], references: [id])
+  members  GroupMember[]
+  messages Message[]
+
+  @@map("groups")
+}
+
+// 8. group_members: junction table between groups and users.
+// The composite key stops anyone from being in the same group twice.
+// Leaving sets left_at; the row stays, so a later report still shows who was in the group.
+model GroupMember {
+  groupId  Int       @map("group_id")
+  userId   Int       @map("user_id")
+  joinedAt DateTime  @default(now()) @map("joined_at")
+  leftAt   DateTime? @map("left_at")
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@map("group_members")
+}
+
+// 9. messages: the group chat (text only). Used from Milestone 3 on.
+model Message {
+  id        Int      @id @default(autoincrement())
+  groupId   Int      @map("group_id")
+  senderId  Int      @map("sender_id")
+  text      String
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  group   Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender  User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  reports Report[]
+
+  @@index([groupId, createdAt])
+  @@map("messages")
+}
+
+// 10. reports: a student reports another student, optionally for one message. Used from Milestone 3 on.
+model Report {
+  id             Int          @id @default(autoincrement())
+  reporterId     Int          @map("reporter_id")
+  reportedUserId Int          @map("reported_user_id")
+  messageId      Int?         @map("message_id")
+  reason         String
+  status         ReportStatus @default(open)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  reporter     User     @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User     @relation("reported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  message      Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@map("reports")
+}
+
+// 11. email_codes: login codes. No foreign key to users, because a code exists before the account does.
+// Only a hash of the code is stored.
+model EmailCode {
+  id        Int      @id @default(autoincrement())
+  email     String
+  codeHash  String   @map("code_hash")
+  expiresAt DateTime @map("expires_at")
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@map("email_codes")
+}

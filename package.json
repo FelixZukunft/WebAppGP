@@ -1,0 +1,26 @@
+{
+  "name": "buju",
+  "version": "0.1.0",
+  "private": true,
+  "description": "不揪？BUJU: matches local and international NTU students into small groups",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w server",
+    "db:seed": "npm run seed -w server",
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "match": "npm run match -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

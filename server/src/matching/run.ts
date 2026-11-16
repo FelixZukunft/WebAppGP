@@ -1,0 +1,67 @@
+// Runs the matching against the database: reads everyone who is waiting, lets rules.ts form
+// the groups, and saves them. Called every evening at 20:00 (index.ts) or by hand: npm run match
+import { prisma } from "../db";
+import { formGroups, type Candidate } from "./rules";
+
+export type RoomSummary = {
+  room: string;
+  waitingBefore: number;
+  groupsFormed: number;
+  studentsMatched: number;
+  stillWaiting: number;
+};
+
+export async function runMatching(): Promise<RoomSummary[]> {
+  const summaries: RoomSummary[] = [];
+  const rooms = await prisma.room.findMany({ orderBy: { sortOrder: "asc" } });
+
+  for (const room of rooms) {
+    const requests = await prisma.matchRequest.findMany({
+      where: { roomId: room.id, status: "waiting" },
+      orderBy: { createdAt: "asc" },
+      include: { user: { include: { languages: true, interests: true } } },
+    });
+    if (requests.length === 0) continue;
+
+    const candidates: Candidate[] = [];
+    for (const request of requests) {
+      const { user } = request;
+      if (!user.studentType) continue; // cannot happen: joining a room needs a complete profile
+      candidates.push({
+        requestId: request.id,
+        userId: user.id,
+        studentType: user.studentType,
+        friendUserId: request.friendUserId,
+        nativeLanguages: user.languages.filter((l) => l.kind === "native").map((l) => l.languageCode),
+        learningLanguages: user.languages.filter((l) => l.kind === "learning").map((l) => l.languageCode),
+        interestIds: user.interests.map((i) => i.interestId),
+        waitingSince: request.createdAt,
+      });
+    }
+
+    const { groups, stillWaiting } = formGroups(candidates);
+
+    for (const members of groups) {
+      // one transaction per group: the group, its members and the request status change together
+      await prisma.$transaction(async (tx) => {
+        const group = await tx.group.create({ data: { roomId: room.id } });
+        await tx.groupMember.createMany({
+          data: members.map((member) => ({ groupId: group.id, userId: member.userId })),
+        });
+        await tx.matchRequest.updateMany({
+          where: { id: { in: members.map((member) => member.requestId) } },
+          data: { status: "matched" },
+        });
+      });
+    }
+
+    summaries.push({
+      room: room.nameEn,
+      waitingBefore: requests.length,
+      groupsFormed: groups.length,
+      studentsMatched: groups.flat().length,
+      stillWaiting: stillWaiting.length,
+    });
+  }
+  return summaries;
+}

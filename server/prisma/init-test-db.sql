@@ -1,0 +1,1 @@
+CREATE DATABASE buju_test;
