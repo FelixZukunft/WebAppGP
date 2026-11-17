@@ -1,4 +1,4 @@
-# BUJU code walkthrough
+# BUJIU code walkthrough
 
 For all four of us: in the final presentation one member per group is drawn at random for the Q&A, so everyone should be able to explain how the system works. Read this with the code open. The fastest way to own it is to run it and break it once (section 4).
 

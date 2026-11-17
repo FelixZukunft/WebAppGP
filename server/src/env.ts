@@ -26,7 +26,7 @@ export const env = {
         pass: process.env.SMTP_PASS ?? "",
       }
     : null,
-  mailFrom: process.env.MAIL_FROM ?? "BUJU <no-reply@buju.local>",
+  mailFrom: process.env.MAIL_FROM ?? "BUJIU <no-reply@buju.local>",
   // how many sign-in calls one address may make in 15 minutes
   signInLimit: Number(process.env.SIGN_IN_LIMIT ?? 10),
 };

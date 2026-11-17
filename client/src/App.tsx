@@ -15,7 +15,7 @@ export function App() {
   const me = useMe();
 
   if (me.isPending) return <Splash text="Loading…" />;
-  if (me.isError) return <Splash text="BUJU cannot reach its server right now. Try again in a moment." />;
+  if (me.isError) return <Splash text="BUJIU cannot reach its server right now. Try again in a moment." />;
   if (!me.data) return <SignIn />;
 
   if (!me.data.profileComplete) {

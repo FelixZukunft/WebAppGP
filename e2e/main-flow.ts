@@ -1,4 +1,4 @@
-// Browser check of the main flow, the way a student uses BUJU on a phone:
+// Browser check of the main flow, the way a student uses BUJIU on a phone:
 // sign in with a code -> fill in the profile -> pick a room -> wait -> (matching runs) -> see the group.
 //
 //   npm run check:browser
@@ -242,7 +242,7 @@ async function main(): Promise<void> {
   await check("a friend who has no account is refused", async () => {
     await b.type('input[name="friendStudentId"]', "b99999999");
     await b.click("Join tonight's matching");
-    await b.waitForText("Your friend has to sign in to BUJU once");
+    await b.waitForText("Your friend has to sign in to BUJIU once");
   });
 
   await check("joining leads to 'matching in progress'", async () => {

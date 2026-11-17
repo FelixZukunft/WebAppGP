@@ -90,7 +90,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
       <div className="mb-7 flex items-center gap-4">
         <Avatar name={displayName || me.studentId} seed={me.id} size={68} />
         <p className="text-sm leading-relaxed text-ink-soft">
-          BUJU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.
+          BUJIU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.
         </p>
       </div>
 

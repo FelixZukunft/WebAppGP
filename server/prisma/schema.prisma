@@ -1,4 +1,4 @@
-// The eleven tables of BUJU (report section 4.1).
+// The eleven tables of BUJIU (report section 4.1).
 // Table and column names in the database use snake_case; the names in code use camelCase.
 
 generator client {

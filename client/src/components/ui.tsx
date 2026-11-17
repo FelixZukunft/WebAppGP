@@ -83,7 +83,7 @@ export function Switch(props: { checked: boolean; onChange: (checked: boolean) =
 // ---------- avatar ----------
 
 /**
- * BUJU has no profile photos (interview finding F3). The picture is generated:
+ * BUJIU has no profile photos (interview finding F3). The picture is generated:
  * the colour comes from the student's number, the letter from the display name.
  */
 export function Avatar(props: { name: string; seed: number; size?: number }) {

@@ -28,8 +28,8 @@ export function createMailer(): Mailer {
       await transport.sendMail({
         from: env.mailFrom,
         to: email,
-        subject: `${code} is your BUJU login code`,
-        text: `Your login code for BUJU is ${code}. It is valid for ${CODE_VALID_MINUTES} minutes.\n\nIf you did not ask for it, you can ignore this email.`,
+        subject: `${code} is your BUJIU login code`,
+        text: `Your login code for BUJIU is ${code}. It is valid for ${CODE_VALID_MINUTES} minutes.\n\nIf you did not ask for it, you can ignore this email.`,
       });
     },
   };

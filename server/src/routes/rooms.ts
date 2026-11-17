@@ -64,8 +64,8 @@ export function roomRoutes(): Router {
       }
       const friend = await prisma.user.findUnique({ where: { email: emailForStudentId(friendStudentId) } });
       if (!friend) {
-        throw new HttpError(422, "friend_not_found", "Your friend has to sign in to BUJU once before you can bring them", {
-          friendStudentId: "No BUJU account with this student ID",
+        throw new HttpError(422, "friend_not_found", "Your friend has to sign in to BUJIU once before you can bring them", {
+          friendStudentId: "No BUJIU account with this student ID",
         });
       }
       friendUserId = friend.id;

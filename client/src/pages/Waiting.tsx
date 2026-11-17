@@ -17,7 +17,7 @@ export function Waiting() {
     return (
       <>
         <ScreenTitle title="You are not in tonight's matching">
-          Pick what you are up for, and BUJU finds your group at {MATCHING_TIME}.
+          Pick what you are up for, and BUJIU finds your group at {MATCHING_TIME}.
         </ScreenTitle>
         <Link to="/">
           <Button type="button">Find a group</Button>

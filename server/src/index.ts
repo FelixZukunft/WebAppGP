@@ -9,7 +9,7 @@ import { runMatching } from "./matching/run";
 const app = createApp({ mailer: createMailer() });
 
 app.listen(env.port, () => {
-  console.log(`BUJU server: http://localhost:${env.port}`);
+  console.log(`BUJIU server: http://localhost:${env.port}`);
 });
 
 // Every evening at 20:00 Taipei time: form groups from everyone who is waiting.

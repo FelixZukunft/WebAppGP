@@ -1,6 +1,6 @@
-# 不揪？BUJU
+# 不揪？BUJIU
 
-BUJU matches local and international NTU students into small groups (3 to 6) based on a shared interest, for example night markets or a language pair, and gives each group a place to talk. The platform sets no place and no time; the group decides both itself.
+BUJIU matches local and international NTU students into small groups (3 to 6) based on a shared interest, for example night markets or a language pair, and gives each group a place to talk. The platform sets no place and no time; the group decides both itself.
 
 Team J, Web Application Programming (IM5068), National Taiwan University, fall 2026.
 
