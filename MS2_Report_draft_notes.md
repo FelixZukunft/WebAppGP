@@ -2,13 +2,23 @@
 
 Draft: `MS2_Report_EN_draft.docx`, 8 pages, all six sections in the order of the brief. It is built from Chiang's sections 1 and 2 (`ms2_Q1&Q2.pdf`), Felix's sections 3 and 4 (the v2 version), and two new sections 5 and 6 written from the code. The PDF was made with LibreOffice; if you export from Word, check that it is still 8 pages and that no table is split. The figures are in `figures/` (the two diagrams as editable `.svg`). The exported PDFs are no longer in the repository (Felix removed them on 17 Nov); Dustin has current ones. Dustin, 17 Nov 2026, evening.
 
+## Hand-in on 18 Nov (Chiang and Joanna)
+
+Chiang has read the English version: fine as it is. Chiang and Joanna check the Chinese version against the English one and upload to NTU COOL before noon on 18 November (Chiang's message, 17 Nov). For the upload:
+
+- **Start from the files in pull request #3** (branch `dustin/bujiu-name`). Until it is merged, `main` still holds the older reports, with the first spelling and without the vote in Table 3.
+- **The zip** holds one PDF of the report and its editable files (the `.docx`, and `figures/` if you like). The brief gives the file name as `第X組_MS1`, in the Chinese original too. That looks like a leftover from Milestone 1, so `第J組_MS2`.
+- **Pages.** The brief says about 6 to 8 pages. Both versions are 8 pages and the last page is almost full, so one more line gives a ninth. After exporting the PDF from Word, check the page count and that no table is split.
+- **Wireframes.** Figure 1 is `figures/wireframes.png`, your drawing with the second filter screen moved to the end of the row. If you change the spelling, change it in that picture and swap it in Word with right-click, "Change Picture", so it keeps its size. The same picture is in both language versions. Or send Dustin a new drawing and he rebuilds both.
+- **Afterwards** please put the files you uploaded into the repository, or send them to Dustin, so the sentence pairs behind the two versions can be brought in line with them.
+
 ## Update, 17 Nov evening: after Chiang's and Joanna's reply and Felix's edit
 
 Thank you for `deeper_plan_EN.pdf`. Three things from it are now in the report; the rest is the plan for Milestone 3 and is listed at the end of this file.
 
 | What | Where | Details |
 |---|---|---|
-| The name is **BUJIU** | Whole report in both languages, the website, the login email, README | Chiang's answer; 不揪 is "bù jiū". Names inside the code (`buju_session`, `@buju/shared`, the database) stay as they are. In sections 3 and 4 this changes one word in three places: the first sentence of 3.1, the caption of Figure 3, and the paragraph on matching in 3.5. The hand-drawn wireframes in Figure 1 still say "BuJu" |
+| The name is **BUJIU** | Whole report in both languages, the website, the login email, README | Chiang's answer; 不揪 is "bù jiū". Names inside the code (`buju_session`, `@buju/shared`, the database) stay as they are. In sections 3 and 4 this changes one word in three places: the first sentence of 3.1, the caption of Figure 3, and the paragraph on matching in 3.5. The hand-drawn wireframes in Figure 1 still say "BuJu"; Chiang offered to change that (see the hand-in list above) |
 | "Vote for more function" | Table 3, the row on voice messages and calls | New text: "Text chat inside the group. Photos in the chat and voice messages stay off until every member of the group agrees to them in a vote (designed; this semester we build the text chat). No calls." It is not a box in Figure 2, because it is not built this semester. Say so if you want it in the figure |
 | Section 5.4 | Felix's sentence from `main` (branch main, private, the GitHub username) | Taken over word for word in both languages, so the next build does not overwrite it |
 
@@ -77,6 +87,7 @@ Answered:
 - **Group page.** "Search for a group" means searching among one's own groups, so the system forming the groups stands.
 - **The name.** BUJIU.
 - **Repo.** Section 5.4 asks the instructor for a GitHub username (Felix).
+- **Gender in the profile.** Chiang, 17 Nov: it slipped into the example in the plan; the report stays as it is, with no gender field.
 
 Still open:
 
@@ -87,7 +98,6 @@ Still open:
    - "someone leading" each group (it was part of priority 1 in Milestone 1). With the poll, any member can propose a time.
    - the profile page was Chiang's in the Milestone 1 role table; it is already built in the first slice.
    - "the first sessions are free" and the sentence on later fees. Milestone 2 does not ask about money; willingness to pay is in the interviews of Table 12.
-5. **Gender in the profile.** The plan names gender as an optional detail. The report says in three places that there is no gender field (Table 1 under F3, Table 7 in the row "users", section 6.2), and the database has none. The report stays as it is unless you object before we submit.
 
 ## From `deeper_plan_EN.pdf`, for Milestone 3 (not in this report)
 
