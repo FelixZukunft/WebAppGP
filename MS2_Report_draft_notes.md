@@ -1,16 +1,25 @@
 # MS2 report draft: what I changed in your parts, and what you need to decide
 
-Draft: `MS2_Report_EN_draft.docx`, 8 pages, all six sections in the order of the brief. It is built from Chiang's sections 1 and 2 (`ms2_Q1&Q2.pdf`), Felix's sections 3 and 4 (the v2 version), and two new sections 5 and 6 written from the code. The PDF was made with LibreOffice; if you export from Word, check that it is still 8 pages and that no table is split. The figures are in `figures/` (the two diagrams as editable `.svg`). The exported PDFs are no longer in the repository (Felix removed them on 17 Nov); Dustin has current ones. Dustin, 17 Nov 2026, evening.
+Draft: `MS2_Report_EN_draft.docx`, 8 pages, all six sections in the order of the brief. It is built from Chiang's sections 1 and 2 (`ms2_Q1&Q2.pdf`), Felix's sections 3 and 4 (the v2 version), and two new sections 5 and 6 written from the code. Since 18 Nov both Word files give 8 pages in Microsoft Word itself (see "Page count in Word" below). The figures are in `figures/` (the two diagrams as editable `.svg`). The exported PDFs are no longer in the repository (Felix removed them on 17 Nov); Dustin has current ones. Dustin, 17 Nov 2026, evening.
 
 ## Hand-in on 18 Nov (Chiang and Joanna)
 
-Chiang has read the English version: fine as it is. Chiang and Joanna check the Chinese version against the English one and upload to NTU COOL before noon on 18 November (Chiang's message, 17 Nov). For the upload:
+Chiang has read the English version: fine as it is. Chiang and Joanna check the Chinese version against the English one and upload to NTU COOL before noon on 18 November (Chiang's message, 17 Nov). Dustin sends a finished zip, `第J組_MS2.zip`: the Chinese PDF, its Word file and the two diagrams as `.svg`, laid out like the Milestone 1 zip. If nothing in the Chinese changes, it can be uploaded as it is. If something changes:
 
-- **Start from the files in pull request #3** (branch `dustin/bujiu-name`). Until it is merged, `main` still holds the older reports, with the first spelling and without the vote in Table 3.
+- **Start from the Word file in the zip, or from pull request #3** (branch `dustin/bujiu-name`, the same file). Until it is merged, `main` still holds the older reports, with the first spelling, without the vote in Table 3, and with the page problem described below.
 - **The zip** holds one PDF of the report and its editable files (the `.docx`, and `figures/` if you like). The brief gives the file name as `第X組_MS1`, in the Chinese original too. That looks like a leftover from Milestone 1, so `第J組_MS2`.
-- **Pages.** The brief says about 6 to 8 pages. Both versions are 8 pages and the last page is almost full, so one more line gives a ninth. After exporting the PDF from Word, check the page count and that no table is split.
+- **Pages.** The brief says about 6 to 8 pages. Both versions are 8 pages in Word. The last page of the Chinese version has room for about four more lines, the English one for one. After exporting the PDF from Word, check the page count and that no table is split.
 - **Wireframes.** Figure 1 is `figures/wireframes.png`, your drawing with the second filter screen moved to the end of the row. If you change the spelling, change it in that picture and swap it in Word with right-click, "Change Picture", so it keeps its size. The same picture is in both language versions. Or send Dustin a new drawing and he rebuilds both.
 - **Afterwards** please put the files you uploaded into the repository, or send them to Dustin, so the sentence pairs behind the two versions can be brought in line with them.
+
+## Page count in Word (fixed 18 Nov)
+
+Until 18 Nov the 8 pages were counted in LibreOffice. Opened in Microsoft Word, the same files had 9 pages (English) and 12 (Chinese). The cause: the files name Microsoft JhengHei as the font for Chinese characters. Word has that font and its lines are much taller; LibreOffice does not have it and used another one. Two changes, both in the script that builds the two files:
+
+- Every text paragraph has a fixed line height, so the pages no longer depend on the font a program picks. If you add text in Word, new paragraphs copy it from their neighbours.
+- The Chinese text is declared as Traditional Chinese. Before, Word broke lines in front of "，" and "。" (21 lines in the Chinese version started with one); now none does.
+
+No wording changed. The PDFs are now exported through Word, and all 16 pages were looked at in that export.
 
 ## Update, 17 Nov evening: after Chiang's and Joanna's reply and Felix's edit
 
