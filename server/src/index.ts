@@ -6,7 +6,17 @@ import { env } from "./env";
 import { createMailer } from "./mail";
 import { runMatching } from "./matching/run";
 
-const app = createApp({ mailer: createMailer() });
+const mailer = createMailer();
+const app = createApp({ mailer });
+
+if (mailer.verify) {
+  mailer
+    .verify()
+    .then(() => console.log(`[mail] ready: login codes are sent by email from ${env.mailFrom}`))
+    .catch((error: unknown) => console.error("[mail] cannot log in to the mail server. Check the SMTP settings in .env.", error));
+} else {
+  console.log("[mail] no SMTP settings: login codes are printed here instead of sent");
+}
 
 app.listen(env.port, () => {
   console.log(`BUJIU server: http://localhost:${env.port}`);

@@ -74,12 +74,42 @@ describe("sign-in with a code", () => {
   });
 
   it("stops answering sign-in calls after 10 tries from one address", async () => {
-    const limited = createApp({ mailer: { async sendLoginCode() {} } }); // rate limits on, as in production
+    const limited = createApp({ mailer: { async sendLoginCode() {} }, codeCooldownSeconds: 0 }); // rate limits on, as in production
     for (let call = 1; call <= 10; call++) {
       await request(limited).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
     }
     const blocked = await request(limited).post("/api/login-codes").send({ studentId: "b12345678" }).expect(429);
     expect(blocked.body.error.code).toBe("too_many_attempts");
+  });
+
+  it("sends at most one code per student ID and minute", async () => {
+    const waiting = createApp({ rateLimits: false, mailer: { async sendLoginCode() {} } }); // the 60-second wait, as in production
+    await request(waiting).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
+    const again = await request(waiting).post("/api/login-codes").send({ studentId: "b12345678" }).expect(429);
+    expect(again.body.error.code).toBe("code_recently_sent");
+    expect(again.body.error.message).toMatch(/junk folder/);
+    // another student ID is not held up
+    await request(waiting).post("/api/login-codes").send({ studentId: "r11223344" }).expect(201);
+
+    // a minute later a new code may go out
+    await prisma.emailCode.updateMany({ data: { createdAt: new Date(Date.now() - 61_000) } });
+    await request(waiting).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
+  });
+
+  it("says so when the email cannot be sent, and keeps no code that never arrived", async () => {
+    const broken = createApp({
+      rateLimits: false,
+      mailer: {
+        async sendLoginCode() {
+          throw new Error("SMTP refused");
+        },
+      },
+    });
+    const res = await request(broken).post("/api/login-codes").send({ studentId: "b12345678" }).expect(502);
+    expect(res.body.error.code).toBe("mail_failed");
+    expect(await prisma.emailCode.count()).toBe(0);
+    // so the 60-second wait does not block the next try
+    await request(app).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
   });
 
   it("answers 401 without a session, and after signing out", async () => {

@@ -139,7 +139,9 @@ export const ERROR_CODES = [
   "profile_incomplete", // 422
   "friend_not_found", // 422
   "too_many_attempts", // 429
+  "code_recently_sent", // 429
   "server_error", // 500
+  "mail_failed", // 502
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

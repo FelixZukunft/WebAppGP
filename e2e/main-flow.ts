@@ -24,7 +24,16 @@ config({ path: `${ROOT}.env`, quiet: true });
 const mainDatabase = new URL(process.env.DATABASE_URL!);
 const checkDatabase = new URL(mainDatabase);
 checkDatabase.pathname = `/${DB_NAME}`;
-const serverEnv = { ...process.env, PORT: String(PORT), DATABASE_URL: checkDatabase.href, SIGN_IN_LIMIT: "1000", NODE_ENV: "development" };
+const serverEnv = {
+  ...process.env,
+  PORT: String(PORT),
+  DATABASE_URL: checkDatabase.href,
+  SIGN_IN_LIMIT: "1000",
+  NODE_ENV: "development",
+  // never send real mail to the test accounts, even when .env has SMTP settings: the codes are read from the log
+  SMTP_HOST: "",
+  LOGIN_CODE_COOLDOWN_SECONDS: "0",
+};
 
 // ---------- the throwaway database and server ----------
 

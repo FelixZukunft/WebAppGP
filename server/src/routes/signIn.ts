@@ -15,7 +15,7 @@ import { HttpError, parseInput, sendData } from "../http";
 import type { Mailer } from "../mail";
 import { loadMe } from "../profile";
 
-export function signInRoutes(mailer: Mailer, limiter: RequestHandler): Router {
+export function signInRoutes(mailer: Mailer, limiter: RequestHandler, codeCooldownSeconds: number): Router {
   const router = Router();
 
   // Step 1: the student types the student ID, we send a code to <ID>@ntu.edu.tw.
@@ -23,9 +23,21 @@ export function signInRoutes(mailer: Mailer, limiter: RequestHandler): Router {
   router.post("/login-codes", limiter, async (req, res) => {
     const { studentId } = parseInput(loginCodeInput, req.body);
     const email = emailForStudentId(studentId);
-    const code = newLoginCode();
 
-    await prisma.$transaction([
+    // one new code per student ID and minute: the IP limit alone would not stop someone from
+    // filling a real NTU mailbox from many addresses
+    const last = await prisma.emailCode.findFirst({ where: { email }, orderBy: { createdAt: "desc" } });
+    const waitSeconds = last ? Math.ceil(codeCooldownSeconds - (Date.now() - last.createdAt.getTime()) / 1000) : 0;
+    if (waitSeconds > 0) {
+      throw new HttpError(
+        429,
+        "code_recently_sent",
+        `We just sent you a code. Check your inbox and junk folder, or ask again in ${waitSeconds} seconds.`,
+      );
+    }
+
+    const code = newLoginCode();
+    const [, saved] = await prisma.$transaction([
       prisma.emailCode.deleteMany({ where: { email } }), // a new code replaces the old one
       prisma.emailCode.create({
         data: {
@@ -35,7 +47,13 @@ export function signInRoutes(mailer: Mailer, limiter: RequestHandler): Router {
         },
       }),
     ]);
-    await mailer.sendLoginCode(email, code);
+    try {
+      await mailer.sendLoginCode(email, code);
+    } catch (error) {
+      console.error(`[mail] could not send the login code to ${email}`, error);
+      await prisma.emailCode.delete({ where: { id: saved.id } }); // a code that never arrived must not block a retry
+      throw new HttpError(502, "mail_failed", "We could not send the email right now. Try again in a few minutes.");
+    }
 
     sendData(res, { email, expiresInMinutes: CODE_VALID_MINUTES }, 201);
   });

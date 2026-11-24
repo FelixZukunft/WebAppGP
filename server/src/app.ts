@@ -14,7 +14,7 @@ import { meRoutes } from "./routes/me";
 import { roomRoutes } from "./routes/rooms";
 import { signInRoutes } from "./routes/signIn";
 
-export function createApp(options: { mailer: Mailer; rateLimits?: boolean }): Express {
+export function createApp(options: { mailer: Mailer; rateLimits?: boolean; codeCooldownSeconds?: number }): Express {
   const app = express();
   app.use(helmet()); // safe default HTTP headers
   app.use(express.json({ limit: "20kb" }));
@@ -35,7 +35,7 @@ export function createApp(options: { mailer: Mailer; rateLimits?: boolean }): Ex
   });
 
   const api = Router();
-  api.use(signInRoutes(options.mailer, signInLimiter)); // the only routes without a session
+  api.use(signInRoutes(options.mailer, signInLimiter, options.codeCooldownSeconds ?? env.codeCooldownSeconds)); // the only routes without a session
   api.use(requireUser); // everything below needs the session cookie
   api.use(meRoutes());
   api.use(roomRoutes());

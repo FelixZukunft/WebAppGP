@@ -41,6 +41,7 @@ npm run dev               # API on http://localhost:3000, website on http://loca
 Open http://localhost:5173 (best at phone width).
 
 - **Signing in while developing:** type anything that looks like a student ID, for example `b12345678`. No email is sent unless SMTP settings are in `.env`; the code is printed in the terminal of the server instead.
+- **Real emails:** fill in the `SMTP_...` lines in `.env` (`.env.example` shows how with a Gmail account), then run `npm run mail:test -- <your student ID>` and look in your NTU inbox and junk folder. The server checks the mail login when it starts and says so in the terminal. In production (`NODE_ENV=production`) it refuses to start without SMTP settings. One student ID gets at most one code per minute.
 - **Trying the matching:** sign in with a few student IDs (at least one local and two international students, or the other way round), let each join the same room, then run `npm run match`. It does right now what the server does on its own at 20:00.
 - **One server, as in production:** `npm run build && npm start` serves the website and the API together on http://localhost:3000.
 

@@ -79,7 +79,7 @@ export function SignIn() {
           </form>
         ) : (
           <form onSubmit={checkCode} className="space-y-4" noValidate>
-            <Field label="Enter the 6-digit code" hint={`We sent it to ${sentTo}. It is valid for 10 minutes.`}>
+            <Field label="Enter the 6-digit code" hint={`We sent it to ${sentTo}. It is valid for 10 minutes. Nothing there? Look in your junk folder.`}>
               <TextInput
                 name="code"
                 value={code}

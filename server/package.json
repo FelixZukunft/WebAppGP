@@ -11,6 +11,8 @@
     "migrate:new": "prisma migrate dev",
     "seed": "tsx prisma/seed.ts",
     "match": "tsx src/matching/cli.ts",
+    "mail:test": "tsx src/mailCheck.ts",
+    "mail:password": "tsx src/mailPassword.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

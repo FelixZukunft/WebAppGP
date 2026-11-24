@@ -10,23 +10,33 @@ function required(name: string): string {
 }
 
 const isTest = process.env.NODE_ENV === "test";
+const isProduction = process.env.NODE_ENV === "production";
+
+/** SMTP settings for real emails. In production they are required: without them nobody could sign in. */
+function readSmtp() {
+  if (!process.env.SMTP_HOST) {
+    if (isProduction) throw new Error("Missing setting SMTP_HOST. In production the login codes must go out by email.");
+    return null;
+  }
+  return {
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT ?? 587),
+    user: required("SMTP_USER"),
+    pass: required("SMTP_PASS"),
+  };
+}
 
 export const env = {
   isTest,
-  isProduction: process.env.NODE_ENV === "production",
+  isProduction,
   port: Number(process.env.PORT ?? 3000),
   // the tests run against their own database, so they can never wipe real data
   databaseUrl: isTest ? required("TEST_DATABASE_URL") : required("DATABASE_URL"),
   sessionSecret: required("SESSION_SECRET"),
-  smtp: process.env.SMTP_HOST
-    ? {
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT ?? 587),
-        user: process.env.SMTP_USER ?? "",
-        pass: process.env.SMTP_PASS ?? "",
-      }
-    : null,
-  mailFrom: process.env.MAIL_FROM ?? "BUJIU <no-reply@buju.local>",
+  smtp: readSmtp(),
+  mailFrom: process.env.MAIL_FROM || (process.env.SMTP_USER ? `BUJIU <${process.env.SMTP_USER}>` : "BUJIU <no-reply@buju.local>"),
+  // a student ID gets at most one new code per this many seconds, so nobody can flood an NTU mailbox
+  codeCooldownSeconds: Number(process.env.LOGIN_CODE_COOLDOWN_SECONDS ?? 60),
   // how many sign-in calls one address may make in 15 minutes
   signInLimit: Number(process.env.SIGN_IN_LIMIT ?? 10),
 };

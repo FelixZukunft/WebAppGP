@@ -10,6 +10,7 @@ export const sentCodes = new Map<string, string>();
 
 export const app = createApp({
   rateLimits: false,
+  codeCooldownSeconds: 0, // the tests ask for several codes in a row; the wait has its own test
   mailer: {
     async sendLoginCode(email, code) {
       sentCodes.set(email, code);
