@@ -9,6 +9,14 @@
 - Free hosting online: so students can use it on their phones
 - Deployment guide: so anyone on the team can set it up
 
+Important links:
+
+[script.google.com/u/2/home/projects/1TqiiVw_tKFsHTNDCsDW_w0VFVqs3X3kF097Nm8dNqp8SX6YLVmymMK8T](https://script.google.com/u/2/home/projects/1TqiiVw_tKFsHTNDCsDW_w0VFVqs3X3kF097Nm8dNqp8SX6YLVmymMK8T)
+
+[dashboard.render.com/web/srv-dc3boekipgvc7387iih0/deploys/dep-dc3d72vlk1mc73el7asg?r=2026-11-25%4012%3A23%3A43%7E2026-11-25%4012%3A26%3A58](https://dashboard.render.com/web/srv-dc3boekipgvc7387iih0/deploys/dep-dc3d72vlk1mc73el7asg?r=2026-11-25%4012%3A23%3A43%7E2026-11-25%4012%3A26%3A58)
+
+[console.neon.tech/app/projects/spring-term-18171246/branches/br-wispy-dust-biysvynp?database=neondb&amp;modal=connect_branch](https://console.neon.tech/app/projects/spring-term-18171246/branches/br-wispy-dust-biysvynp?database=neondb&modal=connect_branch)
+
 ## Chosen systems (all free)
 
 | Part                  | Choice                                                          | Why                                                                                          |
