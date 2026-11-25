@@ -9,7 +9,9 @@
 
 function doGet(e) {
   // the server checks the connection when it starts: GET ?secret=...
-  return text(isRightSecret(e.parameter.secret) ? "ok" : "wrong secret");
+  // (run from the editor, e is empty: then it only answers "wrong secret")
+  var given = e && e.parameter ? e.parameter.secret : undefined;
+  return text(isRightSecret(given) ? "ok" : "wrong secret");
 }
 
 function doPost(e) {

@@ -20,7 +20,7 @@ const mailer = createMailer();
 const to = emailForStudentId(checked.data);
 try {
   await mailer.verify?.();
-  console.log(env.smtp ? `Logged in to ${env.smtp.host} as ${env.smtp.user}.` : "The mail relay answers.");
+  console.log(env.mailWebhook ? "The Apps Script mail relay answers (it is used instead of SMTP)." : `Logged in to ${env.smtp!.host} as ${env.smtp!.user}.`);
   await mailer.sendLoginCode(to, newLoginCode());
   console.log(`Sent a test email from ${env.mailFrom} to ${to}. Check the inbox and the junk folder.`);
 } catch (error) {
