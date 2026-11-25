@@ -5,6 +5,7 @@ import { MESSAGE_MAX_LENGTH, type ChatMessage, type Group, type Me } from "@buju
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useGroup, useLeaveGroup, useLiveMessages, useMessages, useSendMessage } from "../api";
+import { MeetupPanel } from "../components/MeetupPanel";
 import { SafetySheet, Sheet, type SafetyTarget } from "../components/SafetySheet";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { Avatar, Button, ErrorNote, IconBack } from "../components/ui";
@@ -66,6 +67,7 @@ function Chat({ group, me }: { group: Group; me: Me }) {
       </header>
 
       <div className="flex-1">
+        <MeetupPanel groupId={group.id} />
         {messages.hasNextPage && (
           <button
             type="button"

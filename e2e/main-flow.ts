@@ -382,6 +382,46 @@ async function main(): Promise<void> {
     await shot("14-group-chat");
   });
 
+  await check("a member proposes a meetup with two options; the others vote live", async () => {
+    await b.click("Plan a meetup");
+    await b.waitForText("Suggest one or more times and places");
+    await b.type('input[name="meetupTitle"]', "Night market on Friday");
+    await b.type('input[name="place0"]', "Shilin night market, MRT exit 1");
+    await b.click("+ Add another option");
+    await b.eval(`(() => { const el = document.querySelector('input[name="place1"]'); el.focus(); el.select(); })()`);
+    await b.type('input[name="place1"]', "Raohe night market");
+    await shot("18-meetup-propose");
+    await b.click("Send to the group");
+    await b.waitForText("Night market on Friday");
+    await b.waitForText("Vote now");
+
+    // two other members vote over the API; the card updates without a reload
+    for (const id of ["b00000001", "t00000002", "b00000002", "t00000003", "r00000003", "t00000004", "b00000004", "t00000005"]) {
+      const api = otherApis.get(id)!;
+      const groups = await api("GET", "/groups");
+      const group = groups.find((g: any) => g.members.some((m: any) => m.displayName === "Jonas"));
+      if (!group) continue;
+      const plan = (await api("GET", `/groups/${group.id}/meetups`)).meetups[0];
+      await api("PUT", `/meetups/${plan.id}/votes`, { optionIds: [plan.options[0].id] });
+    }
+    await b.waitForText("voted · 2 options");
+  });
+
+  await check("the proposer ticks an option, fixes the one with most votes, and says I'm in", async () => {
+    await b.click("Vote now");
+    await b.waitForText("Tick every option that works for you");
+    await b.eval(`[...document.querySelectorAll('[aria-pressed]')].find((el) => el.textContent.includes("Shilin")).click()`);
+    await b.waitForText("Fix this one (most votes)");
+    await shot("19-meetup-vote");
+    await b.click("Fix this one (most votes)");
+    await b.waitForText("Will you come?");
+    await b.click("I'm in");
+    await b.waitForText("Jonas");
+    await b.click("Close");
+    await b.waitForText("You're in ✓");
+    await shot("20-meetup-fixed");
+  });
+
   await check("tapping another member's message lets you report it, and then block the sender", async () => {
     await b.eval(`[...document.querySelectorAll("ol li button")].find((el) => el.textContent.includes("Friday works!")).click()`);
     await b.waitForText("Report this message");

@@ -15,6 +15,7 @@ import { messageRoutes } from "./routes/messages";
 import { roomRoutes } from "./routes/rooms";
 import { adminRoutes } from "./routes/admin";
 import { safetyRoutes } from "./routes/safety";
+import { meetupRoutes } from "./routes/meetups";
 import { signInRoutes } from "./routes/signIn";
 
 export function createApp(options: {
@@ -65,6 +66,7 @@ export function createApp(options: {
   api.use(groupRoutes());
   api.use(messageRoutes(sendLimiter));
   api.use(safetyRoutes());
+  api.use(meetupRoutes());
   api.use("/admin", adminRoutes()); // the BUJIU team only (ADMIN_STUDENT_IDS)
   api.use(notFound);
   app.use("/api", api);

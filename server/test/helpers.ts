@@ -21,7 +21,7 @@ export const app = createApp({
 /** Empties every table that holds user data and makes sure interests and rooms exist. */
 export async function resetDatabase(): Promise<void> {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE "admin_actions", "blocks", "reports", "messages", "group_members", "groups", "match_requests",
+    `TRUNCATE "meetup_responses", "meetup_votes", "meetup_options", "meetups", "admin_actions", "blocks", "reports", "messages", "group_members", "groups", "match_requests",
               "user_interests", "user_languages", "users", "email_codes" RESTART IDENTITY CASCADE`,
   );
   sentCodes.clear();

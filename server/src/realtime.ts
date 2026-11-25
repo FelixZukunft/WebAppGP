@@ -65,6 +65,11 @@ export async function publishMessage(message: Omit<ChatMessage, "isMine">): Prom
   }
 }
 
+/** Tells everyone watching the group that a meetup plan changed. */
+export function publishMeetupChange(groupId: number): void {
+  io?.to(`group:${groupId}`).emit("meetup", { groupId });
+}
+
 /** Closes every live connection of a student, for example after a suspension. */
 export async function disconnectUser(userId: number): Promise<void> {
   if (!io) return;

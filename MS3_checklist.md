@@ -56,11 +56,13 @@ Legend: [x] done · [ ] open · 👤 = something a team member has to do by hand
 - [x] 14 new tests, 4 new browser steps
 - [ ] 👤 Team: agree who is on the admin list, and a rule for decisions (e.g. suspend after 2 reports from different students, or 1 serious one)
 
-### 5. Meetup poll and attendance
-- [ ] A member proposes 1–4 options (time + place); everyone votes
-- [ ] The proposer fixes one option; each member answers "I'm in" / "Can't come"
-- [ ] After the date: "Did we meet?" and "Would you come again?"; "Plan another meetup"
-- [ ] Tests
+### 5. Meetup poll and attendance ✅ (25 Nov)
+- [x] A member proposes 1–4 options (time + place, up to 60 days ahead); everyone ticks what works
+- [x] The proposer fixes one ("most votes" is marked) or cancels; each member answers "I'm in" / "Can't come"
+- [x] After the date: "Did we meet?" and "Would you come again?" (private: only the own answer is shown); "Plan the next meetup"
+- [x] Changes show up live in every open chat; one open plan per group at a time
+- [x] 4 new tests, 2 new browser steps
+- [ ] 👤 Try it with the test accounts (z00000001-3); to try "after the date", plan a meetup a few minutes ahead
 
 ### 6. Public deployment
 - [ ] Production mail through Apps Script; secret matching URL; build config for Render

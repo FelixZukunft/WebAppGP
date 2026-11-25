@@ -20,6 +20,8 @@ ok    the group chat opens empty, with a hello note
 ok    a message is sent and shown
 ok    the word filter hides an offensive word and says so
 ok    a message from another member arrives live, without reloading
+ok    a member proposes a meetup with two options; the others vote live
+ok    the proposer ticks an option, fixes the one with most votes, and says I'm in
 ok    tapping another member's message lets you report it, and then block the sender
 ok    the member list marks the blocked member and offers to leave the group
 ok    the admin page shows the report; the team hides the message and suspends the sender
@@ -31,4 +33,4 @@ ok    signing out leads back to the sign-in screen
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-32 checks passed
+34 checks passed

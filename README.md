@@ -18,7 +18,8 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Word filter on chat messages and public profile fields (English and Chinese) | runs |
 | Report a message or member, block, leave a group | runs |
 | Admin page for the team (`ADMIN_STUDENT_IDS`): reports, suspensions, groups, rooms, matching, decision log | runs |
-| Meetup poll, emails to group members, English/Chinese switch | not built yet (Milestone 3, see `MS3_checklist.md`) |
+| Meetup plan: options to vote on, the proposer fixes one, "I'm in", "did we meet?" and "would you come again?" | runs |
+| Emails to group members, English/Chinese switch, public deployment | not built yet (see `MS3_checklist.md`) |
 
 Checked by 32 automated tests against a real PostgreSQL database and by a browser run of 23 steps (see "Tests").
 
@@ -95,6 +96,9 @@ All addresses start with `/api`. Every answer is `{ "data": ... }` or `{ "error"
 | `GET /groups` | the student's groups with the members' public profiles |
 | `GET /groups/:id` | one group; members only |
 | `GET /groups/:id/messages` | the newest 50 chat messages; `?before=<id>` loads older ones |
+| `GET`/`POST /groups/:id/meetups` | the group's meetup plans; propose one with 1 to 4 options |
+| `PUT /meetups/:id/votes`, `POST /meetups/:id/fix`, `POST /meetups/:id/cancel` | vote; the proposer fixes an option or cancels |
+| `PUT /meetups/:id/response` | "I'm in" (`going`) before the date; `met` and `wouldComeAgain` after it |
 | `POST /reports` | reports a member, or one message (`messageId`) |
 | `GET`/`POST /blocks`, `DELETE /blocks/:userId` | the students one has blocked; block; unblock |
 | `POST /groups/:id/leave` | leaves a group |

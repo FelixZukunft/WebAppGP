@@ -54,6 +54,12 @@ enum GroupStatus {
   closed
 }
 
+enum MeetupStatus {
+  voting
+  fixed
+  cancelled
+}
+
 enum ReportStatus {
   open
   reviewed
@@ -85,6 +91,9 @@ model User {
   reportsFiled    Report[]       @relation("reporter")
   reportsReceived Report[]       @relation("reported")
   adminActions    AdminAction[]
+  meetupsProposed Meetup[]
+  meetupVotes     MeetupVote[]
+  meetupResponses MeetupResponse[]
   blocking        Block[]        @relation("blocker")
   blockedBy       Block[]        @relation("blocked")
 
@@ -177,6 +186,7 @@ model Group {
   members  GroupMember[]
   messages Message[]
   reports  Report[]
+  meetups  Meetup[]
 
   @@map("groups")
 }
@@ -283,4 +293,69 @@ model AdminAction {
 
   @@index([createdAt])
   @@map("admin_actions")
+}
+
+// 14. meetups: a plan to meet, proposed by one member of a group. BUJIU sets no place and no time:
+// the group proposes options, votes, and the proposer fixes one (report Table 2, "Meetup plan").
+model Meetup {
+  id             Int          @id @default(autoincrement())
+  groupId        Int          @map("group_id")
+  createdById    Int          @map("created_by_id")
+  title          String
+  status         MeetupStatus @default(voting)
+  chosenOptionId Int?         @unique @map("chosen_option_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  fixedAt        DateTime?    @map("fixed_at")
+
+  group     Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User             @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  options   MeetupOption[]   @relation("options")
+  chosen    MeetupOption?    @relation("chosen", fields: [chosenOptionId], references: [id], onDelete: SetNull)
+  responses MeetupResponse[]
+
+  @@index([groupId, createdAt])
+  @@map("meetups")
+}
+
+// 15. meetup_options: one time and place to vote on (1 to 4 per meetup).
+model MeetupOption {
+  id       Int      @id @default(autoincrement())
+  meetupId Int      @map("meetup_id")
+  startsAt DateTime @map("starts_at")
+  place    String
+
+  meetup   Meetup       @relation("options", fields: [meetupId], references: [id], onDelete: Cascade)
+  chosenBy Meetup?      @relation("chosen")
+  votes    MeetupVote[]
+
+  @@map("meetup_options")
+}
+
+// 16. meetup_votes: "this option works for me". A member can vote for several options.
+model MeetupVote {
+  optionId Int @map("option_id")
+  userId   Int @map("user_id")
+
+  option MeetupOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, userId])
+  @@map("meetup_votes")
+}
+
+// 17. meetup_responses: attendance. Before the date "I'm in" (going); after it "did we meet?" (met)
+// and "would you come again?" (would_come_again). These answers are the pilot's numbers (report 6.3).
+model MeetupResponse {
+  meetupId       Int      @map("meetup_id")
+  userId         Int      @map("user_id")
+  going          Boolean?
+  met            Boolean?
+  wouldComeAgain Boolean? @map("would_come_again")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  meetup Meetup @relation(fields: [meetupId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([meetupId, userId])
+  @@map("meetup_responses")
 }

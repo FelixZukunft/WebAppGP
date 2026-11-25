@@ -275,6 +275,48 @@ export const runMatchingInput = z.object({ note: adminNote });
 
 export type ReportInput = z.input<typeof reportInput>;
 
+// ---------- meetup plan: poll, "I'm in", after the date ----------
+
+export const MEETUP_MAX_OPTIONS = 4;
+/** How far ahead a meetup can be planned. */
+export const MEETUP_MAX_DAYS_AHEAD = 60;
+
+const meetupOption = z.object({
+  startsAt: z.iso.datetime({ offset: true, error: "Pick a day and a time" }),
+  place: z
+    .string({ error: "Say where" })
+    .trim()
+    .min(2, "Say where, for example “Shilin night market, MRT exit 1”")
+    .max(80, "At most 80 characters")
+    .refine((t) => !containsSensitiveWord(t), "Please leave out offensive words"),
+});
+
+/** POST /api/groups/:id/meetups */
+export const meetupInput = z.object({
+  title: z
+    .string({ error: "Give the plan a name" })
+    .trim()
+    .min(2, "Give the plan a name, for example “Night market on the weekend”")
+    .max(60, "At most 60 characters")
+    .refine((t) => !containsSensitiveWord(t), "Please leave out offensive words"),
+  options: z
+    .array(meetupOption, { error: "Add at least one option" })
+    .min(1, "Add at least one option")
+    .max(MEETUP_MAX_OPTIONS, `At most ${MEETUP_MAX_OPTIONS} options`),
+});
+
+/** PUT /api/meetups/:id/votes: the options that work for me (replaces my earlier votes) */
+export const meetupVotesInput = z.object({ optionIds: z.array(z.number().int().positive()).max(MEETUP_MAX_OPTIONS) });
+/** POST /api/meetups/:id/fix */
+export const meetupFixInput = z.object({ optionId: z.number().int().positive() });
+/** PUT /api/meetups/:id/response: "I'm in" before the date; "did we meet" and "would come again" after it */
+export const meetupResponseInput = z
+  .object({ going: z.boolean().optional(), met: z.boolean().optional(), wouldComeAgain: z.boolean().optional() })
+  .refine((r) => r.going !== undefined || r.met !== undefined || r.wouldComeAgain !== undefined, "Nothing to save");
+
+export type MeetupInput = z.input<typeof meetupInput>;
+export type MeetupResponseInput = z.infer<typeof meetupResponseInput>;
+
 export type LoginCodeInput = z.infer<typeof loginCodeInput>;
 export type SessionInput = z.infer<typeof sessionInput>;
 export type ProfileInput = z.input<typeof profileInput>;
@@ -302,6 +344,7 @@ export const ERROR_CODES = [
   "not_found", // 404
   "already_waiting", // 409
   "already_matched", // 409
+  "wrong_phase", // 409: for example voting on a meetup that is already fixed
   "profile_incomplete", // 422
   "friend_not_found", // 422
   "invalid_target", // 422: reporting or blocking yourself, or someone you never shared a group with
@@ -397,6 +440,8 @@ export type MessagePage = { messages: ChatMessage[]; hasOlder: boolean };
 /** Socket.IO events from the server. The client sends only "watch" / "unwatch" with a group id. */
 export type ServerToClientEvents = {
   message: (message: Omit<ChatMessage, "isMine">) => void;
+  /** something changed in a meetup plan of the group: load the plans again */
+  meetup: (event: { groupId: number }) => void;
 };
 export type ClientToServerEvents = {
   watch: (groupId: number, done: (ok: boolean) => void) => void;
@@ -495,3 +540,45 @@ export type MatchingSummary = {
   studentsMatched: number;
   stillWaiting: number;
 }[];
+
+/**
+ * voting:    members vote on the options
+ * upcoming:  one option is fixed, the date is ahead; members say "I'm in" / "Can't come"
+ * past:      the date has passed; members answer "did we meet?" and "would you come again?"
+ * cancelled: the proposer called it off
+ */
+export type MeetupPhase = "voting" | "upcoming" | "past" | "cancelled";
+
+export type MeetupOptionView = {
+  id: number;
+  startsAt: string;
+  place: string;
+  /** display names of the members this option works for */
+  voters: string[];
+  votedByMe: boolean;
+};
+
+export type MeetupView = {
+  id: number;
+  groupId: number;
+  title: string;
+  phase: MeetupPhase;
+  createdAt: string;
+  createdBy: { userId: number; displayName: string };
+  /** the viewer proposed it: may fix an option or cancel */
+  isMine: boolean;
+  options: MeetupOptionView[];
+  chosen: { startsAt: string; place: string } | null;
+  /** one entry per current member */
+  responses: {
+    userId: number;
+    displayName: string;
+    going: boolean | null;
+    met: boolean | null;
+    wouldComeAgain: boolean | null;
+  }[];
+  myResponse: { going: boolean | null; met: boolean | null; wouldComeAgain: boolean | null };
+};
+
+/** GET /api/groups/:id/meetups: newest first. `canPlanNew` is false while a plan is voting or upcoming. */
+export type MeetupList = { meetups: MeetupView[]; canPlanNew: boolean };

@@ -9,6 +9,10 @@ import type {
   BlockedUser,
   MatchingSummary,
   ReportInput,
+  MeetupInput,
+  MeetupList,
+  MeetupResponseInput,
+  MeetupView,
   ApiFailure,
   ChatMessage,
   Group,
@@ -143,11 +147,16 @@ export function useLiveMessages(groupId: number, myUserId: number) {
       if (message.groupId === groupId) addMessage(queryClient, { ...message, isMine: message.sender.userId === myUserId });
     };
     if (socket.connected) socket.emit("watch", groupId, () => undefined);
+    const onMeetup = (event: { groupId: number }) => {
+      if (event.groupId === groupId) void queryClient.invalidateQueries({ queryKey: ["meetups", groupId] });
+    };
     socket.on("connect", watch); // also after every reconnect
     socket.on("message", onMessage);
+    socket.on("meetup", onMeetup);
     return () => {
       socket.off("connect", watch);
       socket.off("message", onMessage);
+      socket.off("meetup", onMeetup);
       socket.emit("unwatch", groupId);
     };
   }, [groupId, myUserId, queryClient]);
@@ -274,3 +283,44 @@ export function useAdminAction<R = void>() {
 }
 
 export type { AdminActionEntry, AdminGroup, AdminOverview, AdminReport, AdminRoom, AdminStudent, MatchingSummary };
+
+// ---------- meetup plan ----------
+
+export function useMeetups(groupId: number) {
+  return useQuery({ queryKey: ["meetups", groupId], queryFn: () => call<MeetupList>("GET", `/groups/${groupId}/meetups`) });
+}
+
+/** All meetup changes answer with the changed plan; the list is then loaded again. */
+function useMeetupChange<V>(groupId: number, send: (vars: V) => Promise<MeetupView>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["meetups", groupId] }),
+  });
+}
+
+export function useProposeMeetup(groupId: number) {
+  return useMeetupChange(groupId, (input: MeetupInput) => call<MeetupView>("POST", `/groups/${groupId}/meetups`, input));
+}
+
+export function useVoteMeetup(groupId: number) {
+  return useMeetupChange(groupId, ({ meetupId, optionIds }: { meetupId: number; optionIds: number[] }) =>
+    call<MeetupView>("PUT", `/meetups/${meetupId}/votes`, { optionIds }),
+  );
+}
+
+export function useFixMeetup(groupId: number) {
+  return useMeetupChange(groupId, ({ meetupId, optionId }: { meetupId: number; optionId: number }) =>
+    call<MeetupView>("POST", `/meetups/${meetupId}/fix`, { optionId }),
+  );
+}
+
+export function useCancelMeetup(groupId: number) {
+  return useMeetupChange(groupId, (meetupId: number) => call<MeetupView>("POST", `/meetups/${meetupId}/cancel`));
+}
+
+export function useRespondMeetup(groupId: number) {
+  return useMeetupChange(groupId, ({ meetupId, ...input }: MeetupResponseInput & { meetupId: number }) =>
+    call<MeetupView>("PUT", `/meetups/${meetupId}/response`, input),
+  );
+}

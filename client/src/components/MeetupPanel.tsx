@@ -1,0 +1,358 @@
+// The meetup plan inside a group chat. A short card under the chat header shows where the plan stands;
+// tapping it opens a sheet for that phase:
+//   no plan   -> propose one (1 to 4 options: time + place)
+//   voting    -> tick the options that work for you; the proposer fixes one
+//   upcoming  -> "I'm in" / "Can't come"
+//   past      -> "Did you meet?" and "Would you come again?", then plan the next meetup
+import { MEETUP_MAX_OPTIONS, meetupInput, type MeetupView } from "@buju/shared";
+import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCancelMeetup,
+  useFixMeetup,
+  useMeetups,
+  useProposeMeetup,
+  useRespondMeetup,
+  useVoteMeetup,
+} from "../api";
+import { Sheet } from "./SafetySheet";
+import { Button, ErrorNote, IconCheck, TextInput } from "./ui";
+
+export function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+export function MeetupPanel({ groupId }: { groupId: number }) {
+  const meetups = useMeetups(groupId);
+  const [open, setOpen] = useState<"plan" | number | null>(null);
+
+  if (!meetups.data) return null;
+  const { meetups: list, canPlanNew } = meetups.data;
+  // the plan that matters now: one that is voting or ahead, otherwise the last one that took place
+  const current = list.find((m) => m.phase === "voting" || m.phase === "upcoming") ?? list.find((m) => m.phase === "past");
+  const shown = typeof open === "number" ? list.find((m) => m.id === open) : undefined;
+
+  return (
+    <>
+      {current ? <MeetupCard meetup={current} onOpen={() => setOpen(current.id)} /> : null}
+      {canPlanNew && (!current || current.phase === "past") && (
+        <button
+          type="button"
+          onClick={() => setOpen("plan")}
+          className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-inner)] border border-dashed border-line-strong bg-card text-[15px] font-semibold"
+        >
+          📅 {current ? "Plan the next meetup" : "Plan a meetup"}
+        </button>
+      )}
+      {open === "plan" && <ProposeSheet groupId={groupId} onClose={() => setOpen(null)} />}
+      {shown && <MeetupSheet meetup={shown} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+// ---------- the short card ----------
+
+function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void }) {
+  const voted = new Set(meetup.options.flatMap((o) => o.voters)).size;
+  const going = meetup.responses.filter((r) => r.going === true).length;
+  let line: ReactNode;
+  let action: string;
+  if (meetup.phase === "voting") {
+    const mine = meetup.options.some((o) => o.votedByMe);
+    line = `${voted} of ${meetup.responses.length} voted · ${meetup.options.length} options`;
+    action = mine ? "See the vote" : "Vote now";
+  } else if (meetup.phase === "upcoming") {
+    line = `${formatWhen(meetup.chosen!.startsAt)} · ${meetup.chosen!.place} · ${going} going`;
+    action = meetup.myResponse.going === null ? "Are you in?" : meetup.myResponse.going ? "You're in ✓" : "You can't come";
+  } else {
+    line = `${formatWhen(meetup.chosen!.startsAt)} · ${meetup.chosen!.place}`;
+    action = meetup.myResponse.met === null ? "Did you meet?" : "Thanks for answering";
+  }
+  const needsMe =
+    (meetup.phase === "voting" && !meetup.options.some((o) => o.votedByMe)) ||
+    (meetup.phase === "upcoming" && meetup.myResponse.going === null) ||
+    (meetup.phase === "past" && meetup.myResponse.met === null);
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`mb-4 flex w-full items-center gap-3 rounded-[var(--radius-inner)] border px-4 py-3 text-left ${
+        needsMe ? "border-lantern bg-peach-soft" : "border-line bg-card"
+      }`}
+    >
+      <span className="text-2xl" aria-hidden>
+        📅
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[16px] font-semibold">{meetup.title}</span>
+        <span className="block truncate text-sm text-ink-soft">{line}</span>
+      </span>
+      <span className={`shrink-0 text-sm font-semibold ${needsMe ? "text-lantern-dark" : "text-ink-soft"}`}>{action} ›</span>
+    </button>
+  );
+}
+
+// ---------- propose ----------
+
+/** The value of a <input type="datetime-local"> for a Date, in the browser's own time zone. */
+function toLocalInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function suggestedTime(daysAhead: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(19, 0, 0, 0);
+  return toLocalInput(d);
+}
+
+function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => void }) {
+  const propose = useProposeMeetup(groupId);
+  const [title, setTitle] = useState("");
+  const [options, setOptions] = useState([{ when: suggestedTime(2), place: "" }]);
+  const [error, setError] = useState<string | null>(null);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const input = {
+      title,
+      options: options.map((o) => ({ startsAt: o.when ? new Date(o.when).toISOString() : "", place: o.place })),
+    };
+    const checked = meetupInput.safeParse(input);
+    if (!checked.success) {
+      setError(checked.error.issues[0]?.message ?? "Check the plan");
+      return;
+    }
+    setError(null);
+    propose.mutate(checked.data, { onSuccess: onClose, onError: (e) => setError(e.message) });
+  }
+
+  return (
+    <Sheet title="Plan a meetup" onClose={onClose}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <p className="text-[15px] leading-relaxed text-ink-soft">
+          Suggest one or more times and places. Everyone ticks what works; then you fix the one that suits most.
+        </p>
+        <label className="block">
+          <span className="mb-1.5 block text-[15px] font-semibold">What is the plan?</span>
+          <TextInput name="meetupTitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Night market on the weekend" maxLength={60} />
+        </label>
+        {options.map((option, i) => (
+          <fieldset key={i} className="rounded-[var(--radius-inner)] border border-line bg-card p-3">
+            <legend className="px-1 text-sm font-semibold">Option {i + 1}</legend>
+            <div className="space-y-2">
+              <input
+                type="datetime-local"
+                name={`when${i}`}
+                value={option.when}
+                min={toLocalInput(new Date())}
+                onChange={(e) => setOptions((all) => all.map((o, j) => (j === i ? { ...o, when: e.target.value } : o)))}
+                className="min-h-12 w-full rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px]"
+              />
+              <TextInput
+                name={`place${i}`}
+                value={option.place}
+                onChange={(e) => setOptions((all) => all.map((o, j) => (j === i ? { ...o, place: e.target.value } : o)))}
+                placeholder="Where? e.g. Shilin night market, MRT exit 1"
+                maxLength={80}
+                className="min-h-12"
+              />
+              {options.length > 1 && (
+                <button type="button" onClick={() => setOptions((all) => all.filter((_, j) => j !== i))} className="text-sm font-semibold text-ink-soft">
+                  Remove this option
+                </button>
+              )}
+            </div>
+          </fieldset>
+        ))}
+        {options.length < MEETUP_MAX_OPTIONS && (
+          <button
+            type="button"
+            onClick={() => setOptions((all) => [...all, { when: suggestedTime(all.length + 2), place: all.at(-1)?.place ?? "" }])}
+            className="min-h-11 text-[15px] font-semibold text-lantern"
+          >
+            + Add another option
+          </button>
+        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <Button type="submit" disabled={propose.isPending}>
+          {propose.isPending ? "Sending…" : "Send to the group"}
+        </Button>
+        <p className="text-sm text-ink-soft">Meet in a public place for the first time. BUJIU never sets the place for you.</p>
+      </form>
+    </Sheet>
+  );
+}
+
+// ---------- the plan in each phase ----------
+
+function MeetupSheet({ meetup, onClose }: { meetup: MeetupView; onClose: () => void }) {
+  return (
+    <Sheet title={meetup.title} onClose={onClose}>
+      <p className="-mt-2 mb-4 text-sm text-ink-soft">Proposed by {meetup.isMine ? "you" : meetup.createdBy.displayName}</p>
+      {meetup.phase === "voting" && <Voting meetup={meetup} />}
+      {meetup.phase === "upcoming" && <Upcoming meetup={meetup} />}
+      {meetup.phase === "past" && <Past meetup={meetup} />}
+      {meetup.phase === "cancelled" && <p className="text-[15px]">This plan was cancelled.</p>}
+      <Button type="button" variant="quiet" className="mt-5" onClick={onClose}>
+        Close
+      </Button>
+    </Sheet>
+  );
+}
+
+function Voting({ meetup }: { meetup: MeetupView }) {
+  const vote = useVoteMeetup(meetup.groupId);
+  const fix = useFixMeetup(meetup.groupId);
+  const cancel = useCancelMeetup(meetup.groupId);
+  const mine = meetup.options.filter((o) => o.votedByMe).map((o) => o.id);
+  const most = Math.max(...meetup.options.map((o) => o.voters.length));
+  const error = vote.error ?? fix.error ?? cancel.error;
+
+  return (
+    <>
+      <p className="mb-3 text-[15px] font-semibold">Tick every option that works for you</p>
+      <ul className="space-y-2">
+        {meetup.options.map((option) => {
+          const ticked = option.votedByMe;
+          return (
+            <li key={option.id} className={`rounded-[var(--radius-inner)] border p-3 ${ticked ? "border-ink bg-peach-soft" : "border-line bg-card"}`}>
+              <button
+                type="button"
+                aria-pressed={ticked}
+                disabled={vote.isPending}
+                onClick={() =>
+                  vote.mutate({ meetupId: meetup.id, optionIds: ticked ? mine.filter((id) => id !== option.id) : [...mine, option.id] })
+                }
+                className="flex w-full items-center gap-3 text-left"
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 ${ticked ? "border-ink bg-ink text-paper" : "border-line-strong"}`}
+                >
+                  {ticked && <IconCheck size={18} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-semibold">{formatWhen(option.startsAt)}</span>
+                  <span className="block text-[15px]">{option.place}</span>
+                  <span className="block text-sm text-ink-soft">
+                    {option.voters.length === 0 ? "No votes yet" : `Works for ${option.voters.join(", ")}`}
+                  </span>
+                </span>
+              </button>
+              {meetup.isMine && (
+                <button
+                  type="button"
+                  disabled={fix.isPending}
+                  onClick={() => fix.mutate({ meetupId: meetup.id, optionId: option.id })}
+                  className={`mt-2 min-h-10 w-full rounded-[var(--radius-chip)] text-sm font-semibold ${
+                    option.voters.length === most && most > 0 ? "bg-lantern text-white" : "border border-line-strong"
+                  }`}
+                >
+                  Fix this one{option.voters.length === most && most > 0 ? " (most votes)" : ""}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {!meetup.isMine && <p className="mt-3 text-sm text-ink-soft">{meetup.createdBy.displayName} fixes the option once everyone voted.</p>}
+      {error && <ErrorNote>{error.message}</ErrorNote>}
+      {meetup.isMine && (
+        <button type="button" onClick={() => cancel.mutate(meetup.id)} className="mt-4 text-sm font-semibold text-ink-soft">
+          Cancel this plan
+        </button>
+      )}
+    </>
+  );
+}
+
+function Upcoming({ meetup }: { meetup: MeetupView }) {
+  const respond = useRespondMeetup(meetup.groupId);
+  const cancel = useCancelMeetup(meetup.groupId);
+  const going = meetup.myResponse.going;
+  return (
+    <>
+      <div className="mb-4 rounded-[var(--radius-inner)] bg-leaf-soft px-4 py-3">
+        <p className="text-[18px] font-bold">{formatWhen(meetup.chosen!.startsAt)}</p>
+        <p className="text-[16px]">{meetup.chosen!.place}</p>
+      </div>
+      <p className="mb-2 text-[15px] font-semibold">Will you come?</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Choice selected={going === true} onClick={() => respond.mutate({ meetupId: meetup.id, going: true })}>
+          I'm in
+        </Choice>
+        <Choice selected={going === false} onClick={() => respond.mutate({ meetupId: meetup.id, going: false })}>
+          Can't come
+        </Choice>
+      </div>
+      <Who meetup={meetup} label={(r) => (r.going === true ? "in" : r.going === false ? "can't come" : "no answer yet")} />
+      {(respond.error ?? cancel.error) && <ErrorNote>{(respond.error ?? cancel.error)!.message}</ErrorNote>}
+      {meetup.isMine && (
+        <button type="button" onClick={() => cancel.mutate(meetup.id)} className="mt-4 text-sm font-semibold text-ink-soft">
+          Call the meetup off
+        </button>
+      )}
+    </>
+  );
+}
+
+function Past({ meetup }: { meetup: MeetupView }) {
+  const respond = useRespondMeetup(meetup.groupId);
+  const { met, wouldComeAgain } = meetup.myResponse;
+  return (
+    <>
+      <p className="mb-4 text-[15px] text-ink-soft">
+        {formatWhen(meetup.chosen!.startsAt)} · {meetup.chosen!.place}
+      </p>
+      <p className="mb-2 text-[15px] font-semibold">Did the group meet?</p>
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <Choice selected={met === true} onClick={() => respond.mutate({ meetupId: meetup.id, met: true })}>
+          Yes, we met
+        </Choice>
+        <Choice selected={met === false} onClick={() => respond.mutate({ meetupId: meetup.id, met: false })}>
+          No
+        </Choice>
+      </div>
+      <p className="mb-2 text-[15px] font-semibold">Would you meet this group again?</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Choice selected={wouldComeAgain === true} onClick={() => respond.mutate({ meetupId: meetup.id, wouldComeAgain: true })}>
+          Yes
+        </Choice>
+        <Choice selected={wouldComeAgain === false} onClick={() => respond.mutate({ meetupId: meetup.id, wouldComeAgain: false })}>
+          Not really
+        </Choice>
+      </div>
+      {respond.error && <ErrorNote>{respond.error.message}</ErrorNote>}
+      <p className="mt-4 text-sm text-ink-soft">Only the BUJIU team sees these answers, to learn whether groups really meet.</p>
+    </>
+  );
+}
+
+function Who({ meetup, label }: { meetup: MeetupView; label: (r: MeetupView["responses"][number]) => string }) {
+  return (
+    <ul className="mt-4 divide-y divide-line text-[15px]">
+      {meetup.responses.map((r) => (
+        <li key={r.userId} className="flex justify-between py-2">
+          <span>{r.displayName}</span>
+          <span className="text-ink-soft">{label(r)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Choice({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`min-h-12 rounded-[var(--radius-inner)] border text-[16px] font-semibold ${
+        selected ? "border-ink bg-peach" : "border-line-strong bg-card"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
