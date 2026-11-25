@@ -1,0 +1,29 @@
+# Render blueprint for BUJIU: one free web service that serves the website, the API and the live chat.
+# The database is on Neon (free); the login emails go through deploy/mail-relay.gs. See DEPLOY.md.
+services:
+  - type: web
+    name: bujiu
+    runtime: node
+    plan: free
+    region: singapore # closest to Taipei
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build && npm run db:migrate && npm run db:seed
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: DATABASE_URL # from Neon, see DEPLOY.md step 1
+        sync: false
+      - key: MAIL_WEBHOOK_URL # the web app URL of the Apps Script, step 2
+        sync: false
+      - key: MAIL_WEBHOOK_SECRET # the same secret as in the Apps Script
+        sync: false
+      - key: ADMIN_STUDENT_IDS # the team's student IDs, comma-separated
+        sync: false

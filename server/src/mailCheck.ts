@@ -11,8 +11,8 @@ if (!checked.success) {
   console.error("Give a student ID, for example: npm run mail:test -- b12345678");
   process.exit(1);
 }
-if (!env.smtp) {
-  console.error("No SMTP settings in .env, so no email can be sent. Fill in the SMTP_... lines first.");
+if (!env.smtp && !env.mailWebhook) {
+  console.error("No mail settings in .env, so no email can be sent. Fill in the SMTP_... or MAIL_WEBHOOK_... lines first.");
   process.exit(1);
 }
 
@@ -20,7 +20,7 @@ const mailer = createMailer();
 const to = emailForStudentId(checked.data);
 try {
   await mailer.verify?.();
-  console.log(`Logged in to ${env.smtp.host} as ${env.smtp.user}.`);
+  console.log(env.smtp ? `Logged in to ${env.smtp.host} as ${env.smtp.user}.` : "The mail relay answers.");
   await mailer.sendLoginCode(to, newLoginCode());
   console.log(`Sent a test email from ${env.mailFrom} to ${to}. Check the inbox and the junk folder.`);
 } catch (error) {

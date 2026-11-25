@@ -28,6 +28,7 @@ export async function resetDatabase(): Promise<void> {
   // rooms added by an admin test go again; the starter rooms are switched on again by the seed
   await prisma.room.deleteMany({ where: { nameEn: { notIn: ROOMS.map((room) => room.nameEn) } } });
   await seedBaseData(prisma);
+  await prisma.room.updateMany({ data: { active: true } });
 }
 
 /** Signs a student in the real way (code request, then code check) and returns a client that keeps the cookie. */

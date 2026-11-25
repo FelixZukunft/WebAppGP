@@ -19,7 +19,8 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Report a message or member, block, leave a group | runs |
 | Admin page for the team (`ADMIN_STUDENT_IDS`): reports, suspensions, groups, rooms, matching, decision log | runs |
 | Meetup plan: options to vote on, the proposer fixes one, "I'm in", "did we meet?" and "would you come again?" | runs |
-| Emails to group members, English/Chinese switch, public deployment | not built yet (see `MS3_checklist.md`) |
+| Ready for free hosting: health check, matching by an outside timer, login emails through Apps Script | runs (see `DEPLOY.md`) |
+| Emails to group members, English/Chinese switch | not built yet |
 
 Checked by 32 automated tests against a real PostgreSQL database and by a browser run of 23 steps (see "Tests").
 
@@ -50,6 +51,11 @@ Open http://localhost:5173 (best at phone width).
 - **Real emails:** fill in the `SMTP_...` lines in `.env` (`.env.example` shows how with a Gmail account), then run `npm run mail:test -- <your student ID>` and look in your NTU inbox and junk folder. The server checks the mail login when it starts and says so in the terminal. In production (`NODE_ENV=production`) it refuses to start without SMTP settings. One student ID gets at most one code per minute.
 - **Trying the matching:** sign in with a few student IDs (at least one local and two international students, or the other way round), let each join the same room, then run `npm run match`. It does right now what the server does on its own at 20:00.
 - **One server, as in production:** `npm run build && npm start` serves the website and the API together on http://localhost:3000.
+
+## Online
+
+`DEPLOY.md` shows how to put BUJIU online for free: Render (server), Neon (database), a Google Apps Script
+on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching). `render.yaml` holds the settings.
 
 ## Tests
 

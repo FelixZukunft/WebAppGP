@@ -14,8 +14,10 @@ const app = createApp({ mailer });
 if (mailer.verify) {
   mailer
     .verify()
-    .then(() => console.log(`[mail] ready: login codes are sent by email from ${env.mailFrom}`))
-    .catch((error: unknown) => console.error("[mail] cannot log in to the mail server. Check the SMTP settings in .env.", error));
+    .then(() =>
+      console.log(env.mailWebhook ? "[mail] ready: login codes are sent through the Apps Script mail relay" : `[mail] ready: login codes are sent by email from ${env.mailFrom}`),
+    )
+    .catch((error: unknown) => console.error("[mail] cannot reach the mail server or relay. Check the mail settings.", error));
 } else {
   console.log("[mail] no SMTP settings: login codes are printed here instead of sent");
 }

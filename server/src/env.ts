@@ -12,10 +12,21 @@ function required(name: string): string {
 const isTest = process.env.NODE_ENV === "test";
 const isProduction = process.env.NODE_ENV === "production";
 
-/** SMTP settings for real emails. In production they are required: without them nobody could sign in. */
+/**
+ * The login codes go out by SMTP (at home) or through the team's Google Apps Script (online, because
+ * free hosts block SMTP; see deploy/mail-relay.gs). In production one of the two is required.
+ */
+function readMailWebhook() {
+  const url = process.env.MAIL_WEBHOOK_URL;
+  if (!url) return null;
+  return { url, secret: required("MAIL_WEBHOOK_SECRET") };
+}
+
 function readSmtp() {
   if (!process.env.SMTP_HOST) {
-    if (isProduction) throw new Error("Missing setting SMTP_HOST. In production the login codes must go out by email.");
+    if (isProduction && !process.env.MAIL_WEBHOOK_URL) {
+      throw new Error("Missing setting MAIL_WEBHOOK_URL (or SMTP_HOST). In production the login codes must go out by email.");
+    }
     return null;
   }
   return {
@@ -34,6 +45,9 @@ export const env = {
   databaseUrl: isTest ? required("TEST_DATABASE_URL") : required("DATABASE_URL"),
   sessionSecret: required("SESSION_SECRET"),
   smtp: readSmtp(),
+  mailWebhook: readMailWebhook(),
+  // the secret an outside timer (cron-job.org) sends to POST /api/cron/matching; without it that address is off
+  cronSecret: process.env.CRON_SECRET || null,
   mailFrom: process.env.MAIL_FROM || (process.env.SMTP_USER ? `BUJIU <${process.env.SMTP_USER}>` : "BUJIU <no-reply@buju.local>"),
   // a student ID gets at most one new code per this many seconds, so nobody can flood an NTU mailbox
   codeCooldownSeconds: Number(process.env.LOGIN_CODE_COOLDOWN_SECONDS ?? 60),

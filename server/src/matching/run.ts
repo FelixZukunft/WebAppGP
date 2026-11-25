@@ -11,7 +11,21 @@ export type RoomSummary = {
   stillWaiting: number;
 };
 
-export async function runMatching(): Promise<RoomSummary[]> {
+let running: Promise<RoomSummary[]> | null = null;
+
+/**
+ * Forms tonight's groups. Online, two timers can start it at 20:00 at the same moment (the server's own
+ * and cron-job.org, which also wakes the sleeping server); a second call while one runs gets the same result
+ * instead of forming groups from the same requests twice.
+ */
+export function runMatching(): Promise<RoomSummary[]> {
+  running ??= matchAllRooms().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function matchAllRooms(): Promise<RoomSummary[]> {
   const summaries: RoomSummary[] = [];
   const rooms = await prisma.room.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
 

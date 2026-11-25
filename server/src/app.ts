@@ -17,6 +17,7 @@ import { adminRoutes } from "./routes/admin";
 import { safetyRoutes } from "./routes/safety";
 import { meetupRoutes } from "./routes/meetups";
 import { signInRoutes } from "./routes/signIn";
+import { systemRoutes } from "./routes/system";
 
 export function createApp(options: {
   mailer: Mailer;
@@ -25,6 +26,8 @@ export function createApp(options: {
   testAccounts?: boolean;
 }): Express {
   const app = express();
+  // online the server sits behind Render's proxy: take the visitor's address from it (for the rate limits)
+  if (env.isProduction) app.set("trust proxy", 1);
   app.use(helmet()); // safe default HTTP headers
   app.use(express.json({ limit: "20kb" }));
   app.use(cookieParser());
@@ -59,6 +62,7 @@ export function createApp(options: {
   });
 
   const api = Router();
+  api.use(systemRoutes());
   api.use(signInRoutes(options.mailer, signInLimiter, options.codeCooldownSeconds ?? env.codeCooldownSeconds, options.testAccounts ?? env.testAccounts)); // the only routes without a session
   api.use(requireUser); // everything below needs the session cookie
   api.use(meRoutes());

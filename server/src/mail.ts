@@ -12,6 +12,7 @@ export type Mailer = {
 };
 
 export function createMailer(): Mailer {
+  if (env.mailWebhook) return webhookMailer(env.mailWebhook);
   if (!env.smtp) {
     return {
       async sendLoginCode(email, code) {
@@ -38,6 +39,40 @@ export function createMailer(): Mailer {
     },
     async verify() {
       await transport.verify();
+    },
+  };
+}
+
+/**
+ * Sends through the Google Apps Script of the team's Gmail account (deploy/mail-relay.gs), over HTTPS.
+ * Google answers the POST with a redirect to the script's result, which fetch follows; the result is "ok".
+ */
+export function webhookMailer(webhook: { url: string; secret: string }): Mailer {
+  async function post(payload: Record<string, string>): Promise<void> {
+    const response = await fetch(webhook.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ secret: webhook.secret, ...payload }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const text = (await response.text()).trim();
+    if (!response.ok || text !== "ok") throw new Error(`mail relay answered ${response.status}: ${text.slice(0, 200)}`);
+  }
+  return {
+    async sendLoginCode(email, code) {
+      await post({
+        to: email,
+        subject: `${code} is your BUJIU login code / 你的 BUJIU 登入碼`,
+        text: loginCodeText(code),
+        html: loginCodeHtml(code),
+      });
+    },
+    async verify() {
+      const url = new URL(webhook.url);
+      url.searchParams.set("secret", webhook.secret);
+      const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      const text = (await response.text()).trim();
+      if (text !== "ok") throw new Error(`mail relay check answered ${response.status}: ${text.slice(0, 200)}`);
     },
   };
 }

@@ -65,8 +65,9 @@ Legend: [x] done · [ ] open · 👤 = something a team member has to do by hand
 - [ ] 👤 Try it with the test accounts (z00000001-3); to try "after the date", plan a meetup a few minutes ahead
 
 ### 6. Public deployment
-- [ ] Production mail through Apps Script; secret matching URL; build config for Render
-- [ ] 👤 Create Neon, Render, cron-job.org accounts and the Apps Script (I write exact steps)
+- [x] Login emails through Apps Script (`deploy/mail-relay.gs`, only @ntu.edu.tw); `/api/health`; `/api/cron/matching` with secret
+- [x] The matching cannot run twice at once; `render.yaml`; step-by-step guide in `DEPLOY.md`; 4 new tests
+- [ ] 👤 Follow `DEPLOY.md`: Neon, Apps Script, Render, cron-job.org
 - [ ] 👤 Someone outside the team signs up with a real NTU address on the public URL
 
 ### 7. Pilot with 2–3 groups (acceptance criterion)
