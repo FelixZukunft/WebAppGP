@@ -3,12 +3,19 @@
 // Both sides import this file, so a change here shows up as a type error on the other side.
 
 import { z } from "zod";
+import { containsSensitiveWord } from "./wordFilter";
+
+export { containsSensitiveWord, filterText, type FilterResult } from "./wordFilter";
 
 // ---------- fixed lists ----------
 
 export const NTU_EMAIL_DOMAIN = "ntu.edu.tw";
 
-/** Languages a student can pick. The code is stored in the database (user_languages.language_code). */
+/**
+ * Languages a student can pick. The code is stored in the database (user_languages.language_code).
+ * The first ones are shown right away; the rest behind "More languages". A language that is not
+ * in the list can be typed in ("Other…"); it is stored as "custom:<name>".
+ */
 export const LANGUAGES = [
   { code: "zh", nameEn: "Mandarin", nameZh: "中文" },
   { code: "nan", nameEn: "Taiwanese", nameZh: "台語" },
@@ -21,14 +28,71 @@ export const LANGUAGES = [
   { code: "vi", nameEn: "Vietnamese", nameZh: "越南文" },
   { code: "id", nameEn: "Indonesian", nameZh: "印尼文" },
   { code: "th", nameEn: "Thai", nameZh: "泰文" },
+  // behind "More languages"
+  { code: "yue", nameEn: "Cantonese", nameZh: "粵語" },
+  { code: "hak", nameEn: "Hakka", nameZh: "客語" },
+  { code: "ms", nameEn: "Malay", nameZh: "馬來文" },
+  { code: "tl", nameEn: "Filipino / Tagalog", nameZh: "菲律賓文" },
+  { code: "my", nameEn: "Burmese", nameZh: "緬甸文" },
+  { code: "km", nameEn: "Khmer", nameZh: "高棉文" },
+  { code: "mn", nameEn: "Mongolian", nameZh: "蒙古文" },
+  { code: "hi", nameEn: "Hindi", nameZh: "印地文" },
+  { code: "bn", nameEn: "Bengali", nameZh: "孟加拉文" },
+  { code: "ur", nameEn: "Urdu", nameZh: "烏爾都文" },
+  { code: "ar", nameEn: "Arabic", nameZh: "阿拉伯文" },
+  { code: "fa", nameEn: "Persian", nameZh: "波斯文" },
+  { code: "tr", nameEn: "Turkish", nameZh: "土耳其文" },
+  { code: "ru", nameEn: "Russian", nameZh: "俄文" },
+  { code: "uk", nameEn: "Ukrainian", nameZh: "烏克蘭文" },
+  { code: "pl", nameEn: "Polish", nameZh: "波蘭文" },
+  { code: "cs", nameEn: "Czech", nameZh: "捷克文" },
+  { code: "it", nameEn: "Italian", nameZh: "義大利文" },
+  { code: "pt", nameEn: "Portuguese", nameZh: "葡萄牙文" },
+  { code: "nl", nameEn: "Dutch", nameZh: "荷蘭文" },
+  { code: "sv", nameEn: "Swedish", nameZh: "瑞典文" },
+  { code: "da", nameEn: "Danish", nameZh: "丹麥文" },
+  { code: "fi", nameEn: "Finnish", nameZh: "芬蘭文" },
+  { code: "el", nameEn: "Greek", nameZh: "希臘文" },
+  { code: "sgn", nameEn: "Sign language", nameZh: "手語" },
 ] as const;
 
+/** How many of LANGUAGES are shown before "More languages". */
+export const MAIN_LANGUAGE_COUNT = 11;
+
 export const LANGUAGE_CODES = LANGUAGES.map((l) => l.code) as [string, ...string[]];
+
+/** A language typed in by the student, stored as "custom:<name>". */
+export const CUSTOM_LANGUAGE_PREFIX = "custom:";
+
+export function customLanguageCode(name: string): string {
+  return `${CUSTOM_LANGUAGE_PREFIX}${name.trim().replace(/\s+/g, " ")}`;
+}
+
+/** The English name of a language code, also for typed-in languages. */
+export function languageNameEn(code: string): string {
+  if (code.startsWith(CUSTOM_LANGUAGE_PREFIX)) return code.slice(CUSTOM_LANGUAGE_PREFIX.length);
+  return LANGUAGES.find((l) => l.code === code)?.nameEn ?? code;
+}
+
+/** What a student wants from learning a language (several can be picked). */
+export const LEARNING_GOALS = [
+  { code: "conversation", nameEn: "Everyday conversation", nameZh: "日常對話" },
+  { code: "friends", nameEn: "Making friends", nameZh: "交朋友" },
+  { code: "travel", nameEn: "Travel", nameZh: "旅行" },
+  { code: "study", nameEn: "Studies & exams", nameZh: "課業與考試" },
+  { code: "work", nameEn: "Work & career", nameZh: "工作" },
+  { code: "culture", nameEn: "Culture, films & music", nameZh: "文化與影音" },
+  { code: "pronunciation", nameEn: "Better pronunciation", nameZh: "發音" },
+  { code: "reading", nameEn: "Reading & writing", nameZh: "讀寫" },
+] as const;
+export const LEARNING_GOAL_CODES = LEARNING_GOALS.map((g) => g.code) as unknown as [LearningGoal, ...LearningGoal[]];
+export type LearningGoal = (typeof LEARNING_GOALS)[number]["code"];
 
 export const STUDENT_TYPES = ["local", "international"] as const;
 export const GOALS = ["language_exchange", "meet_friends", "both"] as const;
 export const LANGUAGE_KINDS = ["native", "learning"] as const;
-export const LEARNING_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+/** Levels for a language being learned, from A1 to C2 of the European framework (CEFR). */
+export const LEARNING_LEVELS = ["beginner", "elementary", "intermediate", "upper_intermediate", "advanced", "fluent"] as const;
 export const LANGUAGE_LEVELS = [...LEARNING_LEVELS, "native"] as const;
 export const ROOM_TYPES = ["language", "interest"] as const;
 
@@ -56,6 +120,21 @@ export function emailForStudentId(studentId: string): string {
   return `${studentId}@${NTU_EMAIL_DOMAIN}`;
 }
 
+/**
+ * Test accounts for trying BUJIU without email: student ID z0000000N signs in with code "N".
+ * They only work when the server allows them (never in production unless TEST_ACCOUNTS=on).
+ * "z" plus zeros is not a real NTU student ID.
+ */
+export const TEST_ACCOUNTS = [
+  { studentId: "z00000001", code: "1" },
+  { studentId: "z00000002", code: "2" },
+  { studentId: "z00000003", code: "3" },
+] as const;
+
+export function testAccountCode(studentId: string): string | null {
+  return TEST_ACCOUNTS.find((a) => a.studentId === studentId)?.code ?? null;
+}
+
 export function studentIdFromEmail(email: string): string {
   return email.split("@")[0] ?? email;
 }
@@ -69,18 +148,32 @@ export const sessionInput = z.object({
   code: z
     .string({ error: "Enter the 6-digit code" })
     .trim()
-    .regex(/^\d{6}$/, "The code has 6 digits"),
+    .regex(/^\d{1,6}$/, "The code has 6 digits"), // shorter only for the test accounts (TEST_ACCOUNTS)
 });
+
+const languageCode = z.union(
+  [
+    z.enum(LANGUAGE_CODES),
+    z
+      .string()
+      .regex(/^custom:\S.{0,29}$/u, "Write the language with 1 to 30 characters")
+      .refine((code) => !containsSensitiveWord(code), "Please leave out offensive words"),
+  ],
+  { error: "Unknown language" },
+);
 
 const languageEntry = z
   .object({
-    code: z.enum(LANGUAGE_CODES, { error: "Unknown language" }),
+    code: languageCode,
     kind: z.enum(LANGUAGE_KINDS),
     level: z.enum(LANGUAGE_LEVELS),
+    /** only for languages being learned: what the student wants from it */
+    goals: z.array(z.enum(LEARNING_GOAL_CODES)).max(LEARNING_GOALS.length).optional().default([]),
   })
   .refine((l) => (l.kind === "native") === (l.level === "native"), {
-    message: "A language you are learning needs a level: beginner, intermediate or advanced",
-  });
+    message: "A language you are learning needs a level, from beginner to fluent",
+  })
+  .transform((l) => ({ ...l, goals: l.kind === "native" ? [] : [...new Set(l.goals)] }));
 
 /** PUT /api/me/profile. The whole profile is sent and saved in one step. */
 export const profileInput = z.object({
@@ -88,7 +181,8 @@ export const profileInput = z.object({
     .string({ error: "Choose a display name" })
     .trim()
     .min(2, "Choose a display name with at least 2 characters")
-    .max(30, "A display name has at most 30 characters"),
+    .max(30, "A display name has at most 30 characters")
+    .refine((name) => !containsSensitiveWord(name), "Choose another display name"),
   studentType: z.enum(STUDENT_TYPES, { error: "Say whether you are a local or an international student" }),
   goal: z.enum(GOALS, { error: "Choose what you are looking for" }),
   languages: z
@@ -101,21 +195,91 @@ export const profileInput = z.object({
     .min(1, "Pick at least one interest")
     .max(10, "Pick at most 10 interests")
     .refine((ids) => new Set(ids).size === ids.length, "Each interest can be picked once"),
-  realName: z.string().trim().max(60).optional().default(""),
-  homeCountry: z.string().trim().max(60).optional().default(""),
+  realName: z.string().trim().max(60).refine(isClean, "Please leave out offensive words").optional().default(""),
+  homeCountry: z.string().trim().max(60).refine(isClean, "Please leave out offensive words").optional().default(""),
   showRealName: z.boolean().optional().default(false),
   showHomeCountry: z.boolean().optional().default(false),
 });
+
+function isClean(text: string): boolean {
+  return !containsSensitiveWord(text);
+}
 
 /** POST /api/rooms/:id/requests */
 export const joinRequestInput = z.object({
   friendStudentId: studentIdSchema.optional(),
 });
 
+export const MESSAGE_MAX_LENGTH = 1000;
+
+/** POST /api/groups/:id/messages. Text only (no photos, no voice; report Table 3). */
+export const messageInput = z.object({
+  text: z
+    .string({ error: "Write a message first" })
+    .trim()
+    .min(1, "Write a message first")
+    .max(MESSAGE_MAX_LENGTH, `A message has at most ${MESSAGE_MAX_LENGTH} characters`),
+});
+
+// ---------- safety: report, block, administrator ----------
+
+/** Why a student reports someone. Shown as choices in the report sheet. */
+export const REPORT_REASONS = [
+  { code: "harassment", nameEn: "Harassment or insults", nameZh: "騷擾或辱罵" },
+  { code: "sexual", nameEn: "Unwanted sexual messages", nameZh: "性騷擾" },
+  { code: "unsafe", nameEn: "Made me feel unsafe", nameZh: "讓我覺得不安全" },
+  { code: "spam", nameEn: "Spam, ads or a scam", nameZh: "廣告、垃圾訊息或詐騙" },
+  { code: "fake", nameEn: "Fake profile", nameZh: "假帳號" },
+  { code: "other", nameEn: "Something else", nameZh: "其他" },
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number]["code"];
+const REPORT_REASON_CODES = REPORT_REASONS.map((r) => r.code) as unknown as [ReportReason, ...ReportReason[]];
+
+/** POST /api/reports. With messageId the report is about that message (and its sender). */
+export const reportInput = z
+  .object({
+    userId: z.number({ error: "Say whom you report" }).int().positive(),
+    messageId: z.number().int().positive().optional(),
+    reason: z.enum(REPORT_REASON_CODES, { error: "Pick a reason" }),
+    details: z.string().trim().max(500, "At most 500 characters").optional().default(""),
+  })
+  .refine((r) => r.reason !== "other" || r.details.length >= 5, {
+    path: ["details"],
+    message: "Tell us in a few words what happened",
+  });
+
+/** POST /api/blocks */
+export const blockInput = z.object({ userId: z.number().int().positive() });
+
+// Every admin decision can carry a note ("why"); it is kept in the admin log.
+const adminNote = z.string().trim().max(300, "At most 300 characters").optional().default("");
+
+/** PATCH /api/admin/reports/:id */
+export const reportDecisionInput = z.object({ status: z.enum(["open", "reviewed", "dismissed"]), note: adminNote });
+/** PATCH /api/admin/messages/:id */
+export const messageModerationInput = z.object({ hidden: z.boolean(), note: adminNote });
+/** PATCH /api/admin/users/:id */
+export const suspensionInput = z.object({ suspended: z.boolean(), note: adminNote });
+/** PATCH /api/admin/groups/:id */
+export const groupDecisionInput = z.object({ status: z.enum(["active", "closed"]), note: adminNote });
+/** POST /api/admin/rooms */
+export const roomCreateInput = z.object({
+  type: z.enum(ROOM_TYPES, { error: "Choose language or interest" }),
+  nameEn: z.string().trim().min(2, "At least 2 characters").max(40, "At most 40 characters"),
+  nameZh: z.string().trim().min(1, "Give the Chinese name").max(20, "At most 20 characters"),
+});
+/** PATCH /api/admin/rooms/:id */
+export const roomSwitchInput = z.object({ active: z.boolean(), note: adminNote });
+/** POST /api/admin/matching */
+export const runMatchingInput = z.object({ note: adminNote });
+
+export type ReportInput = z.input<typeof reportInput>;
+
 export type LoginCodeInput = z.infer<typeof loginCodeInput>;
 export type SessionInput = z.infer<typeof sessionInput>;
 export type ProfileInput = z.input<typeof profileInput>;
 export type JoinRequestInput = z.infer<typeof joinRequestInput>;
+export type MessageInput = z.infer<typeof messageInput>;
 
 // ---------- shapes of the API answers ----------
 
@@ -133,11 +297,14 @@ export const ERROR_CODES = [
   "invalid_code", // 401
   "code_expired", // 401
   "not_a_member", // 403
+  "not_admin", // 403
+  "account_suspended", // 403
   "not_found", // 404
   "already_waiting", // 409
   "already_matched", // 409
   "profile_incomplete", // 422
   "friend_not_found", // 422
+  "invalid_target", // 422: reporting or blocking yourself, or someone you never shared a group with
   "too_many_attempts", // 429
   "code_recently_sent", // 429
   "server_error", // 500
@@ -145,7 +312,7 @@ export const ERROR_CODES = [
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-export type LanguageEntry = { code: string; kind: LanguageKind; level: LanguageLevel };
+export type LanguageEntry = { code: string; kind: LanguageKind; level: LanguageLevel; goals: LearningGoal[] };
 
 export type Me = {
   id: number;
@@ -160,6 +327,8 @@ export type Me = {
   showHomeCountry: boolean;
   languages: LanguageEntry[];
   interestIds: number[];
+  /** may open the admin page (student ID listed in ADMIN_STUDENT_IDS) */
+  isAdmin: boolean;
   /** true once everything the matching needs is filled in */
   profileComplete: boolean;
   missingFields: string[];
@@ -200,6 +369,8 @@ export type PublicProfile = {
   realName: string | null;
   homeCountry: string | null;
   isMe: boolean;
+  /** the viewer has blocked this student */
+  blockedByMe: boolean;
 };
 
 export type Group = {
@@ -208,3 +379,119 @@ export type Group = {
   createdAt: string;
   members: PublicProfile[];
 };
+
+/** One chat message. `text` is already filtered; `filtered` says that the word filter changed it. */
+export type ChatMessage = {
+  id: number;
+  groupId: number;
+  sender: { userId: number; displayName: string };
+  text: string;
+  filtered: boolean;
+  createdAt: string;
+  isMine: boolean;
+};
+
+/** GET /api/groups/:id/messages: newest last. `hasOlder` says there is more to load with ?before=<first id>. */
+export type MessagePage = { messages: ChatMessage[]; hasOlder: boolean };
+
+/** Socket.IO events from the server. The client sends only "watch" / "unwatch" with a group id. */
+export type ServerToClientEvents = {
+  message: (message: Omit<ChatMessage, "isMine">) => void;
+};
+export type ClientToServerEvents = {
+  watch: (groupId: number, done: (ok: boolean) => void) => void;
+  unwatch: (groupId: number) => void;
+};
+
+export type BlockedUser = { userId: number; displayName: string; blockedAt: string };
+
+/** One report as the administrator sees it. Student IDs are shown here, and only here. */
+export type AdminReport = {
+  id: number;
+  reason: ReportReason;
+  details: string;
+  status: "open" | "reviewed" | "dismissed";
+  createdAt: string;
+  reporter: { userId: number; studentId: string; displayName: string };
+  reported: {
+    userId: number;
+    studentId: string;
+    displayName: string;
+    suspended: boolean;
+    /** all reports against this student, this one included */
+    reportCount: number;
+    /** how many students have blocked them */
+    blockCount: number;
+  };
+  message: { id: number; text: string; hidden: boolean; createdAt: string } | null;
+  group: { id: number; roomNameEn: string } | null;
+};
+
+export type AdminActionEntry = {
+  id: number;
+  admin: { userId: number; displayName: string; studentId: string };
+  action: string;
+  targetType: string;
+  targetId: number | null;
+  note: string;
+  createdAt: string;
+};
+
+/** The numbers on the first admin tab. */
+export type AdminOverview = {
+  students: number;
+  profilesComplete: number;
+  newStudentsLast7Days: number;
+  waitingNow: number;
+  activeGroups: number;
+  messagesLast7Days: number;
+  openReports: number;
+  suspended: number;
+  blocks: number;
+  rooms: { id: number; nameEn: string; active: boolean; waitingLocal: number; waitingInternational: number }[];
+  recentActions: AdminActionEntry[];
+};
+
+export type AdminStudent = {
+  userId: number;
+  studentId: string;
+  displayName: string;
+  studentType: StudentType | null;
+  createdAt: string;
+  suspended: boolean;
+  isAdmin: boolean;
+  reportCount: number;
+  openReportCount: number;
+  blockedByCount: number;
+  groupCount: number;
+  messageCount: number;
+};
+
+export type AdminGroup = {
+  id: number;
+  roomNameEn: string;
+  status: "active" | "closed";
+  createdAt: string;
+  members: { userId: number; displayName: string; studentType: StudentType | null; left: boolean }[];
+  messageCount: number;
+  lastMessageAt: string | null;
+  openReports: number;
+};
+
+export type AdminRoom = {
+  id: number;
+  type: RoomType;
+  nameEn: string;
+  nameZh: string;
+  active: boolean;
+  waiting: number;
+  groups: number;
+};
+
+export type MatchingSummary = {
+  room: string;
+  waitingBefore: number;
+  groupsFormed: number;
+  studentsMatched: number;
+  stillWaiting: number;
+}[];

@@ -5,6 +5,7 @@ export default defineConfig({
     globalSetup: "./test/global-setup.ts",
     // the API tests share one test database, so the files run one after the other
     fileParallelism: false,
-    env: { NODE_ENV: "test" },
+    // a00000001 is the team member in the admin tests
+    env: { NODE_ENV: "test", ADMIN_STUDENT_IDS: "a00000001" },
   },
 });

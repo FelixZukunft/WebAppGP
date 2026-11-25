@@ -2,9 +2,11 @@
 //   nobody signed in        -> sign-in
 //   profile not finished    -> profile (nothing else, because the matching needs it)
 //   otherwise               -> the app with its bottom navigation
-import { Navigate, Route, Routes } from "react-router";
-import { useMe } from "./api";
+import { Navigate, Route, Routes, useLocation } from "react-router";
+import { ApiError, useMe } from "./api";
+import { Admin } from "./pages/Admin";
 import { Shell } from "./components/Shell";
+import { GroupChat } from "./pages/GroupChat";
 import { Groups } from "./pages/Groups";
 import { MatchRooms, MatchStart } from "./pages/Match";
 import { Profile } from "./pages/Profile";
@@ -13,10 +15,17 @@ import { Waiting } from "./pages/Waiting";
 
 export function App() {
   const me = useMe();
+  const { pathname } = useLocation();
 
   if (me.isPending) return <Splash text="Loading…" />;
-  if (me.isError) return <Splash text="BUJIU cannot reach its server right now. Try again in a moment." />;
+  if (me.isError) {
+    const suspended = me.error instanceof ApiError && me.error.code === "account_suspended";
+    return <Splash text={suspended ? me.error.message : "BUJIU cannot reach its server right now. Try again in a moment."} />;
+  }
   if (!me.data) return <SignIn />;
+
+  // the admin page is wider than the phone column and has no bottom navigation
+  if (pathname.startsWith("/admin") && me.data.isAdmin) return <Admin me={me.data} />;
 
   if (!me.data.profileComplete) {
     return (
@@ -33,6 +42,7 @@ export function App() {
         <Route path="/match/:type" element={<MatchRooms />} />
         <Route path="/waiting" element={<Waiting />} />
         <Route path="/groups" element={<Groups />} />
+        <Route path="/groups/:id" element={<GroupChat me={me.data} />} />
         <Route path="/profile" element={<Profile me={me.data} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

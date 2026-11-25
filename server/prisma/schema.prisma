@@ -26,10 +26,14 @@ enum LanguageKind {
   learning
 }
 
+// A1 to C2 for a language being learned, and "native"
 enum LanguageLevel {
   beginner
+  elementary
   intermediate
+  upper_intermediate
   advanced
+  fluent
   native
 }
 
@@ -68,6 +72,8 @@ model User {
   homeCountry     String       @default("") @map("home_country")
   showRealName    Boolean      @default(false) @map("show_real_name")
   showHomeCountry Boolean      @default(false) @map("show_home_country")
+  // set by an administrator after reports; a suspended student cannot sign in or use the API
+  suspendedAt     DateTime?    @map("suspended_at")
   createdAt       DateTime     @default(now()) @map("created_at")
 
   languages       UserLanguage[]
@@ -78,16 +84,22 @@ model User {
   messages        Message[]
   reportsFiled    Report[]       @relation("reporter")
   reportsReceived Report[]       @relation("reported")
+  adminActions    AdminAction[]
+  blocking        Block[]        @relation("blocker")
+  blockedBy       Block[]        @relation("blocked")
 
   @@map("users")
 }
 
 // 2. user_languages: the languages a student speaks or learns (one row per language).
+// language_code is a code from shared/src/index.ts, or "custom:<name>" for a language typed in.
+// goals: for a language being learned, what the student wants from it (codes from LEARNING_GOALS).
 model UserLanguage {
   userId       Int           @map("user_id")
   languageCode String        @map("language_code")
   kind         LanguageKind
   level        LanguageLevel
+  goals        String[]      @default([])
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -125,6 +137,8 @@ model Room {
   nameEn    String   @unique @map("name_en")
   nameZh    String   @map("name_zh")
   sortOrder Int      @default(0) @map("sort_order")
+  // switched off by an administrator: not shown, nobody can join, not matched
+  active    Boolean  @default(true)
 
   requests MatchRequest[]
   groups   Group[]
@@ -162,6 +176,7 @@ model Group {
   room     Room          @relation(fields: [roomId], references: [id])
   members  GroupMember[]
   messages Message[]
+  reports  Report[]
 
   @@map("groups")
 }
@@ -182,12 +197,14 @@ model GroupMember {
   @@map("group_members")
 }
 
-// 9. messages: the group chat (text only). Used from Milestone 3 on.
+// 9. messages: the group chat (text only). `text` is stored after the word filter ran;
+// `filtered` says it changed something. `hidden` is set by an administrator after a report.
 model Message {
   id        Int      @id @default(autoincrement())
   groupId   Int      @map("group_id")
   senderId  Int      @map("sender_id")
   text      String
+  filtered  Boolean  @default(false)
   hidden    Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -199,21 +216,43 @@ model Message {
   @@map("messages")
 }
 
-// 10. reports: a student reports another student, optionally for one message. Used from Milestone 3 on.
+// 10. reports: a student reports another student, optionally for one message.
+// reason is one of REPORT_REASONS (shared/src/index.ts); details is what the student wrote.
+// An administrator looks at it on the admin page and sets the status.
 model Report {
   id             Int          @id @default(autoincrement())
   reporterId     Int          @map("reporter_id")
   reportedUserId Int          @map("reported_user_id")
   messageId      Int?         @map("message_id")
+  groupId        Int?         @map("group_id")
   reason         String
+  details        String       @default("")
   status         ReportStatus @default(open)
   createdAt      DateTime     @default(now()) @map("created_at")
+  reviewedAt     DateTime?    @map("reviewed_at")
 
   reporter     User     @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reportedUser User     @relation("reported", fields: [reportedUserId], references: [id], onDelete: Cascade)
   message      Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  group        Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
+  @@index([status, createdAt])
   @@map("reports")
+}
+
+// 12. blocks: "I do not want to see this student again". The blocker no longer sees the other's
+// messages, and the matching never puts the two into one group again (in both directions).
+model Block {
+  blockerId Int      @map("blocker_id")
+  blockedId Int      @map("blocked_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  blocker User @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
 }
 
 // 11. email_codes: login codes. No foreign key to users, because a code exists before the account does.
@@ -228,4 +267,20 @@ model EmailCode {
 
   @@index([email])
   @@map("email_codes")
+}
+
+// 13. admin_actions: every decision taken on the admin page, so the team can see who did what and why.
+model AdminAction {
+  id         Int      @id @default(autoincrement())
+  adminId    Int      @map("admin_id")
+  action     String // for example "suspend", "hide_message", "close_group", "run_matching"
+  targetType String   @map("target_type") // "user", "message", "report", "group", "room", "system"
+  targetId   Int?     @map("target_id")
+  note       String   @default("")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("admin_actions")
 }

@@ -1,12 +1,12 @@
 // Wireframe IV: the groups page. Lists the groups the matching put the student into,
-// with the public profile of every member. The group chat is the next step (Milestone 3).
+// with the public profile of every member, and the way into each group's chat.
 import type { Group, PublicProfile } from "@buju/shared";
 import { Link } from "react-router";
 import { useGroups } from "../api";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, ErrorNote } from "../components/ui";
-import { LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
+import { LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName, learningGoalName } from "../labels";
 
 export function Groups() {
   const groups = useGroups();
@@ -59,7 +59,11 @@ function GroupCard({ group }: { group: Group }) {
           <MemberRow key={member.userId} member={member} />
         ))}
       </ul>
-      <p className="border-t border-line px-5 py-3 text-sm text-ink-soft">The group chat opens here in the next version.</p>
+      <div className="border-t border-line px-5 py-4">
+        <Link to={`/groups/${group.id}`}>
+          <Button type="button">Open group chat</Button>
+        </Link>
+      </div>
     </article>
   );
 }
@@ -68,7 +72,11 @@ function MemberRow({ member }: { member: PublicProfile }) {
   const native = member.languages.filter((l) => l.kind === "native").map((l) => languageName(l.code));
   const learning = member.languages
     .filter((l) => l.kind === "learning")
-    .map((l) => `${languageName(l.code)} (${LEVEL_LABEL[l.level].toLowerCase()})`);
+    .map((l) => {
+      const level = `${LEVEL_LABEL[l.level].toLowerCase()} ${LEVEL_CEFR[l.level]}`;
+      const goals = l.goals.map((g) => learningGoalName(g).toLowerCase());
+      return `${languageName(l.code)} (${level})${goals.length ? ` for ${goals.join(", ")}` : ""}`;
+    });
   return (
     <li className="flex gap-3 py-3.5">
       <Avatar name={member.displayName} seed={member.userId} />

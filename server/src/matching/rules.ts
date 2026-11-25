@@ -5,15 +5,17 @@
 //   2. every group has local and international students
 //   3. neither side is more than two thirds of a group
 //   4. a student who came with a friend is in the same group as that friend
+//   5. two students where one has blocked the other are never in the same group
 // Preferences, once the hard rules hold:
-//   5. someone's native language is a language another member is learning
-//   6. shared interests
+//   6. someone's native language is a language another member is learning
+//   7. shared interests
 //
 // How it works, in four steps:
 //   A. pair up friends                          (pairFriends)
 //   B. send home the surplus of the larger side (trimToBalance) - they keep waiting for tomorrow
 //   C. decide how many groups and how many seats of each kind every group gets (planSeats)
 //   D. seat the students: friend pairs first, then always the student who fits best into one of the groups (fillSeats)
+//   E. a group that breaks a hard rule because a blocked pair left a seat empty is not formed; its members wait
 
 import { GROUP_MAX_SIZE, GROUP_MIN_SIZE, type StudentType } from "@buju/shared";
 
@@ -27,7 +29,14 @@ export type Candidate = {
   learningLanguages: string[];
   interestIds: number[];
   waitingSince: Date;
+  /** students this one must not be grouped with: blocked by them, or who blocked them */
+  avoidUserIds?: number[];
 };
+
+/** Hard rule 5, in both directions. */
+export function mustAvoid(a: Candidate, b: Candidate): boolean {
+  return (a.avoidUserIds ?? []).includes(b.userId) || (b.avoidUserIds ?? []).includes(a.userId);
+}
 
 export type MatchingResult = {
   groups: Candidate[][];
@@ -77,6 +86,8 @@ export function pairFriends(pool: Candidate[]): Map<number, number> {
     const friend = candidate.friendUserId;
     if (friend === null || friend === candidate.userId || !inPool.has(friend)) continue;
     if (partner.has(candidate.userId) || partner.has(friend)) continue;
+    const friendCandidate = pool.find((c) => c.userId === friend)!;
+    if (mustAvoid(candidate, friendCandidate)) continue;
     partner.set(candidate.userId, friend);
     partner.set(friend, candidate.userId);
   }
@@ -155,9 +166,10 @@ export function fillSeats(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
     if (friendId === undefined || seated.has(candidate.userId)) continue;
     const friend = byUserId.get(friendId)!;
     const hasRoomForBoth = (g: OpenGroup) =>
-      candidate.studentType === friend.studentType
+      (candidate.studentType === friend.studentType
         ? g.free[candidate.studentType] >= 2
-        : g.free.local >= 1 && g.free.international >= 1;
+        : g.free.local >= 1 && g.free.international >= 1) &&
+      !g.members.some((m) => mustAvoid(m, candidate) || mustAvoid(m, friend));
     const target = groups.filter(hasRoomForBoth).sort((a, b) => freeSeats(b) - freeSeats(a))[0];
     if (!target) continue; // no group can take both: they are seated one by one below
     seat(target, candidate);
@@ -174,6 +186,7 @@ export function fillSeats(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
     for (const [index, candidate] of unseated.entries()) {
       for (const group of groups) {
         if (group.free[candidate.studentType] === 0) continue;
+        if (group.members.some((member) => mustAvoid(member, candidate))) continue;
         const score = fit(group, candidate);
         const better =
           best === null ||
@@ -182,7 +195,7 @@ export function fillSeats(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
         if (better) best = { index, group, fit: score };
       }
     }
-    if (best === null) break; // cannot happen: the plan has exactly one seat per student
+    if (best === null) break; // only when blocked pairs leave no fitting seat: the rest wait (step E)
     seat(best.group, unseated[best.index]!);
     unseated.splice(best.index, 1);
   }
@@ -216,7 +229,8 @@ export function formGroups(candidates: Candidate[]): MatchingResult {
 
   if (!plan) return { groups: [], stillWaiting: longestWaitingFirst };
 
-  const groups = fillSeats(pool, plan);
+  // step E: only groups that keep every hard rule are formed
+  const groups = fillSeats(pool, plan).filter(isValidGroup);
   const placed = new Set(groups.flat().map((c) => c.userId));
   return { groups, stillWaiting: longestWaitingFirst.filter((c) => !placed.has(c.userId)) };
 }

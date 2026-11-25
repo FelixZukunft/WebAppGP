@@ -11,10 +11,18 @@ import { errorHandler, notFound } from "./http";
 import type { Mailer } from "./mail";
 import { groupRoutes } from "./routes/groups";
 import { meRoutes } from "./routes/me";
+import { messageRoutes } from "./routes/messages";
 import { roomRoutes } from "./routes/rooms";
+import { adminRoutes } from "./routes/admin";
+import { safetyRoutes } from "./routes/safety";
 import { signInRoutes } from "./routes/signIn";
 
-export function createApp(options: { mailer: Mailer; rateLimits?: boolean; codeCooldownSeconds?: number }): Express {
+export function createApp(options: {
+  mailer: Mailer;
+  rateLimits?: boolean;
+  codeCooldownSeconds?: number;
+  testAccounts?: boolean;
+}): Express {
   const app = express();
   app.use(helmet()); // safe default HTTP headers
   app.use(express.json({ limit: "20kb" }));
@@ -34,12 +42,30 @@ export function createApp(options: { mailer: Mailer; rateLimits?: boolean; codeC
     },
   });
 
+  // At most 20 chat messages per minute from one student, against spam.
+  const sendLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    keyGenerator: (_req, res) => String(res.locals.userId),
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => options.rateLimits === false,
+    handler: (_req, res) => {
+      res.status(429).json({
+        error: { code: "too_many_attempts", message: "You are sending messages very fast. Wait a moment." },
+      });
+    },
+  });
+
   const api = Router();
-  api.use(signInRoutes(options.mailer, signInLimiter, options.codeCooldownSeconds ?? env.codeCooldownSeconds)); // the only routes without a session
+  api.use(signInRoutes(options.mailer, signInLimiter, options.codeCooldownSeconds ?? env.codeCooldownSeconds, options.testAccounts ?? env.testAccounts)); // the only routes without a session
   api.use(requireUser); // everything below needs the session cookie
   api.use(meRoutes());
   api.use(roomRoutes());
   api.use(groupRoutes());
+  api.use(messageRoutes(sendLimiter));
+  api.use(safetyRoutes());
+  api.use("/admin", adminRoutes()); // the BUJIU team only (ADMIN_STUDENT_IDS)
   api.use(notFound);
   app.use("/api", api);
 

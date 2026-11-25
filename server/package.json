@@ -14,7 +14,8 @@
     "mail:test": "tsx src/mailCheck.ts",
     "mail:password": "tsx src/mailPassword.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test-accounts": "tsx src/testAccounts.ts"
   },
   "dependencies": {
     "@buju/shared": "*",
@@ -29,6 +30,7 @@
     "node-cron": "^4.6.0",
     "nodemailer": "^10.6.0",
     "pg": "^8.23.1",
+    "socket.io": "^4.8.4",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
@@ -41,6 +43,7 @@
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "prisma": "7.10.1",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"

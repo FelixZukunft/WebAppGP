@@ -33,6 +33,7 @@ const serverEnv = {
   // never send real mail to the test accounts, even when .env has SMTP settings: the codes are read from the log
   SMTP_HOST: "",
   LOGIN_CODE_COOLDOWN_SECONDS: "0",
+  ADMIN_STUDENT_IDS: "t00000001", // the student the browser plays is also on the team, to check the admin page
 };
 
 // ---------- the throwaway database and server ----------
@@ -105,6 +106,10 @@ const OTHER_STUDENTS: TestStudent[] = [
   { studentId: "t00000005", displayName: "Léa", studentType: "international", native: ["fr"], learning: [["zh", "beginner"]], interests: ["Art & museums", "Travel"], homeCountry: "France" },
 ];
 
+type Api = (method: string, path: string, body?: unknown) => Promise<any>;
+/** The API clients of the other students, kept so they can write in the chat later. */
+const otherApis = new Map<string, Api>();
+
 /** Signs a student up over the API, saves the profile and puts them into the queue of a room. */
 async function signUpOverApi(student: TestStudent, roomName: string | null): Promise<void> {
   let cookie = "";
@@ -140,6 +145,7 @@ async function signUpOverApi(student: TestStudent, roomName: string | null): Pro
     const room = options.rooms.find((r: any) => r.nameEn === roomName);
     await api("POST", `/rooms/${room.id}/requests`, {});
   }
+  otherApis.set(student.studentId, api);
 }
 
 // ---------- the checks ----------
@@ -219,6 +225,17 @@ async function main(): Promise<void> {
     await b.click("Both", "I am here for");
     await b.click("German", "I speak (native)");
     await b.click("Mandarin", "I am learning");
+    await b.click("Everyday conversation", "What I want from Mandarin");
+    await b.click("Travel", "What I want from Mandarin");
+    await b.click("More languages", "I am learning");
+    await b.click("Cantonese", "I am learning");
+    await b.click("Other…", "I am learning");
+    await b.type('input[name="otherLanguage-learning"]', "Amis");
+    await b.click("Add", "I am learning");
+    await b.waitForText("What I want from Amis");
+    await b.eval(`(() => { const el = document.querySelector('select[name="level-zh"]');
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, "elementary");
+      el.dispatchEvent(new Event("change", { bubbles: true })); })()`);
     await b.click("Hiking", "I like");
     await b.click("Food & night markets", "I like");
     await b.type('input[name="realName"]', "Jonas Weber");
@@ -309,7 +326,121 @@ async function main(): Promise<void> {
     if (await b.hasText("@ntu.edu.tw")) throw new Error("an email address is visible");
     if (await b.hasText("Jonas Weber")) throw new Error("the real name is visible although it is switched off");
     await b.waitForText("Germany"); // the home country was switched on
+    await b.waitForText("Mandarin (elementary A2) for everyday conversation, travel");
+    await b.waitForText("Amis (beginner A1)");
     await shot("10-groups", true);
+  });
+
+  /** Waits until a chat bubble shows the text (the box being typed in also holds it, so the page text is not enough). */
+  async function waitForBubble(text: string): Promise<void> {
+    for (let i = 0; i < 80; i++) {
+      const found = await b.eval<boolean>(
+        `[...document.querySelectorAll("ol li")].some((li) => li.textContent.includes(${JSON.stringify(text)}))`,
+      );
+      if (found) return;
+      await sleep(120);
+    }
+    throw new Error(`no chat bubble with "${text}"`);
+  }
+
+  await check("the group chat opens empty, with a hello note", async () => {
+    await b.click("Open group chat");
+    await b.waitForText("Say hi to your group");
+    if (!(await b.eval<boolean>(`!!document.querySelector("#chat-text")`))) throw new Error("no box to write in");
+    if (await b.hasText("Profile")) throw new Error("the bottom navigation covers the chat");
+  });
+
+  await check("a message is sent and shown", async () => {
+    await b.type("#chat-text", "Hi! I'm Jonas from Germany. Shilin on Friday?");
+    await b.click("Send");
+    await waitForBubble("Hi! I'm Jonas from Germany. Shilin on Friday?");
+    if (await b.hasText("Say hi to your group")) throw new Error("the hello note is still there");
+  });
+
+  await check("the word filter hides an offensive word and says so", async () => {
+    await b.type("#chat-text", "this shit is great");
+    await b.click("Send");
+    await waitForBubble("this ＊＊＊＊ is great");
+    await b.waitForText("some words were hidden");
+  });
+
+  await check("a message from another member arrives live, without reloading", async () => {
+    let sender: Api | undefined;
+    let groupId = 0;
+    for (const api of otherApis.values()) {
+      const groups = await api("GET", "/groups");
+      const mine = groups.find((g: any) => g.members.some((m: any) => m.displayName === "Jonas"));
+      if (mine) {
+        sender = api;
+        groupId = mine.id;
+        break;
+      }
+    }
+    if (!sender) throw new Error("nobody else is in Jonas's group");
+    await sender("POST", `/groups/${groupId}/messages`, { text: "Friday works! 週五見 🙌" });
+    await waitForBubble("Friday works! 週五見 🙌");
+    await shot("14-group-chat");
+  });
+
+  await check("tapping another member's message lets you report it, and then block the sender", async () => {
+    await b.eval(`[...document.querySelectorAll("ol li button")].find((el) => el.textContent.includes("Friday works!")).click()`);
+    await b.waitForText("Report this message");
+    await b.click("Report this message");
+    await b.waitForText("What happened?");
+    await b.click("Spam, ads or a scam");
+    await b.type('textarea[name="details"]', "Just testing the report");
+    await shot("15-report");
+    await b.click("Send report");
+    await b.waitForText("The BUJIU team will look at your report");
+    await b.click("Also block");
+    await b.waitForText("BUJIU never puts the two of you into one group again");
+    await b.click("Block Mei");
+    await b.waitForText("is blocked");
+    await b.click("Done");
+    for (let i = 0; i < 50 && (await b.hasText("Friday works!")); i++) await sleep(100);
+    if (await b.hasText("Friday works!")) throw new Error("the blocked member's message is still shown");
+  });
+
+  await check("the member list marks the blocked member and offers to leave the group", async () => {
+    await b.eval(`document.querySelector('[aria-label="Members and safety"]').click()`);
+    await b.waitForText("Your group");
+    await b.waitForText("blocked");
+    await b.waitForText("Leave this group");
+    await shot("16-members");
+    await b.eval(`document.querySelector('[role="dialog"]').parentElement.click()`);
+  });
+
+  await check("the admin page shows the report; the team hides the message and suspends the sender", async () => {
+    await b.viewport(1280, 900, false);
+    await b.goto(`${BASE}/admin`);
+    await b.waitForText("Open reports");
+    await b.click("Reports");
+    await b.waitForText("Spam, ads or a scam");
+    await b.waitForText("Just testing the report");
+    await b.click("Hide message");
+    await b.type('input[placeholder^="Why?"]', "spam");
+    await b.click("Confirm: hide message");
+    await b.waitForText("(hidden)");
+    await b.click("Suspend student");
+    await b.click("Confirm: suspend student");
+    await b.waitForText("Suspended.");
+    await b.click("Mark reviewed");
+    await b.click("Confirm: mark reviewed");
+    await b.waitForText("No open reports");
+    await b.click("Overview");
+    await b.waitForText("suspended student");
+    await shot("17-admin-overview", true);
+    await b.click("Groups");
+    await b.waitForText("Group 1");
+    await b.click("Rooms");
+    await b.waitForText("Add a room");
+    await b.viewport(390, 844, true);
+  });
+
+  await check("the suspended student cannot use BUJIU any more", async () => {
+    const mei = otherApis.get("b00000001")!;
+    const res = await mei("GET", "/me").then(() => "ok", (e: Error) => e.message);
+    if (!/403.*account_suspended/.test(res)) throw new Error(`answer: ${res}`);
   });
 
   await check("the café request is still waiting, because nobody else joined that room", async () => {
@@ -338,6 +469,16 @@ async function main(): Promise<void> {
     await b.goto(`${BASE}/profile`);
     await b.click("Sign out");
     await b.waitForText("Sign in with your NTU student ID");
+  });
+
+  await check("a test account signs in with its one-digit code and no email", async () => {
+    await b.type('input[name="studentId"]', "z00000001");
+    await b.click("Send my code");
+    await b.waitForText("z00000001 is a test account");
+    await b.type('input[name="code"]', "1");
+    await b.click("Sign in");
+    await b.waitForText("Tell us a bit about you");
+    if (/login code for z00000001/.test(serverLog)) throw new Error("a code was made for the test account");
   });
 
   await check("no errors in the browser console", async () => {

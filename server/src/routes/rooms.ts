@@ -22,6 +22,7 @@ export function roomRoutes(): Router {
   router.get("/rooms", async (_req, res) => {
     const userId: number = res.locals.userId;
     const rooms = await prisma.room.findMany({
+      where: { active: true },
       orderBy: { sortOrder: "asc" },
       include: { requests: { where: { userId, status: "waiting" }, include: { friend: true } } },
     });
@@ -44,7 +45,7 @@ export function roomRoutes(): Router {
     const { friendStudentId } = parseInput(joinRequestInput, req.body);
 
     const room = await prisma.room.findUnique({ where: { id: roomId } });
-    if (!room) throw new HttpError(404, "not_found", "This room does not exist");
+    if (!room || !room.active) throw new HttpError(404, "not_found", "This room does not exist");
 
     const me = await loadMe(userId);
     if (!me.profileComplete) {

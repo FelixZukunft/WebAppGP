@@ -16,10 +16,19 @@ ok    the language rooms are listed on their own screen
 ok    before the matching ran, there is no group
 ok    the matching forms mixed groups from the nine students waiting for the night market
 ok    the group page shows the group, with public profile fields only
+ok    the group chat opens empty, with a hello note
+ok    a message is sent and shown
+ok    the word filter hides an offensive word and says so
+ok    a message from another member arrives live, without reloading
+ok    tapping another member's message lets you report it, and then block the sender
+ok    the member list marks the blocked member and offers to leave the group
+ok    the admin page shows the report; the team hides the message and suspends the sender
+ok    the suspended student cannot use BUJIU any more
 ok    the café request is still waiting, because nobody else joined that room
 ok    the saved profile is shown again after a reload
 ok    the layout also holds on a desktop screen
 ok    signing out leads back to the sign-in screen
+ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-23 checks passed
+32 checks passed

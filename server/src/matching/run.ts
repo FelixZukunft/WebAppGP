@@ -13,13 +13,28 @@ export type RoomSummary = {
 
 export async function runMatching(): Promise<RoomSummary[]> {
   const summaries: RoomSummary[] = [];
-  const rooms = await prisma.room.findMany({ orderBy: { sortOrder: "asc" } });
+  const rooms = await prisma.room.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+
+  // suspended students are not matched; their open requests end
+  await prisma.matchRequest.updateMany({
+    where: { status: "waiting", user: { suspendedAt: { not: null } } },
+    data: { status: "cancelled" },
+  });
 
   for (const room of rooms) {
     const requests = await prisma.matchRequest.findMany({
       where: { roomId: room.id, status: "waiting" },
       orderBy: { createdAt: "asc" },
-      include: { user: { include: { languages: true, interests: true } } },
+      include: {
+        user: {
+          include: {
+            languages: true,
+            interests: true,
+            blocking: { select: { blockedId: true } },
+            blockedBy: { select: { blockerId: true } },
+          },
+        },
+      },
     });
     if (requests.length === 0) continue;
 
@@ -36,6 +51,7 @@ export async function runMatching(): Promise<RoomSummary[]> {
         learningLanguages: user.languages.filter((l) => l.kind === "learning").map((l) => l.languageCode),
         interestIds: user.interests.map((i) => i.interestId),
         waitingSince: request.createdAt,
+        avoidUserIds: [...user.blocking.map((b) => b.blockedId), ...user.blockedBy.map((b) => b.blockerId)],
       });
     }
 

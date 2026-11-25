@@ -14,7 +14,11 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Joining tonight's matching, alone or with one friend; stepping out again | runs |
 | Matching: mixed groups of 3 to 6, every evening at 20:00 or by command | runs |
 | Group page with the public profiles of the members | runs |
-| Group chat, word filter, reports, emails to group members, English/Chinese switch | not built yet (Milestone 3) |
+| Group chat, live (Socket.IO), text only | runs |
+| Word filter on chat messages and public profile fields (English and Chinese) | runs |
+| Report a message or member, block, leave a group | runs |
+| Admin page for the team (`ADMIN_STUDENT_IDS`): reports, suspensions, groups, rooms, matching, decision log | runs |
+| Meetup poll, emails to group members, English/Chinese switch | not built yet (Milestone 3, see `MS3_checklist.md`) |
 
 Checked by 32 automated tests against a real PostgreSQL database and by a browser run of 23 steps (see "Tests").
 
@@ -40,6 +44,7 @@ npm run dev               # API on http://localhost:3000, website on http://loca
 
 Open http://localhost:5173 (best at phone width).
 
+- **Test accounts (fastest way to try it):** `npm run db:test-accounts` creates three students with finished profiles, already together in one group. Sign in with `z00000001` and code `1`, `z00000002` / `2`, `z00000003` / `3`; no email is sent. Use a second browser or a private window for each. They are switched off in production (`NODE_ENV=production`) unless `TEST_ACCOUNTS=on`.
 - **Signing in while developing:** type anything that looks like a student ID, for example `b12345678`. No email is sent unless SMTP settings are in `.env`; the code is printed in the terminal of the server instead.
 - **Real emails:** fill in the `SMTP_...` lines in `.env` (`.env.example` shows how with a Gmail account), then run `npm run mail:test -- <your student ID>` and look in your NTU inbox and junk folder. The server checks the mail login when it starts and says so in the terminal. In production (`NODE_ENV=production`) it refuses to start without SMTP settings. One student ID gets at most one code per minute.
 - **Trying the matching:** sign in with a few student IDs (at least one local and two international students, or the other way round), let each join the same room, then run `npm run match`. It does right now what the server does on its own at 20:00.
@@ -89,6 +94,12 @@ All addresses start with `/api`. Every answer is `{ "data": ... }` or `{ "error"
 | `DELETE /requests/:id` | steps out of the matching again |
 | `GET /groups` | the student's groups with the members' public profiles |
 | `GET /groups/:id` | one group; members only |
+| `GET /groups/:id/messages` | the newest 50 chat messages; `?before=<id>` loads older ones |
+| `POST /reports` | reports a member, or one message (`messageId`) |
+| `GET`/`POST /blocks`, `DELETE /blocks/:userId` | the students one has blocked; block; unblock |
+| `POST /groups/:id/leave` | leaves a group |
+| `/admin/...` | the admin page (team only): `overview`, `reports`, `students`, `users/:id`, `messages/:id`, `groups`, `rooms`, `matching`, `actions` |
+| `POST /groups/:id/messages` | sends a message (word filter first); members get it live over Socket.IO (`/socket.io`) |
 
 ## Documents
 

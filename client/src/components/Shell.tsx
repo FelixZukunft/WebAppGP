@@ -4,10 +4,13 @@ import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { IconFilter, IconGroups, IconProfile } from "./ui";
 
-export function Shell({ children, showNav = true }: { children: ReactNode; showNav?: boolean }) {
+export function Shell({ children, showNav: wantsNav = true }: { children: ReactNode; showNav?: boolean }) {
+  // inside a chat the writing box takes the bottom of the screen
+  const inChat = /^\/groups\/\d+/.test(useLocation().pathname);
+  const showNav = wantsNav && !inChat;
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper shadow-[0_0_60px_oklch(0.33_0.035_55/0.12)]">
-      <main className={`flex-1 px-5 pt-7 ${showNav ? "pb-32" : "pb-10"}`}>{children}</main>
+      <main className={`flex-1 px-5 pt-7 ${showNav ? "pb-32" : inChat ? "pb-0" : "pb-10"}`}>{children}</main>
       {showNav && <BottomNav />}
     </div>
   );

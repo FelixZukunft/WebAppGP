@@ -3,7 +3,7 @@ import type { Group } from "@buju/shared";
 import { Router } from "express";
 import { prisma } from "../db";
 import { HttpError, parseId, sendData } from "../http";
-import { publicProfileInclude, toPublicProfile } from "../profile";
+import { blockedIdsOf, publicProfileInclude, toPublicProfile } from "../profile";
 
 // a group with its room and its current members (those who have not left)
 const groupInclude = {
@@ -20,12 +20,12 @@ async function findGroup(id: number) {
 }
 type GroupRow = NonNullable<Awaited<ReturnType<typeof findGroup>>>;
 
-function toGroup(group: GroupRow, viewerId: number): Group {
+function toGroup(group: GroupRow, viewerId: number, blocked: ReadonlySet<number>): Group {
   return {
     id: group.id,
     room: { id: group.room.id, type: group.room.type, nameEn: group.room.nameEn, nameZh: group.room.nameZh },
     createdAt: group.createdAt.toISOString(),
-    members: group.members.map((member) => toPublicProfile(member.user, viewerId)),
+    members: group.members.map((member) => toPublicProfile(member.user, viewerId, blocked)),
   };
 }
 
@@ -39,7 +39,8 @@ export function groupRoutes(): Router {
       orderBy: { createdAt: "desc" },
       include: groupInclude,
     });
-    sendData(res, groups.map((group) => toGroup(group, userId)));
+    const blocked = await blockedIdsOf(userId);
+    sendData(res, groups.map((group) => toGroup(group, userId, blocked)));
   });
 
   // Only members may look into a group; everyone else gets 403.
@@ -50,7 +51,7 @@ export function groupRoutes(): Router {
     if (!group.members.some((member) => member.userId === userId)) {
       throw new HttpError(403, "not_a_member", "You are not a member of this group");
     }
-    sendData(res, toGroup(group, userId));
+    sendData(res, toGroup(group, userId, await blockedIdsOf(userId)));
   });
 
   return router;

@@ -1,10 +1,12 @@
 // Starts the server and schedules the nightly matching.
 import { MATCHING_TIME } from "@buju/shared";
+import { createServer } from "node:http";
 import cron from "node-cron";
 import { createApp } from "./app";
 import { env } from "./env";
 import { createMailer } from "./mail";
 import { runMatching } from "./matching/run";
+import { startRealtime } from "./realtime";
 
 const mailer = createMailer();
 const app = createApp({ mailer });
@@ -18,7 +20,9 @@ if (mailer.verify) {
   console.log("[mail] no SMTP settings: login codes are printed here instead of sent");
 }
 
-app.listen(env.port, () => {
+const server = createServer(app);
+startRealtime(server); // live chat on the same port, under /socket.io
+server.listen(env.port, () => {
   console.log(`BUJIU server: http://localhost:${env.port}`);
 });
 

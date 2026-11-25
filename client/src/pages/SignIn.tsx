@@ -10,6 +10,7 @@ export function SignIn() {
   const [studentId, setStudentId] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [testAccount, setTestAccount] = useState(false);
   const [inputError, setInputError] = useState<string | null>(null);
   const requestCode = useRequestCode();
   const signIn = useSignIn();
@@ -28,6 +29,7 @@ export function SignIn() {
       onSuccess: (data) => {
         setStudentId(checked.data);
         setSentTo(data.email);
+        setTestAccount(data.testAccount === true);
         setCode("");
       },
     });
@@ -79,7 +81,14 @@ export function SignIn() {
           </form>
         ) : (
           <form onSubmit={checkCode} className="space-y-4" noValidate>
-            <Field label="Enter the 6-digit code" hint={`We sent it to ${sentTo}. It is valid for 10 minutes. Nothing there? Look in your junk folder.`}>
+            <Field
+              label={testAccount ? "Enter the test code" : "Enter the 6-digit code"}
+              hint={
+                testAccount
+                  ? `${studentId} is a test account: no email is sent. Its code is the last digit of the ID (${studentId.slice(-1)}).`
+                  : `We sent it to ${sentTo}. It is valid for 10 minutes. Nothing there? Look in your junk folder.`
+              }
+            >
               <TextInput
                 name="code"
                 value={code}
@@ -92,7 +101,7 @@ export function SignIn() {
               />
             </Field>
             {signIn.error && <ErrorNote>{signIn.error.message}</ErrorNote>}
-            <Button type="submit" disabled={code.length !== 6 || signIn.isPending}>
+            <Button type="submit" disabled={(testAccount ? code.length === 0 : code.length !== 6) || signIn.isPending}>
               {signIn.isPending ? "Checking…" : "Sign in"}
             </Button>
             <Button

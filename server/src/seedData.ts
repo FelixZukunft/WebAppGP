@@ -33,7 +33,7 @@ export async function seedBaseData(prisma: PrismaClient): Promise<void> {
     await prisma.interest.upsert({ where: { nameEn: interest.nameEn }, update: interest, create: interest });
   }
   for (const [index, room] of ROOMS.entries()) {
-    const data = { ...room, sortOrder: index };
+    const data = { ...room, sortOrder: index, active: true };
     await prisma.room.upsert({ where: { nameEn: room.nameEn }, update: data, create: data });
   }
 }

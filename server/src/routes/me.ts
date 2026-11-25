@@ -39,7 +39,7 @@ export function meRoutes(): Router {
       }),
       prisma.userLanguage.deleteMany({ where: { userId } }),
       prisma.userLanguage.createMany({
-        data: input.languages.map((l) => ({ userId, languageCode: l.code, kind: l.kind, level: l.level })),
+        data: input.languages.map((l) => ({ userId, languageCode: l.code, kind: l.kind, level: l.level, goals: l.goals })),
       }),
       prisma.userInterest.deleteMany({ where: { userId } }),
       prisma.userInterest.createMany({ data: input.interestIds.map((interestId) => ({ userId, interestId })) }),
@@ -52,7 +52,7 @@ export function meRoutes(): Router {
   router.get("/options", async (_req, res) => {
     const [interests, rooms] = await Promise.all([
       prisma.interest.findMany({ orderBy: { id: "asc" } }),
-      prisma.room.findMany({ orderBy: { sortOrder: "asc" } }),
+      prisma.room.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     ]);
     sendData(res, {
       languages: LANGUAGES,

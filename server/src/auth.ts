@@ -5,11 +5,12 @@ import jwt from "jsonwebtoken";
 import { prisma } from "./db";
 import { env } from "./env";
 import { HttpError } from "./http";
+import { studentIdFromEmail } from "@buju/shared";
 
 export const CODE_VALID_MINUTES = 10;
 export const MAX_CODE_ATTEMPTS = 5;
 
-const COOKIE_NAME = "buju_session";
+export const COOKIE_NAME = "buju_session";
 const SESSION_DAYS = 30;
 
 export function newLoginCode(): string {
@@ -46,23 +47,47 @@ export function clearSessionCookie(res: Response): void {
   res.clearCookie(COOKIE_NAME, { httpOnly: true, sameSite: "lax", secure: env.isProduction, path: "/" });
 }
 
-/** Put this in front of a route that needs a signed-in student. Afterwards res.locals.userId is set. */
-export const requireUser: RequestHandler = async (req, res, next) => {
-  const notSignedIn = new HttpError(401, "not_signed_in", "Please sign in first");
-  const token: unknown = req.cookies?.[COOKIE_NAME];
-  if (typeof token !== "string") throw notSignedIn;
-
+/** The student behind a session token, or null if the token is wrong or expired, or the account no longer exists. */
+async function sessionUser(token: unknown): Promise<{ id: number; email: string; suspended: boolean } | null> {
+  if (typeof token !== "string") return null;
   let userId: number;
   try {
     const payload = jwt.verify(token, env.sessionSecret);
     userId = Number(typeof payload === "string" ? payload : payload.sub);
   } catch {
-    throw notSignedIn;
+    return null;
   }
-  // the account may have been deleted since the cookie was set
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
-  if (!user) throw notSignedIn;
+  if (!Number.isInteger(userId)) return null;
+  // the account may have been deleted or suspended since the cookie was set
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, suspendedAt: true } });
+  return user ? { id: user.id, email: user.email, suspended: user.suspendedAt !== null } : null;
+}
 
+/** For the live chat connection: the student, or null if not signed in or suspended. */
+export async function userIdFromToken(token: unknown): Promise<number | null> {
+  const user = await sessionUser(token);
+  return user && !user.suspended ? user.id : null;
+}
+
+export function isAdminEmail(email: string): boolean {
+  return env.adminStudentIds.includes(studentIdFromEmail(email));
+}
+
+export const SUSPENDED_MESSAGE =
+  "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJIU team.";
+
+/** Put this in front of a route that needs a signed-in student. Afterwards res.locals.userId is set. */
+export const requireUser: RequestHandler = async (req, res, next) => {
+  const user = await sessionUser(req.cookies?.[COOKIE_NAME]);
+  if (!user) throw new HttpError(401, "not_signed_in", "Please sign in first");
+  if (user.suspended) throw new HttpError(403, "account_suspended", SUSPENDED_MESSAGE);
   res.locals.userId = user.id;
+  res.locals.isAdmin = isAdminEmail(user.email);
+  next();
+};
+
+/** Only for the admin routes; comes after requireUser. */
+export const requireAdmin: RequestHandler = (_req, res, next) => {
+  if (res.locals.isAdmin !== true) throw new HttpError(403, "not_admin", "Only the BUJIU team can open this page");
   next();
 };

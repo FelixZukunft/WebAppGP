@@ -1,9 +1,13 @@
 // Wireframe V: the profile. It is split the way the wireframe splits it:
 // "Public" is what the group sees, "Private" stays with the student unless a switch is turned on.
 import {
+  CUSTOM_LANGUAGE_PREFIX,
   GOALS,
   LANGUAGES,
+  LEARNING_GOALS,
   LEARNING_LEVELS,
+  MAIN_LANGUAGE_COUNT,
+  customLanguageCode,
   STUDENT_TYPES,
   profileInput,
   type Goal,
@@ -13,10 +17,11 @@ import {
 } from "@buju/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { ApiError, useOptions, useSaveProfile, useSignOut } from "../api";
+import { Link } from "react-router";
+import { ApiError, useBlocks, useOptions, useSaveProfile, useSignOut, useUnblock } from "../api";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, Switch, TextInput } from "../components/ui";
-import { GOAL_LABEL, LEVEL_LABEL, STUDENT_TYPE_LABEL } from "../labels";
+import { GOAL_LABEL, LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
 
 export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean }) {
   const options = useOptions();
@@ -43,7 +48,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
       const existing = current.find((l) => l.code === code);
       const others = current.filter((l) => l.code !== code);
       if (existing?.kind === kind) return others;
-      return [...others, { code, kind, level: kind === "native" ? "native" : "beginner" }];
+      return [...others, { code, kind, level: kind === "native" ? "native" : "beginner", goals: [] }];
     });
   }
 
@@ -121,55 +126,24 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
           ))}
         </Group>
 
-        <Group label="I speak (native)" error={errors.languages}>
-          {LANGUAGES.map((language) => (
-            <Chip
-              key={language.code}
-              selected={languages.some((l) => l.code === language.code && l.kind === "native")}
-              onClick={() => toggleLanguage(language.code, "native")}
-            >
-              {language.nameEn}
-            </Chip>
-          ))}
-        </Group>
+        <LanguagePicker
+          label="I speak (native)"
+          kind="native"
+          languages={languages}
+          onToggle={toggleLanguage}
+          error={errors.languages}
+        />
 
-        <Group label="I am learning">
-          {LANGUAGES.map((language) => (
-            <Chip
-              key={language.code}
-              selected={learning.some((l) => l.code === language.code)}
-              onClick={() => toggleLanguage(language.code, "learning")}
-            >
-              {language.nameEn}
-            </Chip>
-          ))}
-        </Group>
+        <LanguagePicker label="I am learning" kind="learning" languages={languages} onToggle={toggleLanguage} />
 
         {learning.length > 0 && (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {learning.map((entry) => (
-              <label key={entry.code} className="flex items-center justify-between gap-3 text-[15px]">
-                <span>
-                  My level in <b>{LANGUAGES.find((l) => l.code === entry.code)?.nameEn}</b>
-                </span>
-                <select
-                  value={entry.level}
-                  onChange={(e) =>
-                    setLanguages((current) =>
-                      current.map((l) =>
-                        l.code === entry.code ? { ...l, level: e.target.value as LanguageEntry["level"] } : l,
-                      ),
-                    )
-                  }
-                  className="min-h-11 rounded-[var(--radius-chip)] border border-line-strong bg-card px-3"
-                >
-                  {LEARNING_LEVELS.map((level) => (
-                    <option key={level} value={level}>
-                      {LEVEL_LABEL[level]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <LearningCard
+                key={entry.code}
+                entry={entry}
+                onChange={(changed) => setLanguages((current) => current.map((l) => (l.code === entry.code ? changed : l)))}
+              />
             ))}
           </div>
         )}
@@ -212,7 +186,16 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
         </p>
       )}
 
+      {!firstTime && <BlockedList />}
+
       <div className="mt-5 space-y-3">
+        {me.isAdmin && !firstTime && (
+          <Link to="/admin" className="block">
+            <Button type="button" variant="quiet">
+              Admin page (BUJIU team)
+            </Button>
+          </Link>
+        )}
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? "Saving…" : firstTime ? "Save and find a group" : "Save profile"}
         </Button>
@@ -268,5 +251,172 @@ function PrivateRow(props: {
         <Switch checked={props.shown} onChange={props.onShown} label={`Show my ${props.label.toLowerCase()} to my group`} />
       </div>
     </div>
+  );
+}
+
+/**
+ * The chips for one kind of language. The common languages are shown right away, the others behind
+ * "More languages"; a language that is not in the list can be typed in under "Other…".
+ */
+function LanguagePicker(props: {
+  label: string;
+  kind: "native" | "learning";
+  languages: LanguageEntry[];
+  onToggle: (code: string, kind: "native" | "learning") => void;
+  error?: string;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState("");
+  const mine = props.languages.filter((l) => l.kind === props.kind).map((l) => l.code);
+
+  // the extra languages already picked stay visible even when the list is folded
+  const listed = LANGUAGES.filter((l, i) => showAll || i < MAIN_LANGUAGE_COUNT || mine.includes(l.code));
+  const custom = mine.filter((code) => code.startsWith(CUSTOM_LANGUAGE_PREFIX));
+
+  function addTyped() {
+    const name = typed.trim();
+    if (name.length < 1) return;
+    const known = LANGUAGES.find((l) => l.nameEn.toLowerCase() === name.toLowerCase());
+    const code = known ? known.code : customLanguageCode(name);
+    if (!mine.includes(code)) props.onToggle(code, props.kind);
+    setTyped("");
+    setTyping(false);
+  }
+
+  return (
+    <Group label={props.label} error={props.error}>
+      {listed.map((language) => (
+        <Chip key={language.code} selected={mine.includes(language.code)} onClick={() => props.onToggle(language.code, props.kind)}>
+          {language.nameEn}
+        </Chip>
+      ))}
+      {custom.map((code) => (
+        <Chip key={code} selected onClick={() => props.onToggle(code, props.kind)}>
+          {languageName(code)}
+        </Chip>
+      ))}
+      <button
+        type="button"
+        onClick={() => setShowAll(!showAll)}
+        className="min-h-11 rounded-[var(--radius-chip)] px-3 text-[15px] font-semibold text-lantern"
+      >
+        {showAll ? "Fewer languages" : `More languages (${LANGUAGES.length - MAIN_LANGUAGE_COUNT})`}
+      </button>
+      {typing ? (
+        <div className="flex w-full gap-2">
+          <TextInput
+            name={`otherLanguage-${props.kind}`}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addTyped();
+              }
+            }}
+            placeholder="Which language?"
+            maxLength={30}
+            autoFocus
+            className="min-h-11 flex-1"
+          />
+          <button
+            type="button"
+            onClick={addTyped}
+            disabled={!typed.trim()}
+            className="min-h-11 rounded-[var(--radius-chip)] bg-ink px-4 text-[15px] font-semibold text-paper disabled:opacity-40"
+          >
+            Add
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setTyping(true)}
+          className="min-h-11 rounded-[var(--radius-chip)] border border-dashed border-line-strong px-3.5 text-[15px] text-ink-soft"
+        >
+          Other…
+        </button>
+      )}
+    </Group>
+  );
+}
+
+/** One language being learned: the level (A1 to C2) and what the student wants from it. */
+function LearningCard({ entry, onChange }: { entry: LanguageEntry; onChange: (entry: LanguageEntry) => void }) {
+  const name = languageName(entry.code);
+  return (
+    <div className="rounded-[var(--radius-inner)] border border-line bg-card px-4 py-3.5">
+      <label className="flex items-center justify-between gap-3 text-[15px]">
+        <span>
+          My level in <b>{name}</b>
+        </span>
+        <select
+          name={`level-${entry.code}`}
+          value={entry.level}
+          onChange={(e) => onChange({ ...entry, level: e.target.value as LanguageEntry["level"] })}
+          className="min-h-11 max-w-[55%] rounded-[var(--radius-chip)] border border-line-strong bg-card px-3"
+        >
+          {LEARNING_LEVELS.map((level) => (
+            <option key={level} value={level}>
+              {LEVEL_LABEL[level]} ({LEVEL_CEFR[level]})
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="mt-3">
+        <legend className="mb-2 text-sm font-semibold">What I want from {name}</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {LEARNING_GOALS.map((goal) => {
+            const selected = entry.goals.includes(goal.code);
+            return (
+              <button
+                key={goal.code}
+                type="button"
+                aria-pressed={selected}
+                onClick={() =>
+                  onChange({
+                    ...entry,
+                    goals: selected ? entry.goals.filter((g) => g !== goal.code) : [...entry.goals, goal.code],
+                  })
+                }
+                className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${
+                  selected ? "border-ink bg-peach font-semibold" : "border-line-strong bg-paper"
+                }`}
+              >
+                {goal.nameEn}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+/** The students this student has blocked, with a way to undo it. */
+function BlockedList() {
+  const blocks = useBlocks();
+  const unblock = useUnblock();
+  if (!blocks.data || blocks.data.length === 0) return null;
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 border-b border-line pb-2 text-lg font-bold">Blocked students</h2>
+      <ul className="space-y-2">
+        {blocks.data.map((b) => (
+          <li key={b.userId} className="flex items-center justify-between gap-3 text-[15px]">
+            <span>{b.displayName}</span>
+            <button
+              type="button"
+              disabled={unblock.isPending}
+              onClick={() => unblock.mutate(b.userId)}
+              className="min-h-11 rounded-[var(--radius-chip)] border border-line-strong px-3 text-sm font-semibold"
+            >
+              Unblock
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
