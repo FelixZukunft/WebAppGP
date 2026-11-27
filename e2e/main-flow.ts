@@ -32,6 +32,7 @@ const serverEnv = {
   NODE_ENV: "development",
   // never send real mail to the test accounts, even when .env has SMTP settings: the codes are read from the log
   SMTP_HOST: "",
+  MAIL_WEBHOOK_URL: "",
   LOGIN_CODE_COOLDOWN_SECONDS: "0",
   ADMIN_STUDENT_IDS: "t00000001", // the student the browser plays is also on the team, to check the admin page
 };
@@ -42,6 +43,17 @@ async function sql(statement: string): Promise<void> {
   const admin = new URL(mainDatabase);
   admin.pathname = "/postgres";
   const client = new pg.Client({ connectionString: admin.href });
+  await client.connect();
+  try {
+    await client.query(statement);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Runs one statement inside the throwaway database. Only the three-evenings step uses it: time cannot be waited for. */
+async function sqlInCheckDatabase(statement: string): Promise<void> {
+  const client = new pg.Client({ connectionString: checkDatabase.href });
   await client.connect();
   try {
     await client.query(statement);
@@ -318,6 +330,13 @@ async function main(): Promise<void> {
     if (!/Night market.*\b9\b.*\b2\b.*\b9\b.*\b0\b/.test(matchingOutput)) throw new Error(`unexpected result:\n${matchingOutput}`);
   });
 
+  await check("every student in a new group is told by email, with a link to the groups page", async () => {
+    // no mail server in this run: the mails are printed, like the login codes
+    const mails = matchingOutput.match(/group-ready mail for [a-z]\d{8}@ntu\.edu\.tw: Night market, \d students, http\S+\/groups/g) ?? [];
+    if (mails.length !== 9) throw new Error(`${mails.length} group-ready mails instead of 9:\n${matchingOutput}`);
+    if (!mails.some((mail) => mail.includes(`${ME}@ntu.edu.tw`))) throw new Error("no mail for the student in the browser");
+  });
+
   await check("the group page shows the group, with public profile fields only", async () => {
     await b.goto(`${BASE}/groups`);
     await b.waitForText("Your groups");
@@ -489,6 +508,23 @@ async function main(): Promise<void> {
     if (await b.hasText("Night market")) throw new Error("the matched request is still listed as waiting");
   });
 
+  await check("after three evenings without a group, the waiting screen says so and names a room where students wait", async () => {
+    // another student joins the Beach room, and the café request is made three days older
+    const yuTing = otherApis.get("b00000002")!;
+    const beach = (await yuTing("GET", "/options")).rooms.find((room: any) => room.nameEn === "Beach");
+    await yuTing("POST", `/rooms/${beach.id}/requests`, {});
+    await sqlInCheckDatabase(
+      `UPDATE match_requests SET created_at = created_at - interval '3 days'
+       WHERE status = 'waiting' AND user_id = (SELECT id FROM users WHERE email = '${ME}@ntu.edu.tw')`,
+    );
+    await b.goto(`${BASE}/waiting`);
+    await b.waitForText("3 evenings without a group here.");
+    await b.waitForText("has 1 student waiting right now");
+    await shot("21-long-wait");
+    await b.click("Join Beach too");
+    await b.waitForText("What are you up for?");
+  });
+
   await check("the saved profile is shown again after a reload", async () => {
     await b.goto(`${BASE}/profile`);
     await b.waitForText("Signed in as t00000001");
@@ -503,6 +539,36 @@ async function main(): Promise<void> {
     await b.waitForText("Your groups");
     await shot("12-desktop-groups");
     await b.viewport(390, 844, true);
+  });
+
+  await check("deleting the account asks first and says what goes and what stays", async () => {
+    await b.goto(`${BASE}/profile`);
+    await b.click("Delete my account");
+    await b.waitForText("Delete your account?");
+    await b.waitForText("Blocks and reports stay on record under your student ID");
+    await shot("22-delete-account");
+    await b.click("Keep my account");
+    if (await b.hasText("Delete your account?")) throw new Error("the sheet did not close");
+    const name = await b.eval<string>(`document.querySelector('input[name="displayName"]').value`);
+    if (name !== "Jonas") throw new Error("the profile changed although the account was kept");
+  });
+
+  await check("after deleting, the student is signed out, has left the group, and starts again with an empty profile", async () => {
+    await b.click("Delete my account");
+    await b.click("Yes, delete my account");
+    await b.waitForText("Sign in with your NTU student ID");
+    // the others no longer see the deleted student in the group
+    const group = (await otherApis.get("b00000002")!("GET", "/groups"))[0];
+    if (group.members.some((member: any) => member.displayName === "Jonas")) throw new Error("the deleted student is still a member");
+    // the same student ID signs in again: same account, nothing in it
+    await b.type('input[name="studentId"]', ME);
+    await b.click("Send my code");
+    await b.waitForText("Enter the 6-digit code");
+    await b.type('input[name="code"]', await loginCodeFor(ME));
+    await b.click("Sign in");
+    await b.waitForText("Tell us a bit about you");
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("Tell us a bit about you"); // without a profile every address leads to the profile
   });
 
   await check("signing out leads back to the sign-in screen", async () => {

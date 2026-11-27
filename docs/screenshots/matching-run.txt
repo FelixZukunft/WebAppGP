@@ -1,3 +1,12 @@
+[mail not configured] group-ready mail for b00000001@ntu.edu.tw: Night market, 5 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for t00000002@ntu.edu.tw: Night market, 5 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for t00000001@ntu.edu.tw: Night market, 5 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for b00000002@ntu.edu.tw: Night market, 5 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for t00000004@ntu.edu.tw: Night market, 5 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for r00000003@ntu.edu.tw: Night market, 4 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for t00000003@ntu.edu.tw: Night market, 4 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for b00000004@ntu.edu.tw: Night market, 4 students, http://localhost:3199/groups
+[mail not configured] group-ready mail for t00000005@ntu.edu.tw: Night market, 4 students, http://localhost:3199/groups
 ┌─────────┬────────────────┬───────────────┬──────────────┬─────────────────┬──────────────┐
 │ (index) │ room           │ waitingBefore │ groupsFormed │ studentsMatched │ stillWaiting │
 ├─────────┼────────────────┼───────────────┼──────────────┼─────────────────┼──────────────┤

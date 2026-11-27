@@ -15,6 +15,7 @@ ok    a room the student already waits in is marked, and joining twice is not of
 ok    the language rooms are listed on their own screen
 ok    before the matching ran, there is no group
 ok    the matching forms mixed groups from the nine students waiting for the night market
+ok    every student in a new group is told by email, with a link to the groups page
 ok    the group page shows the group, with public profile fields only
 ok    the group chat opens empty, with a hello note
 ok    a message is sent and shown
@@ -27,10 +28,13 @@ ok    the member list marks the blocked member and offers to leave the group
 ok    the admin page shows the report; the team hides the message and suspends the sender
 ok    the suspended student cannot use BUJIU any more
 ok    the café request is still waiting, because nobody else joined that room
+ok    after three evenings without a group, the waiting screen says so and names a room where students wait
 ok    the saved profile is shown again after a reload
 ok    the layout also holds on a desktop screen
+ok    deleting the account asks first and says what goes and what stays
+ok    after deleting, the student is signed out, has left the group, and starts again with an empty profile
 ok    signing out leads back to the sign-in screen
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-34 checks passed
+38 checks passed
