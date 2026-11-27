@@ -1,5 +1,6 @@
 // Unit tests for the matching rules. No database: the rules are plain functions.
 import { describe, expect, it } from "vitest";
+import { toCandidate, type WaitingRequest } from "../src/matching/candidate";
 import { fitScore, formGroups, isValidGroup, planSeats, type Candidate } from "../src/matching/rules";
 
 let nextId = 1;
@@ -139,5 +140,105 @@ describe("forming groups", () => {
         expect(planSeats(smaller, larger), `${smaller} and ${larger}`).not.toBeNull();
       }
     }
+  });
+});
+
+describe("the fit between two students", () => {
+  // two students with nothing in common unless a test says so
+  const plain = (extra: Partial<Candidate> = {}) => student("local", { nativeLanguages: [], learningLanguages: [], ...extra });
+
+  it("gives 2 points for each direction in which one speaks what the other learns", () => {
+    const mandarin = plain({ nativeLanguages: ["zh"], learningLanguages: ["en"] });
+    const english = plain({ nativeLanguages: ["en"], learningLanguages: ["zh"] });
+    const german = plain({ nativeLanguages: ["de"], learningLanguages: ["zh"] });
+    expect(fitScore(mandarin, english)).toBe(4);
+    expect(fitScore(mandarin, german)).toBe(2); // Mandarin helps the German speaker, nothing comes back
+  });
+
+  it("gives a point to two learners of the same language whose levels are at most one step apart", () => {
+    const beginner = plain({ learningLanguages: ["zh"], learningLevels: { zh: "beginner" } });
+    const elementary = plain({ learningLanguages: ["zh"], learningLevels: { zh: "elementary" } });
+    const advanced = plain({ learningLanguages: ["zh"], learningLevels: { zh: "advanced" } });
+    const otherLanguage = plain({ learningLanguages: ["ja"], learningLevels: { ja: "beginner" } });
+    expect(fitScore(beginner, elementary)).toBe(1);
+    expect(fitScore(beginner, beginner)).toBe(1);
+    expect(fitScore(beginner, advanced)).toBe(0);
+    expect(fitScore(beginner, otherLanguage)).toBe(0);
+  });
+
+  it("gives a point when both are here for the same thing, and 'both' goes with everything", () => {
+    const exchange = plain({ goal: "language_exchange" });
+    const friends = plain({ goal: "meet_friends" });
+    const both = plain({ goal: "both" });
+    expect(fitScore(exchange, exchange)).toBe(1);
+    expect(fitScore(exchange, both)).toBe(1);
+    expect(fitScore(friends, both)).toBe(1);
+    expect(fitScore(exchange, friends)).toBe(0);
+    expect(fitScore(exchange, plain())).toBe(0); // no goal known
+  });
+
+  it("gives up to 3 points for interests, by the share the two have in common", () => {
+    const hiker = plain({ interestIds: [3, 9] });
+    expect(fitScore(hiker, plain({ interestIds: [3, 9] }))).toBe(3); // the same two
+    expect(fitScore(hiker, plain({ interestIds: [3, 5] }))).toBeCloseTo(1); // one of three
+    expect(fitScore(hiker, plain({ interestIds: [1, 2] }))).toBe(0);
+    expect(fitScore(hiker, plain())).toBe(0);
+  });
+
+  it("does not reward a student for ticking every interest", () => {
+    const hiker = plain({ interestIds: [3, 9] });
+    const everything = plain({ interestIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
+    const alike = plain({ interestIds: [3, 9] });
+    expect(fitScore(hiker, alike)).toBeGreaterThan(fitScore(hiker, everything));
+  });
+
+  it("is the same in both directions and at most 9", () => {
+    const a = plain({ nativeLanguages: ["zh"], learningLanguages: ["en", "ja"], learningLevels: { en: "advanced", ja: "beginner" }, goal: "both", interestIds: [1, 2] });
+    const b = plain({ nativeLanguages: ["en"], learningLanguages: ["zh", "ja"], learningLevels: { zh: "beginner", ja: "elementary" }, goal: "both", interestIds: [1, 2] });
+    expect(fitScore(a, b)).toBe(9);
+    expect(fitScore(b, a)).toBe(fitScore(a, b));
+    const c = plain({ nativeLanguages: ["de"], learningLanguages: ["zh"], learningLevels: { zh: "fluent" }, goal: "meet_friends", interestIds: [2, 7, 8] });
+    expect(fitScore(a, c)).toBe(fitScore(c, a));
+  });
+});
+
+describe("a waiting request as the matching sees it", () => {
+  const request: WaitingRequest = {
+    id: 40,
+    friendUserId: 8,
+    createdAt: new Date(Date.UTC(2026, 10, 27, 3, 0)),
+    user: {
+      id: 7,
+      studentType: "international",
+      goal: "language_exchange",
+      languages: [
+        { languageCode: "de", kind: "native", level: "native" },
+        { languageCode: "zh", kind: "learning", level: "elementary" },
+        { languageCode: "ja", kind: "learning", level: "beginner" },
+      ],
+      interests: [{ interestId: 3 }, { interestId: 9 }],
+      blocking: [{ blockedId: 21 }],
+      blockedBy: [{ blockerId: 22 }],
+    },
+  };
+
+  it("carries the whole profile the fit score uses: languages with their levels, the goal, the interests", () => {
+    const candidate = toCandidate(request)!;
+    expect(candidate.nativeLanguages).toEqual(["de"]);
+    expect(candidate.learningLanguages).toEqual(["zh", "ja"]);
+    expect(candidate.learningLevels).toEqual({ zh: "elementary", ja: "beginner" });
+    expect(candidate.goal).toBe("language_exchange");
+    expect(candidate.interestIds).toEqual([3, 9]);
+  });
+
+  it("carries who waits, since when, with which friend, and whom to keep apart", () => {
+    const candidate = toCandidate(request)!;
+    expect(candidate).toMatchObject({ requestId: 40, userId: 7, studentType: "international", friendUserId: 8 });
+    expect(candidate.waitingSince).toEqual(request.createdAt);
+    expect(candidate.avoidUserIds).toEqual([21, 22]);
+  });
+
+  it("is nothing for a student without a finished profile", () => {
+    expect(toCandidate({ ...request, user: { ...request.user, studentType: null } })).toBeNull();
   });
 });

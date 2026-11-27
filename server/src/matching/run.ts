@@ -2,7 +2,8 @@
 // the groups, and saves them. Called every evening at 20:00 (index.ts) or by hand: npm run match
 import { prisma } from "../db";
 import type { FormedGroup, GroupNotifier } from "./notify";
-import { formGroups, type Candidate } from "./rules";
+import { toCandidate } from "./candidate";
+import { formGroups } from "./rules";
 
 export type RoomSummary = {
   room: string;
@@ -63,22 +64,7 @@ async function matchAllRooms(notify?: GroupNotifier): Promise<RoomSummary[]> {
     });
     if (requests.length === 0) continue;
 
-    const candidates: Candidate[] = [];
-    for (const request of requests) {
-      const { user } = request;
-      if (!user.studentType) continue; // cannot happen: joining a room needs a complete profile
-      candidates.push({
-        requestId: request.id,
-        userId: user.id,
-        studentType: user.studentType,
-        friendUserId: request.friendUserId,
-        nativeLanguages: user.languages.filter((l) => l.kind === "native").map((l) => l.languageCode),
-        learningLanguages: user.languages.filter((l) => l.kind === "learning").map((l) => l.languageCode),
-        interestIds: user.interests.map((i) => i.interestId),
-        waitingSince: request.createdAt,
-        avoidUserIds: [...user.blocking.map((b) => b.blockedId), ...user.blockedBy.map((b) => b.blockerId)],
-      });
-    }
+    const candidates = requests.map(toCandidate).filter((candidate) => candidate !== null);
 
     const { groups, stillWaiting } = formGroups(candidates);
 

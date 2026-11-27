@@ -6,9 +6,11 @@
 //   3. neither side is more than two thirds of a group
 //   4. a student who came with a friend is in the same group as that friend
 //   5. two students where one has blocked the other are never in the same group
-// Preferences, once the hard rules hold:
+// Preferences, once the hard rules hold (fitScore, 0 to 9 for two students):
 //   6. someone's native language is a language another member is learning
-//   7. shared interests
+//   7. two learners of the same language are at about the same level
+//   8. they are here for the same thing
+//   9. shared interests
 //
 // How it works, in four steps:
 //   A. pair up friends                          (pairFriends)
@@ -17,7 +19,7 @@
 //   D. seat the students: friend pairs first, then always the student who fits best into one of the groups (fillSeats)
 //   E. a group that breaks a hard rule because a blocked pair left a seat empty is not formed; its members wait
 
-import { GROUP_MAX_SIZE, GROUP_MIN_SIZE, type Goal, type LanguageLevel, type StudentType } from "@buju/shared";
+import { GROUP_MAX_SIZE, GROUP_MIN_SIZE, LEARNING_LEVELS, type Goal, type LanguageLevel, type StudentType } from "@buju/shared";
 
 export type Candidate = {
   requestId: number;
@@ -73,12 +75,43 @@ function isValidSeatPlan(seats: SeatPlan): boolean {
   return Math.max(seats.local, seats.international) * 3 <= size * 2;
 }
 
-/** How well two students fit: 2 points per language one can help the other with, 1 point per shared interest. */
+/**
+ * What each part of the fit between two students is worth. These weights are our judgement, not measured:
+ * language help counts most because it is what BUJIU is for. The pilot's answers should correct them.
+ */
+export const FIT_POINTS = { languageHelp: 2, similarLevel: 1, sameGoal: 1, interests: 3 } as const;
+export const FIT_MAX = 2 * FIT_POINTS.languageHelp + FIT_POINTS.similarLevel + FIT_POINTS.sameGoal + FIT_POINTS.interests;
+
+const LEVEL_STEP = new Map<string, number>(LEARNING_LEVELS.map((level, step) => [level, step]));
+
+/** Two learners of the same language whose levels are at most one step apart can practise together. */
+function learnAtSimilarLevel(a: Candidate, b: Candidate): boolean {
+  if (!a.learningLevels || !b.learningLevels) return false;
+  for (const language of a.learningLanguages) {
+    const mine = LEVEL_STEP.get(a.learningLevels[language] ?? "");
+    const theirs = LEVEL_STEP.get(b.learningLevels[language] ?? "");
+    if (mine !== undefined && theirs !== undefined && Math.abs(mine - theirs) <= 1) return true;
+  }
+  return false;
+}
+
+/**
+ * How well two students fit, from 0 to 9, out of their profiles:
+ *   2 points for each direction in which one speaks a language the other is learning
+ *   1 point if both learn the same language at about the same level
+ *   1 point if both are here for the same thing (language exchange, meeting friends; "both" goes with everything)
+ *   up to 3 points for interests: 3 times the share of all their interests that the two have in common,
+ *     so two students with the same two interests fit better than one who ticked the whole list
+ */
 export function fitScore(a: Candidate, b: Candidate): number {
   let score = 0;
-  if (a.nativeLanguages.some((language) => b.learningLanguages.includes(language))) score += 2;
-  if (b.nativeLanguages.some((language) => a.learningLanguages.includes(language))) score += 2;
-  score += a.interestIds.filter((interest) => b.interestIds.includes(interest)).length;
+  if (a.nativeLanguages.some((language) => b.learningLanguages.includes(language))) score += FIT_POINTS.languageHelp;
+  if (b.nativeLanguages.some((language) => a.learningLanguages.includes(language))) score += FIT_POINTS.languageHelp;
+  if (learnAtSimilarLevel(a, b)) score += FIT_POINTS.similarLevel;
+  if (a.goal && b.goal && (a.goal === b.goal || a.goal === "both" || b.goal === "both")) score += FIT_POINTS.sameGoal;
+  let shared = 0;
+  for (const interest of a.interestIds) if (b.interestIds.includes(interest)) shared++;
+  if (shared > 0) score += (FIT_POINTS.interests * shared) / (a.interestIds.length + b.interestIds.length - shared);
   return score;
 }
 
