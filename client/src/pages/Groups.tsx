@@ -6,22 +6,24 @@ import { useGroups } from "../api";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, ErrorNote } from "../components/ui";
+import { useLanguage, useNames, useT } from "../i18n";
 import { LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName, learningGoalName } from "../labels";
 
 export function Groups() {
   const groups = useGroups();
+  const t = useT();
 
-  if (groups.isPending) return <p className="text-ink-soft">Loading…</p>;
-  if (groups.error) return <ErrorNote>{groups.error.message}</ErrorNote>;
+  if (groups.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
+  if (groups.error) return <ErrorNote>{t(groups.error.message)}</ErrorNote>;
 
   if (groups.data.length === 0) {
     return (
       <>
-        <ScreenTitle title="No group yet">
-          Groups are formed every evening at 20:00 from everyone who joined a room that day.
+        <ScreenTitle title={t("No group yet")}>
+          {t("Groups are formed every evening at 20:00 from everyone who joined a room that day.")}
         </ScreenTitle>
         <Link to="/">
-          <Button type="button">Find a group</Button>
+          <Button type="button">{t("Find a group")}</Button>
         </Link>
       </>
     );
@@ -29,7 +31,7 @@ export function Groups() {
 
   return (
     <>
-      <ScreenTitle title="Your groups">Say hi, and decide together where and when to meet.</ScreenTitle>
+      <ScreenTitle title={t("Your groups")}>{t("Say hi, and decide together where and when to meet.")}</ScreenTitle>
       <div className="space-y-5">
         {groups.data.map((group) => (
           <GroupCard key={group.id} group={group} />
@@ -40,17 +42,20 @@ export function Groups() {
 }
 
 function GroupCard({ group }: { group: Group }) {
-  const formed = new Date(group.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const t = useT();
+  const names = useNames();
+  const { lang } = useLanguage();
+  const formed = new Date(group.createdAt).toLocaleDateString(lang === "zh" ? "zh-TW" : "en-GB", { day: "numeric", month: "short" });
   return (
     <article className="overflow-hidden rounded-[var(--radius-tile)] border border-line bg-card shadow-[var(--shadow-soft)]">
       <header className="grain flex items-center gap-4 px-5 py-4" style={{ background: roomTileBackground(group.room) }}>
         <RoomArt room={group.room} size={52} />
         <div>
           <h2 className="text-[22px] leading-tight font-bold">
-            {group.room.nameEn} <span className="text-base font-normal text-ink-soft">{group.room.nameZh}</span>
+            {names(group.room).main} <span className="text-base font-normal text-ink-soft">{names(group.room).other}</span>
           </h2>
           <p className="text-sm text-ink-soft">
-            {group.members.length} students, matched on {formed}
+            {t("{count} students, matched on {date}", { count: group.members.length, date: formed })}
           </p>
         </div>
       </header>
@@ -61,7 +66,7 @@ function GroupCard({ group }: { group: Group }) {
       </ul>
       <div className="border-t border-line px-5 py-4">
         <Link to={`/groups/${group.id}`}>
-          <Button type="button">Open group chat</Button>
+          <Button type="button">{t("Open group chat")}</Button>
         </Link>
       </div>
     </article>
@@ -69,13 +74,20 @@ function GroupCard({ group }: { group: Group }) {
 }
 
 function MemberRow({ member }: { member: PublicProfile }) {
-  const native = member.languages.filter((l) => l.kind === "native").map((l) => languageName(l.code));
+  const t = useT();
+  const { lang } = useLanguage();
+  const comma = lang === "zh" ? "、" : ", ";
+  const lower = (text: string) => (lang === "zh" ? text : text.toLowerCase());
+  const native = member.languages.filter((l) => l.kind === "native").map((l) => languageName(l.code, lang));
   const learning = member.languages
     .filter((l) => l.kind === "learning")
     .map((l) => {
-      const level = `${LEVEL_LABEL[l.level].toLowerCase()} ${LEVEL_CEFR[l.level]}`;
-      const goals = l.goals.map((g) => learningGoalName(g).toLowerCase());
-      return `${languageName(l.code)} (${level})${goals.length ? ` for ${goals.join(", ")}` : ""}`;
+      const level = `${lower(LEVEL_LABEL[l.level][lang])} ${LEVEL_CEFR[l.level]}`;
+      const goals = l.goals.map((g) => lower(learningGoalName(g, lang)));
+      const language = languageName(l.code, lang);
+      return goals.length
+        ? t("{language} ({level}) for {goals}", { language, level, goals: goals.join(comma) })
+        : t("{language} ({level})", { language, level });
     });
   return (
     <li className="flex gap-3 py-3.5">
@@ -83,19 +95,19 @@ function MemberRow({ member }: { member: PublicProfile }) {
       <div className="min-w-0 flex-1">
         <p className="text-[17px] font-semibold">
           {member.displayName}
-          {member.isMe && <span className="ml-2 rounded-full bg-peach px-2 py-0.5 text-xs font-semibold">you</span>}
+          {member.isMe && <span className="ml-2 rounded-full bg-peach px-2 py-0.5 text-xs font-semibold">{t("you")}</span>}
         </p>
         <p className="text-sm text-ink-soft">
-          {STUDENT_TYPE_LABEL[member.studentType].en}
-          {member.homeCountry ? `, ${member.homeCountry}` : ""}
-          {member.realName ? `, ${member.realName}` : ""}
+          {[STUDENT_TYPE_LABEL[member.studentType][lang], member.homeCountry, member.realName].filter(Boolean).join(comma)}
         </p>
         <p className="mt-1 text-sm">
-          Speaks {native.join(", ")}
-          {learning.length > 0 && <>; learning {learning.join(", ")}</>}
+          {t("Speaks {languages}", { languages: native.join(comma) })}
+          {learning.length > 0 && t("; learning {languages}", { languages: learning.join(comma) })}
         </p>
         {member.interests.length > 0 && (
-          <p className="mt-0.5 text-sm text-ink-soft">Likes {member.interests.map((i) => i.nameEn.toLowerCase()).join(", ")}</p>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            {t("Likes {interests}", { interests: member.interests.map((i) => (lang === "zh" ? i.nameZh : i.nameEn.toLowerCase())).join(comma) })}
+          </p>
         )}
       </div>
     </li>

@@ -541,6 +541,31 @@ async function main(): Promise<void> {
     await b.viewport(390, 844, true);
   });
 
+  await check("the switch on the profile page puts every screen into Chinese, and back into English", async () => {
+    await b.goto(`${BASE}/profile`);
+    await b.click("中文");
+    await b.waitForText("你的個人檔案");
+    await b.waitForText("我的母語");
+    await shot("23-profile-zh", true);
+    await b.goto(`${BASE}/`); // the choice is remembered across pages
+    await b.waitForText("你想找什麼");
+    await shot("24-match-zh");
+    await b.goto(`${BASE}/waiting`);
+    await b.waitForText("你正在等待");
+    await b.waitForText("個晚上，還沒有小組");
+    await shot("25-waiting-zh");
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("你的小組");
+    await shot("26-groups-zh", true);
+    await b.click("打開小組聊天室");
+    await b.waitForText("傳送");
+    await b.waitForText("部分字眼已隱藏");
+    await shot("27-chat-zh");
+    await b.goto(`${BASE}/profile`);
+    await b.click("English");
+    await b.waitForText("Your profile");
+  });
+
   await check("deleting the account asks first and says what goes and what stays", async () => {
     await b.goto(`${BASE}/profile`);
     await b.click("Delete my account");
@@ -574,6 +599,14 @@ async function main(): Promise<void> {
   await check("signing out leads back to the sign-in screen", async () => {
     await b.goto(`${BASE}/profile`);
     await b.click("Sign out");
+    await b.waitForText("Sign in with your NTU student ID");
+  });
+
+  await check("the sign-in screen has the language switch too", async () => {
+    await b.click("中文");
+    await b.waitForText("用台大學號登入");
+    await shot("28-sign-in-zh");
+    await b.click("English");
     await b.waitForText("Sign in with your NTU student ID");
   });
 

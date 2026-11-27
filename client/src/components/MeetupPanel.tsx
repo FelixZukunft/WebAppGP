@@ -14,16 +14,18 @@ import {
   useRespondMeetup,
   useVoteMeetup,
 } from "../api";
+import { useLanguage, useT, type Lang } from "../i18n";
 import { Sheet } from "./SafetySheet";
 import { Button, ErrorNote, IconCheck, TextInput } from "./ui";
 
-export function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export function formatWhen(iso: string, lang: Lang = "en"): string {
+  return new Date(iso).toLocaleString(lang === "zh" ? "zh-TW" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 export function MeetupPanel({ groupId }: { groupId: number }) {
   const meetups = useMeetups(groupId);
   const [open, setOpen] = useState<"plan" | number | null>(null);
+  const t = useT();
 
   if (!meetups.data) return null;
   const { meetups: list, canPlanNew } = meetups.data;
@@ -40,7 +42,7 @@ export function MeetupPanel({ groupId }: { groupId: number }) {
           onClick={() => setOpen("plan")}
           className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-inner)] border border-dashed border-line-strong bg-card text-[15px] font-semibold"
         >
-          📅 {current ? "Plan the next meetup" : "Plan a meetup"}
+          📅 {current ? t("Plan the next meetup") : t("Plan a meetup")}
         </button>
       )}
       {open === "plan" && <ProposeSheet groupId={groupId} onClose={() => setOpen(null)} />}
@@ -54,18 +56,21 @@ export function MeetupPanel({ groupId }: { groupId: number }) {
 function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void }) {
   const voted = new Set(meetup.options.flatMap((o) => o.voters)).size;
   const going = meetup.responses.filter((r) => r.going === true).length;
+  const t = useT();
+  const { lang } = useLanguage();
+  const when = meetup.chosen ? formatWhen(meetup.chosen.startsAt, lang) : "";
   let line: ReactNode;
   let action: string;
   if (meetup.phase === "voting") {
     const mine = meetup.options.some((o) => o.votedByMe);
-    line = `${voted} of ${meetup.responses.length} voted, ${meetup.options.length} options`;
-    action = mine ? "See the vote" : "Vote now";
+    line = t("{voted} of {all} voted, {n} options", { voted, all: meetup.responses.length, n: meetup.options.length });
+    action = mine ? t("See the vote") : t("Vote now");
   } else if (meetup.phase === "upcoming") {
-    line = `${formatWhen(meetup.chosen!.startsAt)}, ${meetup.chosen!.place}, ${going} going`;
-    action = meetup.myResponse.going === null ? "Are you in?" : meetup.myResponse.going ? "You're in ✓" : "You can't come";
+    line = t("{when}, {place}, {n} going", { when, place: meetup.chosen!.place, n: going });
+    action = meetup.myResponse.going === null ? t("Are you in?") : meetup.myResponse.going ? t("You're in ✓") : t("You can't come");
   } else {
-    line = `${formatWhen(meetup.chosen!.startsAt)}, ${meetup.chosen!.place}`;
-    action = meetup.myResponse.met === null ? "Did you meet?" : "Thanks for answering";
+    line = t("{when}, {place}", { when, place: meetup.chosen!.place });
+    action = meetup.myResponse.met === null ? t("Did you meet?") : t("Thanks for answering");
   }
   const needsMe =
     (meetup.phase === "voting" && !meetup.options.some((o) => o.votedByMe)) ||
@@ -112,6 +117,7 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
   const [title, setTitle] = useState("");
   const [options, setOptions] = useState([{ when: suggestedTime(2), place: "" }]);
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -129,18 +135,18 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
   }
 
   return (
-    <Sheet title="Plan a meetup" onClose={onClose}>
+    <Sheet title={t("Plan a meetup")} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <p className="text-[15px] leading-relaxed text-ink-soft">
-          Suggest one or more times and places. Everyone ticks what works; then you fix the one that suits most.
+          {t("Suggest one or more times and places. Everyone ticks what works; then you fix the one that suits most.")}
         </p>
         <label className="block">
-          <span className="mb-1.5 block text-[15px] font-semibold">What is the plan?</span>
-          <TextInput name="meetupTitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Night market on the weekend" maxLength={60} />
+          <span className="mb-1.5 block text-[15px] font-semibold">{t("What is the plan?")}</span>
+          <TextInput name="meetupTitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Night market on the weekend")} maxLength={60} />
         </label>
         {options.map((option, i) => (
           <fieldset key={i} className="rounded-[var(--radius-inner)] border border-line bg-card p-3">
-            <legend className="px-1 text-sm font-semibold">Option {i + 1}</legend>
+            <legend className="px-1 text-sm font-semibold">{t("Option {n}", { n: i + 1 })}</legend>
             <div className="space-y-2">
               <input
                 type="datetime-local"
@@ -154,13 +160,13 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
                 name={`place${i}`}
                 value={option.place}
                 onChange={(e) => setOptions((all) => all.map((o, j) => (j === i ? { ...o, place: e.target.value } : o)))}
-                placeholder="Where? e.g. Shilin night market, MRT exit 1"
+                placeholder={t("Where? e.g. Shilin night market, MRT exit 1")}
                 maxLength={80}
                 className="min-h-12"
               />
               {options.length > 1 && (
                 <button type="button" onClick={() => setOptions((all) => all.filter((_, j) => j !== i))} className="text-sm font-semibold text-ink-soft">
-                  Remove this option
+                  {t("Remove this option")}
                 </button>
               )}
             </div>
@@ -172,14 +178,14 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
             onClick={() => setOptions((all) => [...all, { when: suggestedTime(all.length + 2), place: all.at(-1)?.place ?? "" }])}
             className="min-h-11 text-[15px] font-semibold text-lantern"
           >
-            + Add another option
+            {t("+ Add another option")}
           </button>
         )}
-        {error && <ErrorNote>{error}</ErrorNote>}
+        {error && <ErrorNote>{t(error)}</ErrorNote>}
         <Button type="submit" disabled={propose.isPending}>
-          {propose.isPending ? "Sending…" : "Send to the group"}
+          {propose.isPending ? t("Sending…") : t("Send to the group")}
         </Button>
-        <p className="text-sm text-ink-soft">Meet in a public place for the first time. BUJIU never sets the place for you.</p>
+        <p className="text-sm text-ink-soft">{t("Meet in a public place for the first time. BUJIU never sets the place for you.")}</p>
       </form>
     </Sheet>
   );
@@ -188,15 +194,18 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
 // ---------- the plan in each phase ----------
 
 function MeetupSheet({ meetup, onClose }: { meetup: MeetupView; onClose: () => void }) {
+  const t = useT();
   return (
     <Sheet title={meetup.title} onClose={onClose}>
-      <p className="-mt-2 mb-4 text-sm text-ink-soft">Proposed by {meetup.isMine ? "you" : meetup.createdBy.displayName}</p>
+      <p className="-mt-2 mb-4 text-sm text-ink-soft">
+        {meetup.isMine ? t("Proposed by you") : t("Proposed by {name}", { name: meetup.createdBy.displayName })}
+      </p>
       {meetup.phase === "voting" && <Voting meetup={meetup} />}
       {meetup.phase === "upcoming" && <Upcoming meetup={meetup} />}
       {meetup.phase === "past" && <Past meetup={meetup} />}
-      {meetup.phase === "cancelled" && <p className="text-[15px]">This plan was cancelled.</p>}
+      {meetup.phase === "cancelled" && <p className="text-[15px]">{t("This plan was cancelled.")}</p>}
       <Button type="button" variant="quiet" className="mt-5" onClick={onClose}>
-        Close
+        {t("Close")}
       </Button>
     </Sheet>
   );
@@ -209,10 +218,12 @@ function Voting({ meetup }: { meetup: MeetupView }) {
   const mine = meetup.options.filter((o) => o.votedByMe).map((o) => o.id);
   const most = Math.max(...meetup.options.map((o) => o.voters.length));
   const error = vote.error ?? fix.error ?? cancel.error;
+  const t = useT();
+  const { lang } = useLanguage();
 
   return (
     <>
-      <p className="mb-3 text-[15px] font-semibold">Tick every option that works for you</p>
+      <p className="mb-3 text-[15px] font-semibold">{t("Tick every option that works for you")}</p>
       <ul className="space-y-2">
         {meetup.options.map((option) => {
           const ticked = option.votedByMe;
@@ -233,10 +244,10 @@ function Voting({ meetup }: { meetup: MeetupView }) {
                   {ticked && <IconCheck size={18} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-semibold">{formatWhen(option.startsAt)}</span>
+                  <span className="block text-[16px] font-semibold">{formatWhen(option.startsAt, lang)}</span>
                   <span className="block text-[15px]">{option.place}</span>
                   <span className="block text-sm text-ink-soft">
-                    {option.voters.length === 0 ? "No votes yet" : `Works for ${option.voters.join(", ")}`}
+                    {option.voters.length === 0 ? t("No votes yet") : t("Works for {names}", { names: option.voters.join(lang === "zh" ? "、" : ", ") })}
                   </span>
                 </span>
               </button>
@@ -249,18 +260,20 @@ function Voting({ meetup }: { meetup: MeetupView }) {
                     option.voters.length === most && most > 0 ? "bg-lantern text-white" : "border border-line-strong"
                   }`}
                 >
-                  Fix this one{option.voters.length === most && most > 0 ? " (most votes)" : ""}
+                  {option.voters.length === most && most > 0 ? t("Fix this one (most votes)") : t("Fix this one")}
                 </button>
               )}
             </li>
           );
         })}
       </ul>
-      {!meetup.isMine && <p className="mt-3 text-sm text-ink-soft">{meetup.createdBy.displayName} fixes the option once everyone voted.</p>}
-      {error && <ErrorNote>{error.message}</ErrorNote>}
+      {!meetup.isMine && (
+        <p className="mt-3 text-sm text-ink-soft">{t("{name} fixes the option once everyone voted.", { name: meetup.createdBy.displayName })}</p>
+      )}
+      {error && <ErrorNote>{t(error.message)}</ErrorNote>}
       {meetup.isMine && (
         <button type="button" onClick={() => cancel.mutate(meetup.id)} className="mt-4 text-sm font-semibold text-ink-soft">
-          Cancel this plan
+          {t("Cancel this plan")}
         </button>
       )}
     </>
@@ -271,26 +284,28 @@ function Upcoming({ meetup }: { meetup: MeetupView }) {
   const respond = useRespondMeetup(meetup.groupId);
   const cancel = useCancelMeetup(meetup.groupId);
   const going = meetup.myResponse.going;
+  const t = useT();
+  const { lang } = useLanguage();
   return (
     <>
       <div className="mb-4 rounded-[var(--radius-inner)] bg-leaf-soft px-4 py-3">
-        <p className="text-[18px] font-bold">{formatWhen(meetup.chosen!.startsAt)}</p>
+        <p className="text-[18px] font-bold">{formatWhen(meetup.chosen!.startsAt, lang)}</p>
         <p className="text-[16px]">{meetup.chosen!.place}</p>
       </div>
-      <p className="mb-2 text-[15px] font-semibold">Will you come?</p>
+      <p className="mb-2 text-[15px] font-semibold">{t("Will you come?")}</p>
       <div className="grid grid-cols-2 gap-2">
         <Choice selected={going === true} onClick={() => respond.mutate({ meetupId: meetup.id, going: true })}>
-          I'm in
+          {t("I'm in")}
         </Choice>
         <Choice selected={going === false} onClick={() => respond.mutate({ meetupId: meetup.id, going: false })}>
-          Can't come
+          {t("Can't come")}
         </Choice>
       </div>
-      <Who meetup={meetup} label={(r) => (r.going === true ? "in" : r.going === false ? "can't come" : "no answer yet")} />
-      {(respond.error ?? cancel.error) && <ErrorNote>{(respond.error ?? cancel.error)!.message}</ErrorNote>}
+      <Who meetup={meetup} label={(r) => (r.going === true ? t("in") : r.going === false ? t("can't come") : t("no answer yet"))} />
+      {(respond.error ?? cancel.error) && <ErrorNote>{t((respond.error ?? cancel.error)!.message)}</ErrorNote>}
       {meetup.isMine && (
         <button type="button" onClick={() => cancel.mutate(meetup.id)} className="mt-4 text-sm font-semibold text-ink-soft">
-          Call the meetup off
+          {t("Call the meetup off")}
         </button>
       )}
     </>
@@ -300,31 +315,33 @@ function Upcoming({ meetup }: { meetup: MeetupView }) {
 function Past({ meetup }: { meetup: MeetupView }) {
   const respond = useRespondMeetup(meetup.groupId);
   const { met, wouldComeAgain } = meetup.myResponse;
+  const t = useT();
+  const { lang } = useLanguage();
   return (
     <>
       <p className="mb-4 text-[15px] text-ink-soft">
-        {formatWhen(meetup.chosen!.startsAt)}, {meetup.chosen!.place}
+        {t("{when}, {place}", { when: formatWhen(meetup.chosen!.startsAt, lang), place: meetup.chosen!.place })}
       </p>
-      <p className="mb-2 text-[15px] font-semibold">Did the group meet?</p>
+      <p className="mb-2 text-[15px] font-semibold">{t("Did the group meet?")}</p>
       <div className="mb-4 grid grid-cols-2 gap-2">
         <Choice selected={met === true} onClick={() => respond.mutate({ meetupId: meetup.id, met: true })}>
-          Yes, we met
+          {t("Yes, we met")}
         </Choice>
         <Choice selected={met === false} onClick={() => respond.mutate({ meetupId: meetup.id, met: false })}>
-          No
+          {t("No")}
         </Choice>
       </div>
-      <p className="mb-2 text-[15px] font-semibold">Would you meet this group again?</p>
+      <p className="mb-2 text-[15px] font-semibold">{t("Would you meet this group again?")}</p>
       <div className="grid grid-cols-2 gap-2">
         <Choice selected={wouldComeAgain === true} onClick={() => respond.mutate({ meetupId: meetup.id, wouldComeAgain: true })}>
-          Yes
+          {t("Yes")}
         </Choice>
         <Choice selected={wouldComeAgain === false} onClick={() => respond.mutate({ meetupId: meetup.id, wouldComeAgain: false })}>
-          Not really
+          {t("Not really")}
         </Choice>
       </div>
-      {respond.error && <ErrorNote>{respond.error.message}</ErrorNote>}
-      <p className="mt-4 text-sm text-ink-soft">Only the BUJIU team sees these answers, to learn whether groups really meet.</p>
+      {respond.error && <ErrorNote>{t(respond.error.message)}</ErrorNote>}
+      <p className="mt-4 text-sm text-ink-soft">{t("Only the BUJIU team sees these answers, to learn whether groups really meet.")}</p>
     </>
   );
 }

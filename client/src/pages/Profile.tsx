@@ -22,6 +22,7 @@ import { ApiError, useBlocks, useDeleteAccount, useOptions, useSaveProfile, useS
 import { Sheet } from "../components/SafetySheet";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, Switch, TextInput } from "../components/ui";
+import { LanguageSwitch, useLanguage, useT } from "../i18n";
 import { GOAL_LABEL, LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
 
 export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean }) {
@@ -43,6 +44,9 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const t = useT();
+  const { lang } = useLanguage();
+  const other = lang === "zh" ? "en" : "zh";
 
   /** Tapping a language under "I speak" or "I am learning" adds it there, or removes it again. */
   function toggleLanguage(code: string, kind: "native" | "learning") {
@@ -71,6 +75,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
   if (triedToSave && !checked.success) {
     for (const issue of checked.error.issues) errors[String(issue.path[0])] ??= issue.message;
   }
+  for (const field of Object.keys(errors)) errors[field] = t(errors[field]!); // the rules speak English; shown in the chosen language
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -88,21 +93,24 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <ScreenTitle title={firstTime ? "Tell us a bit about you" : "Your profile"}>
+      <div className="-mt-4 flex justify-end">
+        <LanguageSwitch />
+      </div>
+      <ScreenTitle title={firstTime ? t("Tell us a bit about you") : t("Your profile")}>
         {firstTime
-          ? "The matching uses this to put you into a group that fits. It takes about a minute."
-          : `Signed in as ${me.studentId}`}
+          ? t("The matching uses this to put you into a group that fits. It takes about a minute.")
+          : t("Signed in as {id}", { id: me.studentId })}
       </ScreenTitle>
 
       <div className="mb-7 flex items-center gap-4">
         <Avatar name={displayName || me.studentId} seed={me.id} size={68} />
         <p className="text-sm leading-relaxed text-ink-soft">
-          BUJIU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.
+          {t("BUJIU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.")}
         </p>
       </div>
 
-      <Section icon={<IconEye size={18} />} title="Public" note="Your group sees this.">
-        <Field label="Display name" hint="A nickname is fine." error={errors.displayName}>
+      <Section icon={<IconEye size={18} />} title={t("Public")} note={t("Your group sees this.")}>
+        <Field label={t("Display name")} hint={t("A nickname is fine.")} error={errors.displayName}>
           <TextInput
             name="displayName"
             value={displayName}
@@ -112,31 +120,31 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
           />
         </Field>
 
-        <Group label="I am a" error={errors.studentType}>
+        <Group label={t("I am a")} error={errors.studentType}>
           {STUDENT_TYPES.map((type) => (
             <Chip key={type} selected={studentType === type} onClick={() => setStudentType(type)}>
-              {STUDENT_TYPE_LABEL[type].en} <span className="text-ink-soft">{STUDENT_TYPE_LABEL[type].zh}</span>
+              {STUDENT_TYPE_LABEL[type][lang]} <span className="text-ink-soft">{STUDENT_TYPE_LABEL[type][other]}</span>
             </Chip>
           ))}
         </Group>
 
-        <Group label="I am here for" error={errors.goal}>
+        <Group label={t("I am here for")} error={errors.goal}>
           {GOALS.map((value) => (
             <Chip key={value} selected={goal === value} onClick={() => setGoal(value)}>
-              {GOAL_LABEL[value].en}
+              {GOAL_LABEL[value][lang]}
             </Chip>
           ))}
         </Group>
 
         <LanguagePicker
-          label="I speak (native)"
+          label={t("I speak (native)")}
           kind="native"
           languages={languages}
           onToggle={toggleLanguage}
           error={errors.languages}
         />
 
-        <LanguagePicker label="I am learning" kind="learning" languages={languages} onToggle={toggleLanguage} />
+        <LanguagePicker label={t("I am learning")} kind="learning" languages={languages} onToggle={toggleLanguage} />
 
         {learning.length > 0 && (
           <div className="space-y-3">
@@ -150,7 +158,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
           </div>
         )}
 
-        <Group label="I like" error={errors.interestIds}>
+        <Group label={t("I like")} error={errors.interestIds}>
           {(options.data?.interests ?? []).map((interest) => (
             <Chip
               key={interest.id}
@@ -161,30 +169,30 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
                 )
               }
             >
-              {interest.nameEn}
+              {lang === "zh" ? interest.nameZh : interest.nameEn}
             </Chip>
           ))}
         </Group>
       </Section>
 
-      <Section icon={<IconLock size={18} />} title="Private" note="Only you see this, unless you switch it on.">
-        <PrivateRow name="realName" label="Real name" value={realName} onValue={setRealName} shown={showRealName} onShown={setShowRealName} />
+      <Section icon={<IconLock size={18} />} title={t("Private")} note={t("Only you see this, unless you switch it on.")}>
+        <PrivateRow name="realName" label={t("Real name")} value={realName} onValue={setRealName} shown={showRealName} onShown={setShowRealName} />
         <PrivateRow
           name="homeCountry"
-          label="Home country"
+          label={t("Home country")}
           value={homeCountry}
           onValue={setHomeCountry}
           shown={showHomeCountry}
           onShown={setShowHomeCountry}
         />
-        <p className="text-sm text-ink-soft">Your student ID and your email are never shown to anyone.</p>
+        <p className="text-sm text-ink-soft">{t("Your student ID and your email are never shown to anyone.")}</p>
       </Section>
 
-      {Object.keys(errors).length > 0 && <ErrorNote>Please check the marked fields above.</ErrorNote>}
-      {save.error && Object.keys(errors).length === 0 && <ErrorNote>{save.error.message}</ErrorNote>}
+      {Object.keys(errors).length > 0 && <ErrorNote>{t("Please check the marked fields above.")}</ErrorNote>}
+      {save.error && Object.keys(errors).length === 0 && <ErrorNote>{t(save.error.message)}</ErrorNote>}
       {saved && (
         <p role="status" className="mb-3 rounded-[var(--radius-chip)] bg-leaf-soft px-4 py-3 text-[15px] font-medium text-leaf">
-          Saved.
+          {t("Saved.")}
         </p>
       )}
 
@@ -194,19 +202,19 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
         {me.isAdmin && !firstTime && (
           <Link to="/admin" className="block">
             <Button type="button" variant="quiet">
-              Admin page (BUJIU team)
+              {t("Admin page (BUJIU team)")}
             </Button>
           </Link>
         )}
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : firstTime ? "Save and find a group" : "Save profile"}
+          {save.isPending ? t("Saving…") : firstTime ? t("Save and find a group") : t("Save profile")}
         </Button>
         <Button type="button" variant="quiet" onClick={() => signOut.mutate()}>
-          Sign out
+          {t("Sign out")}
         </Button>
         {!firstTime && (
           <button type="button" onClick={() => setDeleting(true)} className="min-h-11 w-full text-[15px] font-semibold text-lantern-dark underline underline-offset-4">
-            Delete my account
+            {t("Delete my account")}
           </button>
         )}
       </div>
@@ -218,22 +226,22 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
 /** Asks once more, says what goes and what stays, then deletes. Afterwards the app shows the sign-in screen. */
 function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   const remove = useDeleteAccount();
+  const t = useT();
   return (
-    <Sheet title="Delete your account?" onClose={onClose}>
+    <Sheet title={t("Delete your account?")} onClose={onClose}>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Your profile, your languages and interests, your messages, your votes and your place in every group are deleted. This cannot be undone.
+        {t("Your profile, your languages and interests, your messages, your votes and your place in every group are deleted. This cannot be undone.")}
       </p>
       <p className="mb-5 text-[15px] leading-relaxed text-ink-soft">
-        Blocks and reports stay on record under your student ID, so deleting an account is no way around them. You can sign in again later and
-        start with an empty profile.
+        {t("Blocks and reports stay on record under your student ID, so deleting an account is no way around them. You can sign in again later and start with an empty profile.")}
       </p>
-      {remove.error && <ErrorNote>{remove.error.message}</ErrorNote>}
+      {remove.error && <ErrorNote>{t(remove.error.message)}</ErrorNote>}
       <div className="space-y-3">
         <Button type="button" disabled={remove.isPending} onClick={() => remove.mutate()}>
-          {remove.isPending ? "Deleting…" : "Yes, delete my account"}
+          {remove.isPending ? t("Deleting…") : t("Yes, delete my account")}
         </Button>
         <Button type="button" variant="quiet" onClick={onClose}>
-          Keep my account
+          {t("Keep my account")}
         </Button>
       </div>
     </Sheet>
@@ -272,6 +280,8 @@ function PrivateRow(props: {
   shown: boolean;
   onShown: (shown: boolean) => void;
 }) {
+  const t = useT();
+  const { lang } = useLanguage();
   return (
     <div>
       <Field label={props.label}>
@@ -279,9 +289,13 @@ function PrivateRow(props: {
       </Field>
       <div className="mt-2 flex items-center justify-between gap-3 text-[15px]">
         <span className={props.shown ? "font-medium text-leaf" : "text-ink-soft"}>
-          {props.shown ? "Shown to my group" : "Hidden from my group"}
+          {props.shown ? t("Shown to my group") : t("Hidden from my group")}
         </span>
-        <Switch checked={props.shown} onChange={props.onShown} label={`Show my ${props.label.toLowerCase()} to my group`} />
+        <Switch
+          checked={props.shown}
+          onChange={props.onShown}
+          label={t("Show my {field} to my group", { field: lang === "zh" ? props.label : props.label.toLowerCase() })}
+        />
       </div>
     </div>
   );
@@ -302,6 +316,8 @@ function LanguagePicker(props: {
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
   const mine = props.languages.filter((l) => l.kind === props.kind).map((l) => l.code);
+  const t = useT();
+  const { lang } = useLanguage();
 
   // the extra languages already picked stay visible even when the list is folded
   const listed = LANGUAGES.filter((l, i) => showAll || i < MAIN_LANGUAGE_COUNT || mine.includes(l.code));
@@ -310,7 +326,7 @@ function LanguagePicker(props: {
   function addTyped() {
     const name = typed.trim();
     if (name.length < 1) return;
-    const known = LANGUAGES.find((l) => l.nameEn.toLowerCase() === name.toLowerCase());
+    const known = LANGUAGES.find((l) => l.nameEn.toLowerCase() === name.toLowerCase() || l.nameZh === name);
     const code = known ? known.code : customLanguageCode(name);
     if (!mine.includes(code)) props.onToggle(code, props.kind);
     setTyped("");
@@ -321,12 +337,12 @@ function LanguagePicker(props: {
     <Group label={props.label} error={props.error}>
       {listed.map((language) => (
         <Chip key={language.code} selected={mine.includes(language.code)} onClick={() => props.onToggle(language.code, props.kind)}>
-          {language.nameEn}
+          {lang === "zh" ? language.nameZh : language.nameEn}
         </Chip>
       ))}
       {custom.map((code) => (
         <Chip key={code} selected onClick={() => props.onToggle(code, props.kind)}>
-          {languageName(code)}
+          {languageName(code, lang)}
         </Chip>
       ))}
       <button
@@ -334,7 +350,7 @@ function LanguagePicker(props: {
         onClick={() => setShowAll(!showAll)}
         className="min-h-11 rounded-[var(--radius-chip)] px-3 text-[15px] font-semibold text-lantern"
       >
-        {showAll ? "Fewer languages" : `More languages (${LANGUAGES.length - MAIN_LANGUAGE_COUNT})`}
+        {showAll ? t("Fewer languages") : t("More languages ({n})", { n: LANGUAGES.length - MAIN_LANGUAGE_COUNT })}
       </button>
       {typing ? (
         <div className="flex w-full gap-2">
@@ -348,7 +364,7 @@ function LanguagePicker(props: {
                 addTyped();
               }
             }}
-            placeholder="Which language?"
+            placeholder={t("Which language?")}
             maxLength={30}
             autoFocus
             className="min-h-11 flex-1"
@@ -359,7 +375,7 @@ function LanguagePicker(props: {
             disabled={!typed.trim()}
             className="min-h-11 rounded-[var(--radius-chip)] bg-ink px-4 text-[15px] font-semibold text-paper disabled:opacity-40"
           >
-            Add
+            {t("Add")}
           </button>
         </div>
       ) : (
@@ -368,7 +384,7 @@ function LanguagePicker(props: {
           onClick={() => setTyping(true)}
           className="min-h-11 rounded-[var(--radius-chip)] border border-dashed border-line-strong px-3.5 text-[15px] text-ink-soft"
         >
-          Other…
+          {t("Other…")}
         </button>
       )}
     </Group>
@@ -377,13 +393,13 @@ function LanguagePicker(props: {
 
 /** One language being learned: the level (A1 to C2) and what the student wants from it. */
 function LearningCard({ entry, onChange }: { entry: LanguageEntry; onChange: (entry: LanguageEntry) => void }) {
-  const name = languageName(entry.code);
+  const t = useT();
+  const { lang } = useLanguage();
+  const name = languageName(entry.code, lang);
   return (
     <div className="rounded-[var(--radius-inner)] border border-line bg-card px-4 py-3.5">
       <label className="flex items-center justify-between gap-3 text-[15px]">
-        <span>
-          My level in <b>{name}</b>
-        </span>
+        <span>{t("My level in {language}", { language: name })}</span>
         <select
           name={`level-${entry.code}`}
           value={entry.level}
@@ -392,13 +408,13 @@ function LearningCard({ entry, onChange }: { entry: LanguageEntry; onChange: (en
         >
           {LEARNING_LEVELS.map((level) => (
             <option key={level} value={level}>
-              {LEVEL_LABEL[level]} ({LEVEL_CEFR[level]})
+              {LEVEL_LABEL[level][lang]} ({LEVEL_CEFR[level]})
             </option>
           ))}
         </select>
       </label>
       <fieldset className="mt-3">
-        <legend className="mb-2 text-sm font-semibold">What I want from {name}</legend>
+        <legend className="mb-2 text-sm font-semibold">{t("What I want from {language}", { language: name })}</legend>
         <div className="flex flex-wrap gap-1.5">
           {LEARNING_GOALS.map((goal) => {
             const selected = entry.goals.includes(goal.code);
@@ -417,7 +433,7 @@ function LearningCard({ entry, onChange }: { entry: LanguageEntry; onChange: (en
                   selected ? "border-ink bg-peach font-semibold" : "border-line-strong bg-paper"
                 }`}
               >
-                {goal.nameEn}
+                {lang === "zh" ? goal.nameZh : goal.nameEn}
               </button>
             );
           })}
@@ -431,10 +447,11 @@ function LearningCard({ entry, onChange }: { entry: LanguageEntry; onChange: (en
 function BlockedList() {
   const blocks = useBlocks();
   const unblock = useUnblock();
+  const t = useT();
   if (!blocks.data || blocks.data.length === 0) return null;
   return (
     <section className="mb-8">
-      <h2 className="mb-3 border-b border-line pb-2 text-lg font-bold">Blocked students</h2>
+      <h2 className="mb-3 border-b border-line pb-2 text-lg font-bold">{t("Blocked students")}</h2>
       <ul className="space-y-2">
         {blocks.data.map((b) => (
           <li key={b.userId} className="flex items-center justify-between gap-3 text-[15px]">
@@ -445,7 +462,7 @@ function BlockedList() {
               onClick={() => unblock.mutate(b.userId)}
               className="min-h-11 rounded-[var(--radius-chip)] border border-line-strong px-3 text-sm font-semibold"
             >
-              Unblock
+              {t("Unblock")}
             </button>
           </li>
         ))}

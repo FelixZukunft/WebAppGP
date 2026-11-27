@@ -10,15 +10,19 @@ import { useJoinRoom, useRooms } from "../api";
 import { ScreenTitle } from "../components/Shell";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { Button, ErrorNote, Field, IconBack, IconCheck, TextInput } from "../components/ui";
+import { useLanguage, useNames, useT } from "../i18n";
 
 export function MatchStart({ me }: { me: Me }) {
   const rooms = useRooms();
   const waiting = (rooms.data ?? []).filter((room) => room.myRequest);
+  const t = useT();
+  const names = useNames();
+  const { lang } = useLanguage();
 
   return (
     <>
-      <ScreenTitle title={`Hi ${me.displayName}, what are you looking for?`}>
-        Pick one. Tonight at {MATCHING_TIME} BUJIU puts you into a small group of local and international students.
+      <ScreenTitle title={t("Hi {name}, what are you looking for?", { name: me.displayName ?? "" })}>
+        {t("Pick one. Tonight at {time} BUJIU puts you into a small group of local and international students.", { time: MATCHING_TIME })}
       </ScreenTitle>
 
       {waiting.length > 0 && (
@@ -28,21 +32,22 @@ export function MatchStart({ me }: { me: Me }) {
         >
           <IconCheck size={20} />
           <span className="flex-1">
-            You are in tonight's matching: {waiting.map((room) => room.nameEn).join(", ")}
+            {t("You are in tonight's matching: {rooms}", { rooms: waiting.map((room) => names(room).main).join(lang === "zh" ? "、" : ", ") })}
           </span>
           <span aria-hidden>→</span>
         </Link>
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <KindTile to="/match/interest" title="Meet friends" zh="交朋友" hue={45} art={<FriendsArt />} />
-        <KindTile to="/match/language" title="Language exchange" zh="語言交換" hue={300} art={<LanguageArt />} />
+        <KindTile to="/match/interest" {...names({ nameEn: "Meet friends", nameZh: "交朋友" })} hue={45} art={<FriendsArt />} />
+        <KindTile to="/match/language" {...names({ nameEn: "Language exchange", nameZh: "語言交換" })} hue={300} art={<LanguageArt />} />
       </div>
     </>
   );
 }
 
-function KindTile(props: { to: string; title: string; zh: string; hue: number; art: React.ReactNode }) {
+/** `main` is the name in the chosen language, `other` the same in the other language, shown small. */
+function KindTile(props: { to: string; main: string; other: string; hue: number; art: React.ReactNode }) {
   return (
     <Link
       to={props.to}
@@ -51,8 +56,8 @@ function KindTile(props: { to: string; title: string; zh: string; hue: number; a
     >
       <div className="text-ink">{props.art}</div>
       <div>
-        <h2 className="text-[19px] leading-tight font-bold">{props.title}</h2>
-        <p className="mt-0.5 text-sm text-ink-soft">{props.zh}</p>
+        <h2 className="text-[19px] leading-tight font-bold">{props.main}</h2>
+        <p className="mt-0.5 text-sm text-ink-soft">{props.other}</p>
       </div>
     </Link>
   );
@@ -62,6 +67,8 @@ export function MatchRooms() {
   const { type } = useParams();
   const rooms = useRooms();
   const [chosen, setChosen] = useState<Room | null>(null);
+  const t = useT();
+  const names = useNames();
 
   if (type !== "interest" && type !== "language") return <Navigate to="/" replace />;
   const kind: RoomType = type;
@@ -70,16 +77,16 @@ export function MatchRooms() {
   return (
     <>
       <Link to="/" className="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1 pr-3 text-[15px] font-semibold text-ink-soft">
-        <IconBack /> Back
+        <IconBack /> {t("Back")}
       </Link>
-      <ScreenTitle title={kind === "interest" ? "What are you up for?" : "Which languages?"}>
+      <ScreenTitle title={kind === "interest" ? t("What are you up for?") : t("Which languages?")}>
         {kind === "interest"
-          ? "Pick the kind of outing. Your group decides where and when to meet."
-          : "Pick the pair you want to practise. Your group decides where and when to meet."}
+          ? t("Pick the kind of outing. Your group decides where and when to meet.")
+          : t("Pick the pair you want to practise. Your group decides where and when to meet.")}
       </ScreenTitle>
 
-      {rooms.isPending && <p className="text-ink-soft">Loading…</p>}
-      {rooms.error && <ErrorNote>{rooms.error.message}</ErrorNote>}
+      {rooms.isPending && <p className="text-ink-soft">{t("Loading…")}</p>}
+      {rooms.error && <ErrorNote>{t(rooms.error.message)}</ErrorNote>}
 
       <div className="grid grid-cols-2 gap-3">
         {list.map((room) => (
@@ -95,13 +102,13 @@ export function MatchRooms() {
             <RoomArt room={room} />
             {room.myRequest && (
               <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-1 text-xs font-semibold text-white">
-                <IconCheck size={14} /> waiting
+                <IconCheck size={14} /> {t("waiting")}
               </span>
             )}
             <span>
-              <span className="block text-[13px] text-ink-soft">{room.nameZh}</span>
+              <span className="block text-[13px] text-ink-soft">{names(room).other}</span>
               <span className="block text-[20px] leading-tight font-bold" style={{ fontFamily: "var(--font-display)" }}>
-                {room.nameEn}
+                {names(room).main}
               </span>
             </span>
           </button>
@@ -119,6 +126,9 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
   const navigate = useNavigate();
   const [friend, setFriend] = useState("");
   const [friendError, setFriendError] = useState<string | null>(null);
+  const t = useT();
+  const names = useNames();
+  const problem = friendError ?? join.error?.message;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -147,9 +157,9 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
         <div className="flex items-center gap-4">
           <RoomArt room={room} size={56} />
           <div>
-            <p className="text-sm text-ink-soft">{room.nameZh}</p>
+            <p className="text-sm text-ink-soft">{names(room).other}</p>
             <h2 id="join-title" className="text-2xl font-bold">
-              {room.nameEn}
+              {names(room).main}
             </h2>
           </div>
         </div>
@@ -157,27 +167,27 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
         {room.myRequest ? (
           <>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-              You are already in tonight's matching for this room. Groups are formed at {MATCHING_TIME}.
+              {t("You are already in tonight's matching for this room. Groups are formed at {time}.", { time: MATCHING_TIME })}
             </p>
             <div className="mt-5 space-y-3">
               <Button type="button" onClick={() => navigate("/waiting")}>
-                See what I am waiting for
+                {t("See what I am waiting for")}
               </Button>
               <Button type="button" variant="quiet" onClick={onClose}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </>
         ) : (
           <form onSubmit={onSubmit} noValidate>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-              Tonight at {MATCHING_TIME} you get a group of 3 to 6 students, local and international mixed.
+              {t("Tonight at {time} you get a group of 3 to 6 students, local and international mixed.", { time: MATCHING_TIME })}
             </p>
             <div className="mt-5">
               <Field
-                label="Bring a friend (optional)"
-                hint="Enter their student ID and you two end up in the same group."
-                error={friendError ?? join.error?.message}
+                label={t("Bring a friend (optional)")}
+                hint={t("Enter their student ID and you two end up in the same group.")}
+                error={problem ? t(problem) : undefined}
               >
                 <TextInput
                   name="friendStudentId"
@@ -192,10 +202,10 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
             </div>
             <div className="mt-5 space-y-3">
               <Button type="submit" disabled={join.isPending}>
-                {join.isPending ? "Joining…" : "Join tonight's matching"}
+                {join.isPending ? t("Joining…") : t("Join tonight's matching")}
               </Button>
               <Button type="button" variant="quiet" onClick={onClose}>
-                Not now
+                {t("Not now")}
               </Button>
             </div>
           </form>

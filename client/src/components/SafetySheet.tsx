@@ -3,6 +3,7 @@
 import { REPORT_REASONS, type ReportReason } from "@buju/shared";
 import { useState, type ReactNode } from "react";
 import { ApiError, useBlock, useReport, useUnblock } from "../api";
+import { useLanguage, useT } from "../i18n";
 import { Button, Chip, ErrorNote } from "./ui";
 
 export type SafetyTarget = {
@@ -22,10 +23,12 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
   const block = useBlock();
   const unblock = useUnblock();
   const name = target.displayName;
+  const t = useT();
+  const { lang } = useLanguage();
   const fieldError = report.error instanceof ApiError ? report.error.fields.details : undefined;
 
   return (
-    <Sheet onClose={onClose} title={step === "menu" ? name : step === "report" ? `Report ${name}` : step === "block" ? `Block ${name}?` : "Thank you"}>
+    <Sheet onClose={onClose} title={step === "menu" ? name : step === "report" ? t("Report {name}", { name }) : step === "block" ? t("Block {name}?", { name }) : t("Thank you")}>
       {target.message && (step === "menu" || step === "report") && (
         <blockquote className="mb-4 rounded-[var(--radius-chip)] bg-card px-3 py-2 text-[15px] text-ink-soft">
           “{target.message.text}”
@@ -35,19 +38,19 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
       {step === "menu" && (
         <div className="space-y-3">
           <Button type="button" onClick={() => setStep("report")}>
-            {target.message ? "Report this message" : `Report ${name}`}
+            {target.message ? t("Report this message") : t("Report {name}", { name })}
           </Button>
           {target.blockedByMe ? (
             <Button type="button" variant="quiet" disabled={unblock.isPending} onClick={() => unblock.mutate(target.userId, { onSuccess: onClose })}>
-              Unblock {name}
+              {t("Unblock {name}", { name })}
             </Button>
           ) : (
             <Button type="button" variant="quiet" onClick={() => setStep("block")}>
-              Block {name}
+              {t("Block {name}", { name })}
             </Button>
           )}
           <Button type="button" variant="quiet" className="border-transparent" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
         </div>
       )}
@@ -65,21 +68,21 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
           }}
         >
           <p className="mb-3 text-[15px] leading-relaxed text-ink-soft">
-            Only the BUJIU team sees reports. {name} is not told who reported.
+            {t("Only the BUJIU team sees reports. {name} is not told who reported.", { name })}
           </p>
           <fieldset>
-            <legend className="mb-2 text-[15px] font-semibold">What happened?</legend>
+            <legend className="mb-2 text-[15px] font-semibold">{t("What happened?")}</legend>
             <div className="flex flex-wrap gap-2">
               {REPORT_REASONS.map((r) => (
                 <Chip key={r.code} selected={reason === r.code} onClick={() => setReason(r.code)}>
-                  {r.nameEn}
+                  {lang === "zh" ? r.nameZh : r.nameEn}
                 </Chip>
               ))}
             </div>
           </fieldset>
           <label className="mt-4 block">
             <span className="mb-1.5 block text-[15px] font-semibold">
-              More details {reason === "other" ? "" : <span className="font-normal text-ink-soft">(optional)</span>}
+              {t("More details")} {reason === "other" ? "" : <span className="font-normal text-ink-soft">{t("(optional)")}</span>}
             </span>
             <textarea
               name="details"
@@ -90,14 +93,14 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
               className="w-full resize-none rounded-[var(--radius-inner)] border border-line-strong bg-card px-4 py-3 text-[16px]"
             />
           </label>
-          {fieldError && <ErrorNote>{fieldError}</ErrorNote>}
-          {report.error && !fieldError && <ErrorNote>{report.error.message}</ErrorNote>}
+          {fieldError && <ErrorNote>{t(fieldError)}</ErrorNote>}
+          {report.error && !fieldError && <ErrorNote>{t(report.error.message)}</ErrorNote>}
           <div className="mt-5 space-y-3">
             <Button type="submit" disabled={!reason || report.isPending}>
-              {report.isPending ? "Sending…" : "Send report"}
+              {report.isPending ? t("Sending…") : t("Send report")}
             </Button>
             <Button type="button" variant="quiet" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </Button>
           </div>
         </form>
@@ -106,15 +109,15 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
       {step === "reported" && (
         <div className="space-y-3">
           <p className="text-[15px] leading-relaxed">
-            The BUJIU team will look at your report. If you are in danger right now, call the police: 110.
+            {t("The BUJIU team will look at your report. If you are in danger right now, call the police: 110.")}
           </p>
           {!target.blockedByMe && (
             <Button type="button" onClick={() => setStep("block")}>
-              Also block {name}
+              {t("Also block {name}", { name })}
             </Button>
           )}
           <Button type="button" variant="quiet" onClick={onClose}>
-            Done
+            {t("Done")}
           </Button>
         </div>
       )}
@@ -122,25 +125,25 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
       {step === "block" && (
         <div className="space-y-3">
           <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
-            <li>You no longer see {name}'s messages.</li>
-            <li>BUJIU never puts the two of you into one group again.</li>
-            <li>{name} is not told. You can unblock later in your profile.</li>
+            <li>{t("You no longer see {name}'s messages.", { name })}</li>
+            <li>{t("BUJIU never puts the two of you into one group again.")}</li>
+            <li>{t("{name} is not told. You can unblock later in your profile.", { name })}</li>
           </ul>
-          {block.error && <ErrorNote>{block.error.message}</ErrorNote>}
+          {block.error && <ErrorNote>{t(block.error.message)}</ErrorNote>}
           <Button type="button" disabled={block.isPending} onClick={() => block.mutate(target.userId, { onSuccess: () => setStep("blocked") })}>
-            Block {name}
+            {t("Block {name}", { name })}
           </Button>
           <Button type="button" variant="quiet" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
         </div>
       )}
 
       {step === "blocked" && (
         <div className="space-y-3">
-          <p className="text-[15px] leading-relaxed">{name} is blocked. You can also leave this group from the member list.</p>
+          <p className="text-[15px] leading-relaxed">{t("{name} is blocked. You can also leave this group from the member list.", { name })}</p>
           <Button type="button" onClick={onClose}>
-            Done
+            {t("Done")}
           </Button>
         </div>
       )}

@@ -24,6 +24,7 @@
     "mail:test": "npm run mail:test -w server --",
     "mail:password": "npm run mail:password -w server",
     "check:browser": "npm run build && tsx e2e/main-flow.ts",
+    "check:i18n": "tsx e2e/check-i18n.ts",
     "db:test-accounts": "npm run test-accounts -w server"
   },
   "devDependencies": {

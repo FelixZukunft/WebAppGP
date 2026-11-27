@@ -4,6 +4,7 @@
 //   otherwise               -> the app with its bottom navigation
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { ApiError, useMe } from "./api";
+import { useT } from "./i18n";
 import { Admin } from "./pages/Admin";
 import { Shell } from "./components/Shell";
 import { GroupChat } from "./pages/GroupChat";
@@ -16,11 +17,12 @@ import { Waiting } from "./pages/Waiting";
 export function App() {
   const me = useMe();
   const { pathname } = useLocation();
+  const t = useT();
 
-  if (me.isPending) return <Splash text="Loading…" />;
+  if (me.isPending) return <Splash text={t("Loading…")} />;
   if (me.isError) {
     const suspended = me.error instanceof ApiError && me.error.code === "account_suspended";
-    return <Splash text={suspended ? me.error.message : "BUJIU cannot reach its server right now. Try again in a moment."} />;
+    return <Splash text={suspended ? t(me.error.message) : t("BUJIU cannot reach its server right now. Try again in a moment.")} />;
   }
   if (!me.data) return <SignIn />;
 

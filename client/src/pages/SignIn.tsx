@@ -5,6 +5,7 @@ import { NTU_EMAIL_DOMAIN, studentIdSchema } from "@buju/shared";
 import { useState, type FormEvent } from "react";
 import { useRequestCode, useSignIn } from "../api";
 import { Button, Contours, ErrorNote, Field, TextInput } from "../components/ui";
+import { LanguageSwitch, useT } from "../i18n";
 
 export function SignIn() {
   const [studentId, setStudentId] = useState("");
@@ -14,13 +15,14 @@ export function SignIn() {
   const [inputError, setInputError] = useState<string | null>(null);
   const requestCode = useRequestCode();
   const signIn = useSignIn();
+  const t = useT();
 
   function sendCode(event: FormEvent) {
     event.preventDefault();
     // the same rule the server uses, checked here first so the student gets the answer at once
     const checked = studentIdSchema.safeParse(studentId);
     if (!checked.success) {
-      setInputError(checked.error.issues[0]?.message ?? "Enter your NTU student ID");
+      setInputError(checked.error.issues[0]?.message ?? "Enter your NTU student ID"); // shown through t() below
       return;
     }
     setInputError(null);
@@ -44,23 +46,25 @@ export function SignIn() {
     <div className="glow grain relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden px-6 pt-16 pb-10 shadow-[0_0_60px_oklch(0.33_0.035_55/0.12)]">
       <Contours className="-top-4 -right-10 w-[120%]" />
 
+      <LanguageSwitch className="absolute top-3 right-4 z-10" />
+
       <header className="relative">
         <p className="text-[15px] font-semibold tracking-[0.2em] text-ink-soft">BUJIU</p>
         <h1 className="mt-1 text-[64px] leading-none font-black tracking-tight">
           不揪<span className="text-lantern">？</span>
         </h1>
         <p className="mt-5 max-w-[16ch] text-[22px] leading-snug font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-          Meet beyond borders, connect beyond classes.
+          {t("Meet beyond borders, connect beyond classes.")}
         </p>
         <p className="mt-3 max-w-[32ch] text-[15px] leading-relaxed text-ink-soft">
-          Small groups of local and international NTU students, matched every evening by what you want to do together.
+          {t("Small groups of local and international NTU students, matched every evening by what you want to do together.")}
         </p>
       </header>
 
       <div className="relative mt-auto pt-10">
         {sentTo === null ? (
           <form onSubmit={sendCode} className="space-y-4" noValidate>
-            <Field label="Sign in with your NTU student ID" error={inputError ?? requestCode.error?.message}>
+            <Field label={t("Sign in with your NTU student ID")} error={t(inputError ?? requestCode.error?.message ?? "") || undefined}>
               <TextInput
                 name="studentId"
                 value={studentId}
@@ -73,20 +77,20 @@ export function SignIn() {
               />
             </Field>
             <Button type="submit" disabled={requestCode.isPending}>
-              {requestCode.isPending ? "Sending…" : "Send my code"}
+              {requestCode.isPending ? t("Sending…") : t("Send my code")}
             </Button>
             <p className="text-center text-sm text-ink-soft">
-              The code goes to your @{NTU_EMAIL_DOMAIN} mailbox. No password, and only NTU students get in.
+              {t("The code goes to your @{domain} mailbox. No password, and only NTU students get in.", { domain: NTU_EMAIL_DOMAIN })}
             </p>
           </form>
         ) : (
           <form onSubmit={checkCode} className="space-y-4" noValidate>
             <Field
-              label={testAccount ? "Enter the test code" : "Enter the 6-digit code"}
+              label={testAccount ? t("Enter the test code") : t("Enter the 6-digit code")}
               hint={
                 testAccount
-                  ? `${studentId} is a test account: no email is sent. Its code is the last digit of the ID (${studentId.slice(-1)}).`
-                  : `We sent it to ${sentTo}. It is valid for 10 minutes. Nothing there? Look in your junk folder.`
+                  ? t("{id} is a test account: no email is sent. Its code is the last digit of the ID ({digit}).", { id: studentId, digit: studentId.slice(-1) })
+                  : t("We sent it to {email}. It is valid for 10 minutes. Nothing there? Look in your junk folder.", { email: sentTo })
               }
             >
               <TextInput
@@ -100,9 +104,9 @@ export function SignIn() {
                 className="text-center text-[26px] font-semibold tracking-[0.4em]"
               />
             </Field>
-            {signIn.error && <ErrorNote>{signIn.error.message}</ErrorNote>}
+            {signIn.error && <ErrorNote>{t(signIn.error.message)}</ErrorNote>}
             <Button type="submit" disabled={(testAccount ? code.length === 0 : code.length !== 6) || signIn.isPending}>
-              {signIn.isPending ? "Checking…" : "Sign in"}
+              {signIn.isPending ? t("Checking…") : t("Sign in")}
             </Button>
             <Button
               type="button"
@@ -112,7 +116,7 @@ export function SignIn() {
                 signIn.reset();
               }}
             >
-              Use another student ID
+              {t("Use another student ID")}
             </Button>
           </form>
         )}

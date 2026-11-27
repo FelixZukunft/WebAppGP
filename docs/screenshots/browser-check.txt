@@ -31,10 +31,12 @@ ok    the café request is still waiting, because nobody else joined that room
 ok    after three evenings without a group, the waiting screen says so and names a room where students wait
 ok    the saved profile is shown again after a reload
 ok    the layout also holds on a desktop screen
+ok    the switch on the profile page puts every screen into Chinese, and back into English
 ok    deleting the account asks first and says what goes and what stays
 ok    after deleting, the student is signed out, has left the group, and starts again with an empty profile
 ok    signing out leads back to the sign-in screen
+ok    the sign-in screen has the language switch too
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-38 checks passed
+40 checks passed
