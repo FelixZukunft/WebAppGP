@@ -11,16 +11,19 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { config } from "dotenv";
 import pg from "pg";
-import { matchingIsTonight } from "@buju/shared";
+import { nextMatching } from "@buju/shared";
 import { Browser } from "./cdp";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
-// The screens say "tonight" before 20:00 (Taipei) and "tomorrow" after it; the run follows the clock.
-const TONIGHT = matchingIsTonight();
-const JOIN = TONIGHT ? "Join tonight's matching" : "Join tomorrow's matching";
-const FINDING = TONIGHT ? "We'll find your group tonight" : "We'll find your group tomorrow evening";
-const ALREADY_IN = TONIGHT ? "You are already in tonight's matching for this room" : "You are already in tomorrow's matching for this room";
+// The screens say "tonight" before 20:00 (Taipei), "tomorrow" after it, and the name of the day between
+// midnight and 05:00; the run follows the clock.
+const NEXT = nextMatching();
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WHEN = NEXT.when === "weekday" ? `on ${DAYS[NEXT.weekday]}` : NEXT.when;
+const JOIN = `Join the matching ${WHEN}`;
+const FINDING = `We'll find your group ${WHEN}`;
+const ALREADY_IN = `You are already in the matching ${WHEN} for this room`;
 const SERVER_DIR = `${ROOT}server`;
 const SHOTS = `${ROOT}docs/screenshots`;
 const PORT = 3199;

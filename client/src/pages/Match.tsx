@@ -3,7 +3,7 @@
 //   MatchRooms: the rooms of that kind as tiles; a tap opens the sheet to join tonight's matching
 // BUJIU sets no place and no time. A tile such as "Night market" only says what a student is up for;
 // the group decides in its chat where and when to meet.
-import { MATCHING_TIME, matchingIsTonight, studentIdSchema, type Me, type Room, type RoomType } from "@buju/shared";
+import { MATCHING_TIME, studentIdSchema, type Me, type Room, type RoomType } from "@buju/shared";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { useJoinRoom, useRooms } from "../api";
@@ -11,6 +11,7 @@ import { ScreenTitle } from "../components/Shell";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { Button, ErrorNote, Field, IconBack, IconCheck, TextInput } from "../components/ui";
 import { useLanguage, useNames, useT } from "../i18n";
+import { useMatchingDay } from "../when";
 
 export function MatchStart({ me }: { me: Me }) {
   const rooms = useRooms();
@@ -18,15 +19,13 @@ export function MatchStart({ me }: { me: Me }) {
   const t = useT();
   const names = useNames();
   const { lang } = useLanguage();
-  const tonight = matchingIsTonight();
+  const when = useMatchingDay();
   const waitingNames = waiting.map((room) => names(room).main).join(lang === "zh" ? "、" : ", ");
 
   return (
     <>
       <ScreenTitle title={t("Hi {name}, what are you looking for?", { name: me.displayName ?? "" })}>
-        {tonight
-          ? t("Pick one. Tonight at {time} BUJIU puts you into a small group of local and international students.", { time: MATCHING_TIME })
-          : t("Pick one. Tomorrow at {time} BUJIU puts you into a small group of local and international students.", { time: MATCHING_TIME })}
+        {t("Pick one. BUJIU puts you into a small group of local and international students {when} at {time}.", { when, time: MATCHING_TIME })}
       </ScreenTitle>
 
       {waiting.length > 0 && (
@@ -36,7 +35,7 @@ export function MatchStart({ me }: { me: Me }) {
         >
           <IconCheck size={20} />
           <span className="flex-1">
-            {tonight ? t("You are in tonight's matching: {rooms}", { rooms: waitingNames }) : t("You are in tomorrow's matching: {rooms}", { rooms: waitingNames })}
+            {t("You are in the matching {when}: {rooms}", { when, rooms: waitingNames })}
           </span>
           <span aria-hidden>→</span>
         </Link>
@@ -131,7 +130,7 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
   const [friend, setFriend] = useState("");
   const [friendError, setFriendError] = useState<string | null>(null);
   const t = useT();
-  const tonight = matchingIsTonight();
+  const when = useMatchingDay();
   const names = useNames();
   const problem = friendError ?? join.error?.message;
 
@@ -172,9 +171,7 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
         {room.myRequest ? (
           <>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-              {tonight
-                ? t("You are already in tonight's matching for this room. Groups are formed at {time}.", { time: MATCHING_TIME })
-                : t("You are already in tomorrow's matching for this room. Groups are formed at {time}.", { time: MATCHING_TIME })}
+              {t("You are already in the matching {when} for this room. Groups are formed at {time}.", { when, time: MATCHING_TIME })}
             </p>
             <div className="mt-5 space-y-3">
               <Button type="button" onClick={() => navigate("/waiting")}>
@@ -188,9 +185,7 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
         ) : (
           <form onSubmit={onSubmit} noValidate>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-              {tonight
-                ? t("Tonight at {time} you get a group of 3 to 6 students, local and international mixed.", { time: MATCHING_TIME })
-                : t("Tomorrow at {time} you get a group of 3 to 6 students, local and international mixed.", { time: MATCHING_TIME })}
+              {t("You get a group of 3 to 6 students, local and international mixed, {when} at {time}.", { when, time: MATCHING_TIME })}
             </p>
             <div className="mt-5">
               <Field
@@ -211,7 +206,7 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
             </div>
             <div className="mt-5 space-y-3">
               <Button type="submit" disabled={join.isPending}>
-                {join.isPending ? t("Joining…") : tonight ? t("Join tonight's matching") : t("Join tomorrow's matching")}
+                {join.isPending ? t("Joining…") : t("Join the matching {when}", { when })}
               </Button>
               <Button type="button" variant="quiet" onClick={onClose}>
                 {t("Not now")}
