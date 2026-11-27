@@ -205,10 +205,27 @@ describe("the fit between two students", () => {
     expect(fitScore(hiker, alike)).toBeGreaterThan(fitScore(hiker, everything));
   });
 
-  it("is the same in both directions and at most 9", () => {
+  it("gives 3 points when the two share a language both can hold a conversation in", () => {
+    const advanced = plain({ learningLanguages: ["en"], learningLevels: { en: "advanced" } });
+    const intermediate = plain({ learningLanguages: ["en"], learningLevels: { en: "intermediate" } });
+    const elementary = plain({ learningLanguages: ["en"], learningLevels: { en: "elementary" } });
+    expect(fitScore(advanced, intermediate)).toBe(3); // both speak English well enough (two steps apart: no level point)
+    expect(fitScore(advanced, elementary)).toBe(0); // one of them cannot follow yet
+    // two native speakers of the same language can talk, and so can a native speaker and a good learner
+    const taiwanese = plain({ nativeLanguages: ["zh"] });
+    expect(fitScore(taiwanese, plain({ nativeLanguages: ["zh"] }))).toBe(3);
+    const learnsMandarinWell = plain({ learningLanguages: ["zh"], learningLevels: { zh: "upper_intermediate" } });
+    expect(fitScore(taiwanese, learnsMandarinWell)).toBe(2 + 3); // language help, and a common language
+    // the classic problem of a language exchange: both are beginners in the other's language
+    const local = plain({ nativeLanguages: ["zh"], learningLanguages: ["ja"], learningLevels: { ja: "beginner" } });
+    const japanese = plain({ nativeLanguages: ["ja"], learningLanguages: ["zh"], learningLevels: { zh: "beginner" } });
+    expect(fitScore(local, japanese)).toBe(4); // they help each other, but have no language to talk in
+  });
+
+  it("is the same in both directions and at most 12", () => {
     const a = plain({ nativeLanguages: ["zh"], learningLanguages: ["en", "ja"], learningLevels: { en: "advanced", ja: "beginner" }, goal: "both", interestIds: [1, 2] });
     const b = plain({ nativeLanguages: ["en"], learningLanguages: ["zh", "ja"], learningLevels: { zh: "beginner", ja: "elementary" }, goal: "both", interestIds: [1, 2] });
-    expect(fitScore(a, b)).toBe(9);
+    expect(fitScore(a, b)).toBe(12);
     expect(fitScore(b, a)).toBe(fitScore(a, b));
     const c = plain({ nativeLanguages: ["de"], learningLanguages: ["zh"], learningLevels: { zh: "fluent" }, goal: "meet_friends", interestIds: [2, 7, 8] });
     expect(fitScore(a, c)).toBe(fitScore(c, a));

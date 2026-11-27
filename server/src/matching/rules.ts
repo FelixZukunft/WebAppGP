@@ -6,11 +6,12 @@
 //   3. neither side is more than two thirds of a group
 //   4. a student who came with a friend is in the same group as that friend, or both keep waiting
 //   5. two students where one has blocked the other are never in the same group
-// Preferences, once the hard rules hold (fitScore, 0 to 9 for two students):
-//   6. someone's native language is a language another member is learning
-//   7. two learners of the same language are at about the same level
-//   8. they are here for the same thing
-//   9. shared interests
+// Preferences, once the hard rules hold (fitScore, 0 to 12 for two students):
+//   6. they share a language both can hold a conversation in
+//   7. someone's native language is a language another member is learning
+//   8. two learners of the same language are at about the same level
+//   9. they are here for the same thing
+//  10. shared interests
 //
 // How it works:
 //   A. pair up friends                          (pairFriends)
@@ -83,10 +84,29 @@ function isValidSeatPlan(seats: SeatPlan): boolean {
  * What each part of the fit between two students is worth. These weights are our judgement, not measured:
  * language help counts most because it is what BUJIU is for. The pilot's answers should correct them.
  */
-export const FIT_POINTS = { languageHelp: 2, similarLevel: 1, sameGoal: 1, interests: 3 } as const;
-export const FIT_MAX = 2 * FIT_POINTS.languageHelp + FIT_POINTS.similarLevel + FIT_POINTS.sameGoal + FIT_POINTS.interests;
+export const FIT_POINTS = { commonLanguage: 3, languageHelp: 2, similarLevel: 1, sameGoal: 1, interests: 3 } as const;
+export const FIT_MAX =
+  FIT_POINTS.commonLanguage + 2 * FIT_POINTS.languageHelp + FIT_POINTS.similarLevel + FIT_POINTS.sameGoal + FIT_POINTS.interests;
 
 const LEVEL_STEP = new Map<string, number>(LEARNING_LEVELS.map((level, step) => [level, step]));
+
+/** From this level on a student can hold a conversation in a language they are learning. */
+const CONVERSATION_FROM = LEVEL_STEP.get("intermediate")!;
+const conversationCache = new WeakMap<Candidate, string[]>();
+
+/** The languages a student can hold a conversation in: the native ones, and learned ones from intermediate up. */
+function conversationLanguages(c: Candidate): string[] {
+  let spoken = conversationCache.get(c);
+  if (!spoken) {
+    spoken = [...c.nativeLanguages];
+    for (const language of c.learningLanguages) {
+      const step = LEVEL_STEP.get(c.learningLevels?.[language] ?? "");
+      if (step !== undefined && step >= CONVERSATION_FROM && !spoken.includes(language)) spoken.push(language);
+    }
+    conversationCache.set(c, spoken);
+  }
+  return spoken;
+}
 
 /** Two learners of the same language whose levels are at most one step apart can practise together. */
 function learnAtSimilarLevel(a: Candidate, b: Candidate): boolean {
@@ -100,7 +120,9 @@ function learnAtSimilarLevel(a: Candidate, b: Candidate): boolean {
 }
 
 /**
- * How well two students fit, from 0 to 9, out of their profiles:
+ * How well two students fit, from 0 to 12, out of their profiles:
+ *   3 points if they share a language both can hold a conversation in (native, or learned from intermediate up):
+ *     a group whose members cannot talk to each other does not meet twice
  *   2 points for each direction in which one speaks a language the other is learning
  *   1 point if both learn the same language at about the same level
  *   1 point if both are here for the same thing (language exchange, meeting friends; "both" goes with everything)
@@ -109,6 +131,8 @@ function learnAtSimilarLevel(a: Candidate, b: Candidate): boolean {
  */
 export function fitScore(a: Candidate, b: Candidate): number {
   let score = 0;
+  const spokenByB = conversationLanguages(b);
+  if (conversationLanguages(a).some((language) => spokenByB.includes(language))) score += FIT_POINTS.commonLanguage;
   if (a.nativeLanguages.some((language) => b.learningLanguages.includes(language))) score += FIT_POINTS.languageHelp;
   if (b.nativeLanguages.some((language) => a.learningLanguages.includes(language))) score += FIT_POINTS.languageHelp;
   if (learnAtSimilarLevel(a, b)) score += FIT_POINTS.similarLevel;
