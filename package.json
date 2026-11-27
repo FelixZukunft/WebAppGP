@@ -20,6 +20,7 @@
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
     "match": "npm run match -w server",
+    "pilot": "npm run pilot -w server",
     "mail:test": "npm run mail:test -w server --",
     "mail:password": "npm run mail:password -w server",
     "check:browser": "npm run build && tsx e2e/main-flow.ts",
