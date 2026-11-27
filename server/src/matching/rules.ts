@@ -108,6 +108,12 @@ function conversationLanguages(c: Candidate): string[] {
   return spoken;
 }
 
+/** Do the two share a language both can hold a conversation in? */
+export function canTalk(a: Candidate, b: Candidate): boolean {
+  const spokenByB = conversationLanguages(b);
+  return conversationLanguages(a).some((language) => spokenByB.includes(language));
+}
+
 /** Two learners of the same language whose levels are at most one step apart can practise together. */
 function learnAtSimilarLevel(a: Candidate, b: Candidate): boolean {
   if (!a.learningLevels || !b.learningLevels) return false;
@@ -131,8 +137,7 @@ function learnAtSimilarLevel(a: Candidate, b: Candidate): boolean {
  */
 export function fitScore(a: Candidate, b: Candidate): number {
   let score = 0;
-  const spokenByB = conversationLanguages(b);
-  if (conversationLanguages(a).some((language) => spokenByB.includes(language))) score += FIT_POINTS.commonLanguage;
+  if (canTalk(a, b)) score += FIT_POINTS.commonLanguage;
   if (a.nativeLanguages.some((language) => b.learningLanguages.includes(language))) score += FIT_POINTS.languageHelp;
   if (b.nativeLanguages.some((language) => a.learningLanguages.includes(language))) score += FIT_POINTS.languageHelp;
   if (learnAtSimilarLevel(a, b)) score += FIT_POINTS.similarLevel;

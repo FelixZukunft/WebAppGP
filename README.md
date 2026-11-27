@@ -11,7 +11,7 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Sign-in with the NTU student ID and a 6-digit code (no password) | runs |
 | Profile with languages, interests and public/private switches | runs |
 | The two filter screens with rooms from the database | runs |
-| Joining tonight's matching, alone or with one friend; stepping out again | runs |
+| Joining the next matching, alone or with a friend (counts once each entered the other's student ID); stepping out again | runs |
 | Matching: mixed groups of 3 to 6, every evening at 20:00 or by command | runs |
 | Group page with the public profiles of the members | runs |
 | Group chat, live (Socket.IO), text only | runs |
@@ -25,7 +25,7 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Deleting the account (reports and blocks stay on record under the student ID) | runs |
 | English/Chinese switch on every student screen (sign-in and profile page); the admin page stays English | runs; the Chinese is to be read by a native speaker |
 
-Checked by 120 automated tests against a real PostgreSQL database and by a browser run of 40 steps (see "Tests").
+Checked by 127 automated tests against a real PostgreSQL database and by a browser run of 41 steps (see "Tests").
 
 <p>
   <img src="docs/screenshots/01-sign-in.png" width="190" alt="Sign-in screen">
@@ -64,8 +64,8 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 ## Tests
 
 ```bash
-npm test                  # 120 tests: the API against a real test database, and the matching rules
-npm run check:browser     # 40 steps in a real headless Chrome; needs Google Chrome
+npm test                  # 127 tests: the API against a real test database, and the matching rules
+npm run check:browser     # 41 steps in a real headless Chrome; needs Google Chrome
 npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
 npm run simulate          # measures the matching on made-up rooms (no database): fit of the groups and time
 ```
@@ -75,35 +75,45 @@ npm run simulate          # measures the matching on made-up rooms (no database)
 Every evening, room by room, over everyone waiting there (`server/src/matching/rules.ts`).
 
 **Hard rules.** A group has 3 to 6 students, local and international, neither side above two thirds.
-Two friends sit in the same group or both keep waiting. Two students with a block between them never share a group.
+Two friends who each entered the other's student ID sit in the same group or both keep waiting.
+Two students with a block between them never share a group.
 
-**Fit between two students**, from 0 to 9, out of their profiles:
+**Fit between two students**, from 0 to 12, out of their profiles:
 
 | what | points |
 |---|---|
+| they share a language both can hold a conversation in (native, or learned to intermediate or better) | 3 |
 | one speaks a language the other is learning | 2, counted in each direction |
 | both learn the same language, at most one level apart | 1 |
 | both are here for the same thing ("both" goes with everything) | 1 |
 | interests | 3 times the share of all their interests that the two have in common |
 
-The weights are our judgement. The pilot's answers should correct them.
+The weights are our judgement. The pilot's answers ("did we meet?", "would you come again?") should correct them.
 
 **Search.** Splitting a room into groups with the highest total fit has no quick exact solution, so the matching
 searches for a good one: (1) it works out how many groups there are and how many local and international seats each
 has, (2) friends are seated first, then again and again the student who fits best into one of the groups, (3) two
 students of the same kind change seats as long as that raises the fit of all groups together.
+A search that tries millions of further swaps gains another 2 to 3%, so step 3 stops close to what this score allows.
 
 **Measured** with `npm run simulate` on made-up rooms (the shares of locals, languages and interests in them are our
-guesses). Fit score of the average pair of students who share a group, and of the weakest group in the room:
+guesses). Fit score of the average pair of students who share a group, the same for the weakest group in the room,
+and how many pairs in a group have a language to talk in:
 
-| students in the room | random seats | best fit first | with swaps (the matching) | weakest group: random, the matching | time per room |
+| students in the room | | fit per pair | weakest group | pairs who can talk | time per room |
 |---|---|---|---|---|---|
-| 30 | 3.18 | 3.70 | 3.85 | 2.40, 2.92 | under 1 ms |
-| 300 | 3.22 | 4.47 | 4.64 | 1.67, 2.35 | 24 ms |
-| 3,000 | 3.14 | 4.98 | 5.09 | 0.53, 1.90 | 3.5 s |
+| 30 | random seats | 5.13 | 3.68 | 65% | |
+| | best fit first | 5.91 | 3.60 | 74% | |
+| | with swaps (the matching) | 6.21 | 4.13 | 78% | under 1 ms |
+| 300 | random seats | 5.28 | 2.75 | 69% | |
+| | best fit first | 6.97 | 2.27 | 85% | |
+| | with swaps (the matching) | 7.26 | 3.55 | 88% | 29 ms |
+| 3,000 | random seats | 5.10 | 1.53 | 65% | |
+| | best fit first | 7.54 | 2.50 | 84% | |
+| | with swaps (the matching) | 7.86 | 2.77 | 88% | 3.2 s |
 
 The first version of step 2 looked at every student and every group again for every seat and took 45 seconds
-for 3,000 students; it now keeps each student's fit to each group up to date and takes 2 seconds.
+for 3,000 students; it now keeps each student's fit to each group up to date and takes about one second.
 
 `npm run check:browser` starts its own server and its own empty database, plays one student on a phone-sized screen from sign-in to the group page, and writes the screenshots to `docs/screenshots/`. The other students in those screenshots are test accounts that the script signs up through the same API.
 

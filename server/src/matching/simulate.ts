@@ -5,7 +5,7 @@
 // BUJIU's students. They are not measured; the pilot's data should replace them.
 import { GOALS, LEARNING_LEVELS, type Goal, type LanguageLevel } from "@buju/shared";
 import { INTERESTS } from "../seedData";
-import { fitScore, type Candidate, type SeatPlan } from "./rules";
+import { canTalk, fitScore, type Candidate, type SeatPlan } from "./rules";
 
 /** A random number generator that gives the same numbers for the same seed, so a run can be repeated. */
 export function seededRandom(seed: number): () => number {
@@ -125,18 +125,22 @@ export type Quality = {
   fitPerPair: number;
   /** the same for the group with the lowest value */
   worstGroup: number;
+  /** the share of pairs sharing a group who have a language both can hold a conversation in (0 to 1) */
+  canTalk: number;
 };
 
 export function quality(groups: Candidate[][]): Quality {
   let fit = 0;
   let pairs = 0;
   let worstGroup = Infinity;
+  let talking = 0;
   for (const members of groups) {
     let groupFit = 0;
     let groupPairs = 0;
     for (let i = 0; i < members.length; i++) {
       for (let j = i + 1; j < members.length; j++) {
         groupFit += fitScore(members[i]!, members[j]!);
+        if (canTalk(members[i]!, members[j]!)) talking++;
         groupPairs++;
       }
     }
@@ -150,5 +154,6 @@ export function quality(groups: Candidate[][]): Quality {
     students: groups.flat().length,
     fitPerPair: pairs === 0 ? 0 : fit / pairs,
     worstGroup: pairs === 0 ? 0 : worstGroup,
+    canTalk: pairs === 0 ? 0 : talking / pairs,
   };
 }

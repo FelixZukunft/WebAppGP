@@ -33,6 +33,7 @@ for (const size of ROOM_SIZES) {
   for (const strategy of strategies) {
     let fit = 0;
     let worst = 0;
+    let talk = 0;
     let placed = 0;
     let groups = 0;
     let milliseconds = 0;
@@ -44,6 +45,7 @@ for (const size of ROOM_SIZES) {
       const measured = quality(result);
       fit += measured.fitPerPair;
       worst += measured.worstGroup;
+      talk += measured.canTalk;
       placed += measured.students;
       groups += measured.groups;
     }
@@ -55,6 +57,7 @@ for (const size of ROOM_SIZES) {
       "placed (%)": Math.round((100 * placed) / (rooms * size)),
       "fit per pair": (fit / rooms).toFixed(2),
       "weakest group": (worst / rooms).toFixed(2),
+      "pairs who can talk (%)": Math.round((100 * talk) / rooms),
       "time per room": milliseconds / rooms < 1000 ? `${(milliseconds / rooms).toFixed(0)} ms` : `${(milliseconds / rooms / 1000).toFixed(1)} s`,
     });
   }

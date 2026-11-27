@@ -85,7 +85,15 @@ describe("how good a set of groups is", () => {
     expect(result.fitPerPair).toBeGreaterThan(result.worstGroup);
   });
 
+  it("counts the share of pairs in a group who have a language to talk in", () => {
+    const mandarin = student(1, { nativeLanguages: ["zh"] });
+    const goodLearner = student(2, { nativeLanguages: ["de"], learningLanguages: ["zh"], learningLevels: { zh: "advanced" } });
+    const beginner = student(3, { nativeLanguages: ["ja"], learningLanguages: ["zh"], learningLevels: { zh: "beginner" } });
+    // of the three pairs only the native speaker and the good learner can talk
+    expect(quality([[mandarin, goodLearner, beginner]]).canTalk).toBeCloseTo(1 / 3);
+  });
+
   it("is zero for no groups", () => {
-    expect(quality([])).toEqual({ groups: 0, students: 0, fitPerPair: 0, worstGroup: 0 });
+    expect(quality([])).toEqual({ groups: 0, students: 0, fitPerPair: 0, worstGroup: 0, canTalk: 0 });
   });
 });
