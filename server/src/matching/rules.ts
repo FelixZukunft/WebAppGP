@@ -4,7 +4,7 @@
 //   1. a group has 3 to 6 students
 //   2. every group has local and international students
 //   3. neither side is more than two thirds of a group
-//   4. a student who came with a friend is in the same group as that friend, or both keep waiting
+//   4. two friends who named each other are in the same group, or both keep waiting
 //   5. two students where one has blocked the other are never in the same group
 // Preferences, once the hard rules hold (fitScore, 0 to 12 for two students):
 //   6. they share a language both can hold a conversation in
@@ -143,15 +143,18 @@ export function fitScore(a: Candidate, b: Candidate): number {
   return score;
 }
 
-/** Step A. Returns for each paired student the user id of the friend. A student has at most one partner. */
+/**
+ * Step A. Returns for each paired student the user id of the friend. Two students are a pair only if each
+ * named the other for this room: entering someone's student ID alone does not bring a student into their group.
+ */
 export function pairFriends(pool: Candidate[]): Map<number, number> {
-  const inPool = new Set(pool.map((c) => c.userId));
+  const byUserId = new Map(pool.map((c) => [c.userId, c]));
   const partner = new Map<number, number>();
   for (const candidate of pool) {
     const friend = candidate.friendUserId;
-    if (friend === null || friend === candidate.userId || !inPool.has(friend)) continue;
-    if (partner.has(candidate.userId) || partner.has(friend)) continue;
-    const friendCandidate = pool.find((c) => c.userId === friend)!;
+    if (friend === null || friend === candidate.userId || partner.has(candidate.userId)) continue;
+    const friendCandidate = byUserId.get(friend);
+    if (!friendCandidate || friendCandidate.friendUserId !== candidate.userId) continue;
     if (mustAvoid(candidate, friendCandidate)) continue;
     partner.set(candidate.userId, friend);
     partner.set(friend, candidate.userId);
@@ -386,12 +389,11 @@ export function improveBySwaps(groups: Candidate[][], options: { budgetMs?: numb
   const clashes = (i: number, g: number, except: number) =>
     members[g]!.some((m) => m !== except && mustAvoid(students[i]!, students[m]!));
 
-  // whoever sits with the friend they named, or who named them, stays put
+  // two friends (each named the other) who sit together stay put
   const indexOf = new Map(students.map((c, i) => [c.userId, i]));
-  const staysPut = students.map(() => false);
-  students.forEach((c, i) => {
+  const staysPut = students.map((c, i) => {
     const friend = c.friendUserId === null ? undefined : indexOf.get(c.friendUserId);
-    if (friend !== undefined && groupOf[friend] === groupOf[i]) staysPut[i] = staysPut[friend] = true;
+    return friend !== undefined && students[friend]!.friendUserId === c.userId && groupOf[friend] === groupOf[i];
   });
 
   const own = new Float64Array(n);

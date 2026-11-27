@@ -32,7 +32,10 @@ const LEVELS_OF_NEWCOMERS: Weighted<LanguageLevel> = LEARNING_LEVELS.map((level,
 const GOAL_SHARES: Weighted<Goal> = GOALS.map((goal) => [goal, goal === "both" ? 40 : 30] as const);
 // some interests are picked far more often than others (food first, reading last)
 const INTEREST_SHARES: Weighted<number> = INTERESTS.map((_, i) => [i + 1, INTERESTS.length - i] as const);
-const SHARE_NAMING_A_FRIEND = 0.1;
+/** students who come with a friend, each naming the other */
+const SHARE_WITH_A_FRIEND = 0.1;
+/** students who name someone who does not name them back */
+const SHARE_NAMING_IN_VAIN = 0.02;
 const SHARE_WITH_A_BLOCK = 0.02;
 
 /** `size` made-up students waiting in one room. The same seed gives the same room. */
@@ -82,7 +85,14 @@ export function makeRoom(size: number, seed: number): Candidate[] {
       return room[index >= student.userId - 1 ? index + 1 : index]!;
     };
     for (const student of room) {
-      if (chance(SHARE_NAMING_A_FRIEND)) student.friendUserId = someoneElse(student).userId;
+      if (student.friendUserId === null && chance(SHARE_WITH_A_FRIEND / 2)) {
+        const friend = someoneElse(student);
+        if (friend.friendUserId === null) {
+          student.friendUserId = friend.userId;
+          friend.friendUserId = student.userId;
+        }
+      }
+      if (student.friendUserId === null && chance(SHARE_NAMING_IN_VAIN)) student.friendUserId = someoneElse(student).userId;
       if (chance(SHARE_WITH_A_BLOCK)) {
         const blocked = someoneElse(student);
         student.avoidUserIds!.push(blocked.userId);

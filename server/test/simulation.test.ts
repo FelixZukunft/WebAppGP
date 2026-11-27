@@ -34,6 +34,16 @@ describe("a made-up room", () => {
       for (const avoided of student.avoidUserIds ?? []) expect(ids.has(avoided)).toBe(true);
     }
   });
+
+  it("has friends who named each other, and a few students whose friend did not name them back", () => {
+    const room = makeRoom(300, 3);
+    const friendOf = new Map(room.map((c) => [c.userId, c.friendUserId]));
+    const naming = room.filter((c) => c.friendUserId !== null);
+    const namedBack = naming.filter((c) => friendOf.get(c.friendUserId!) === c.userId);
+    expect(namedBack.length).toBeGreaterThan(20);
+    expect(naming.length - namedBack.length).toBeGreaterThan(0);
+    expect(naming.length - namedBack.length).toBeLessThan(namedBack.length);
+  });
 });
 
 describe("random seating, the comparison", () => {

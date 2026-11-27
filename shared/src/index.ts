@@ -407,6 +407,8 @@ export type MyRequest = {
   status: "waiting";
   createdAt: string;
   friendStudentId: string | null;
+  /** true once the friend waits in the same room and has entered this student's ID too; only then the two are kept together */
+  friendConfirmed: boolean;
   matchingAt: string;
   /** how many times the matching has run since the request was made */
   eveningsWaited: number;

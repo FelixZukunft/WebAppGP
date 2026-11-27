@@ -55,7 +55,11 @@ export function Waiting() {
                   {names(room).main} <span className="text-sm font-normal text-ink-soft">{names(room).other}</span>
                 </p>
                 <p className="text-sm text-ink-soft">
-                  {room.myRequest?.friendStudentId ? t("Together with {id}", { id: room.myRequest.friendStudentId }) : t("On your own")}
+                  {!room.myRequest?.friendStudentId
+                    ? t("On your own")
+                    : room.myRequest.friendConfirmed
+                      ? t("Together with {id}", { id: room.myRequest.friendStudentId })
+                      : t("Waiting for {id} to enter your student ID", { id: room.myRequest.friendStudentId })}
                 </p>
               </div>
               <button

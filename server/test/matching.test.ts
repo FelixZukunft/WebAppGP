@@ -88,6 +88,7 @@ describe("forming groups", () => {
   it("keeps two friends in the same group", () => {
     const anna = student("international");
     const ben = student("international", { friendUserId: anna.userId });
+    anna.friendUserId = ben.userId;
     const pool = [...many(4, "local"), anna, ...many(2, "international"), ben];
     const { groups } = formGroups(pool);
     expect(groups.length).toBeGreaterThan(1);
@@ -98,6 +99,7 @@ describe("forming groups", () => {
   it("keeps a local and an international friend together as well", () => {
     const mei = student("local");
     const tom = student("international", { friendUserId: mei.userId });
+    mei.friendUserId = tom.userId;
     const { groups } = formGroups([...many(4, "local"), mei, ...many(4, "international"), tom]);
     const meisGroup = groups.find((g) => g.some((c) => c.userId === mei.userId))!;
     expect(meisGroup.some((c) => c.userId === tom.userId)).toBe(true);
@@ -330,6 +332,35 @@ function fillSeatsReference(pool: Candidate[], plan: SeatPlan[]): Candidate[][] 
   return groups.map((g) => g.members);
 }
 
+describe("coming with a friend", () => {
+  it("counts only when each of the two named the other", () => {
+    const anna = student("international");
+    const ben = student("international", { friendUserId: anna.userId });
+    // Ben entered Anna's student ID; Anna did not enter his
+    expect(pairFriends([anna, ben]).size).toBe(0);
+    anna.friendUserId = ben.userId;
+    expect(pairFriends([anna, ben])).toEqual(
+      new Map([
+        [anna.userId, ben.userId],
+        [ben.userId, anna.userId],
+      ]),
+    );
+  });
+
+  it("does not count when the friend named someone else", () => {
+    const anna = student("international");
+    const ben = student("international", { friendUserId: anna.userId });
+    const cleo = student("local", { friendUserId: anna.userId });
+    anna.friendUserId = cleo.userId;
+    expect(pairFriends([anna, ben, cleo])).toEqual(
+      new Map([
+        [anna.userId, cleo.userId],
+        [cleo.userId, anna.userId],
+      ]),
+    );
+  });
+});
+
 describe("seating by best fit", () => {
   it("seats every made-up room exactly as the first, slow version did", () => {
     for (const size of [5, 12, 37, 60, 150]) {
@@ -345,9 +376,11 @@ describe("seating by best fit", () => {
     for (let locals = 1; locals <= 14; locals++) {
       for (let internationals = 1; internationals <= 14; internationals++) {
         const room = [...many(locals, "local"), ...many(internationals, "international")];
-        // every fourth student names the student who joined two places later
+        // every fourth student and the student who joined two places later name each other
         room.forEach((c, i) => {
-          if (i % 4 === 0 && room[i + 2]) c.friendUserId = room[i + 2]!.userId;
+          if (i % 4 !== 0 || !room[i + 2]) return;
+          c.friendUserId = room[i + 2]!.userId;
+          room[i + 2]!.friendUserId = c.userId;
         });
         const { pool, plan } = planRoom(room);
         if (!plan) continue;
@@ -397,13 +430,31 @@ describe("improving the groups by swapping seats", () => {
     const english = [1, 2].map(() => student("international", { nativeLanguages: ["en"], learningLanguages: ["zh"] }));
     const learnJapanese = [1, 2].map(() => student("local", { learningLanguages: ["ja"] }));
     const learnEnglish = [1, 2].map(() => student("local", { learningLanguages: ["en"] }));
-    // every local came with one of the internationals of their (badly fitting) group
+    // every local came with one of the internationals of their (badly fitting) group, and each named the other
+    const friends = (a: Candidate, b: Candidate) => {
+      a.friendUserId = b.userId;
+      b.friendUserId = a.userId;
+    };
+    friends(learnEnglish[0]!, japanese[0]!);
+    friends(learnEnglish[1]!, japanese[1]!);
+    friends(learnJapanese[0]!, english[0]!);
+    friends(learnJapanese[1]!, english[1]!);
+    const before = [[...japanese, ...learnEnglish], [...english, ...learnJapanese]];
+    expect(ids(improveBySwaps(before))).toEqual(ids(before));
+  });
+
+  it("moves a student who named someone without being named back like anyone else", () => {
+    const japanese = [1, 2].map(() => student("international", { nativeLanguages: ["ja"], learningLanguages: ["zh"] }));
+    const english = [1, 2].map(() => student("international", { nativeLanguages: ["en"], learningLanguages: ["zh"] }));
+    const learnJapanese = [1, 2].map(() => student("local", { learningLanguages: ["ja"] }));
+    const learnEnglish = [1, 2].map(() => student("local", { learningLanguages: ["en"] }));
+    // the locals named an international of their group, but nobody named them back
     learnEnglish[0]!.friendUserId = japanese[0]!.userId;
     learnEnglish[1]!.friendUserId = japanese[1]!.userId;
     learnJapanese[0]!.friendUserId = english[0]!.userId;
     learnJapanese[1]!.friendUserId = english[1]!.userId;
     const before = [[...japanese, ...learnEnglish], [...english, ...learnJapanese]];
-    expect(ids(improveBySwaps(before))).toEqual(ids(before));
+    expect(totalFit(improveBySwaps(before))).toBeGreaterThan(totalFit(before));
   });
 
   it("never brings two students together who must be kept apart", () => {

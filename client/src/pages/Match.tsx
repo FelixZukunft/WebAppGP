@@ -195,7 +195,7 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
             <div className="mt-5">
               <Field
                 label={t("Bring a friend (optional)")}
-                hint={t("Enter their student ID and you two end up in the same group.")}
+                hint={t("Enter their student ID. You end up in the same group if your friend enters yours too.")}
                 error={problem ? t(problem) : undefined}
               >
                 <TextInput

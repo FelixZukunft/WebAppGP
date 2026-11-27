@@ -55,7 +55,7 @@ export const ZH: Record<string, string> = {
   "Tomorrow at {time} you get a group of 3 to 6 students, local and international mixed.":
     "明晚 {time}，你會加入一個 3 到 6 人、本地生與國際學生混合的小組。",
   "Bring a friend (optional)": "帶一位朋友（選填）",
-  "Enter their student ID and you two end up in the same group.": "輸入朋友的學號，你們就會分在同一組。",
+  "Enter their student ID. You end up in the same group if your friend enters yours too.": "輸入朋友的學號。朋友也輸入你的學號，你們就會分在同一組。",
   "Joining…": "加入中…",
   "Join tonight's matching": "加入今晚的配對",
   "Join tomorrow's matching": "加入明晚的配對",
@@ -72,6 +72,7 @@ export const ZH: Record<string, string> = {
     "小組一天只組一次，這樣才有足夠的同學可以配對。{time} 之後再回來看，你的小組會出現在「小組」頁。",
   "You are waiting in": "你正在等待",
   "Together with {id}": "和 {id} 一起",
+  "Waiting for {id} to enter your student ID": "等 {id} 也輸入你的學號",
   "On your own": "自己一個人",
   "Step out": "退出等待",
   "Join another room": "再加入一個房間",
