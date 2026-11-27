@@ -110,6 +110,14 @@ export function eveningsWaited(createdAt: Date, now: Date = new Date()): number 
   const runsUntil = (moment: Date) => Math.floor((moment.getTime() - matchingIntoUtcDay) / day);
   return Math.max(0, runsUntil(now) - runsUntil(createdAt));
 }
+/** True while today's matching is still ahead (before 20:00 in Taipei); after it, the next one is tomorrow. */
+export function matchingIsTonight(now: Date = new Date()): boolean {
+  const [hour, minute] = MATCHING_TIME.split(":").map(Number) as [number, number];
+  const day = 24 * 60 * 60 * 1000;
+  // Taipei is UTC+8 all year, so the time of day there is the UTC time plus eight hours
+  const intoTaipeiDay = (((now.getTime() + 8 * 60 * 60 * 1000) % day) + day) % day;
+  return intoTaipeiDay < (hour * 60 + minute) * 60 * 1000;
+}
 export const GROUP_MIN_SIZE = 3;
 export const GROUP_MAX_SIZE = 6;
 

@@ -25,7 +25,7 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Deleting the account (reports and blocks stay on record under the student ID) | runs |
 | English/Chinese switch on every student screen (sign-in and profile page); the admin page stays English | runs; the Chinese is to be read by a native speaker |
 
-Checked by 91 automated tests against a real PostgreSQL database and by a browser run of 40 steps (see "Tests").
+Checked by 95 automated tests against a real PostgreSQL database and by a browser run of 40 steps (see "Tests").
 
 <p>
   <img src="docs/screenshots/01-sign-in.png" width="190" alt="Sign-in screen">
@@ -64,7 +64,7 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 ## Tests
 
 ```bash
-npm test                  # 91 tests: the API against a real test database, and the matching rules
+npm test                  # 95 tests: the API against a real test database, and the matching rules
 npm run check:browser     # 40 steps in a real headless Chrome; needs Google Chrome
 npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
 ```

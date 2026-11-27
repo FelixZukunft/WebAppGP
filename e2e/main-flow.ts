@@ -11,9 +11,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { config } from "dotenv";
 import pg from "pg";
+import { matchingIsTonight } from "@buju/shared";
 import { Browser } from "./cdp";
 
 const ROOT = new URL("..", import.meta.url).pathname;
+
+// The screens say "tonight" before 20:00 (Taipei) and "tomorrow" after it; the run follows the clock.
+const TONIGHT = matchingIsTonight();
+const JOIN = TONIGHT ? "Join tonight's matching" : "Join tomorrow's matching";
+const FINDING = TONIGHT ? "We'll find your group tonight" : "We'll find your group tomorrow evening";
+const ALREADY_IN = TONIGHT ? "You are already in tonight's matching for this room" : "You are already in tomorrow's matching for this room";
 const SERVER_DIR = `${ROOT}server`;
 const SHOTS = `${ROOT}docs/screenshots`;
 const PORT = 3199;
@@ -271,23 +278,23 @@ async function main(): Promise<void> {
     await shot("06-filter-rooms");
   });
 
-  await check("a tap on a room opens the sheet to join tonight's matching", async () => {
+  await check("a tap on a room opens the sheet to join the next matching", async () => {
     await b.click("Night market");
-    await b.waitForText("Join tonight's matching");
+    await b.waitForText(JOIN);
     await shot("07-join-sheet");
   });
 
   await check("a friend who has no account is refused", async () => {
     await b.type('input[name="friendStudentId"]', "b99999999");
-    await b.click("Join tonight's matching");
+    await b.click(JOIN);
     await b.waitForText("Your friend has to sign in to BUJIU once");
   });
 
   await check("joining leads to 'matching in progress'", async () => {
     await b.type('input[name="friendStudentId"]', "");
     await b.eval(`(() => { const el = document.querySelector('input[name="friendStudentId"]'); el.focus(); el.select(); document.execCommand("delete"); })()`);
-    await b.click("Join tonight's matching");
-    await b.waitForText("We'll find your group tonight");
+    await b.click(JOIN);
+    await b.waitForText(FINDING);
     await b.waitForText("On your own");
   });
 
@@ -297,7 +304,7 @@ async function main(): Promise<void> {
     await b.click("Café");
     await b.waitForText("Bring a friend (optional)");
     await b.type('input[name="friendStudentId"]', "b00000001");
-    await b.click("Join tonight's matching");
+    await b.click(JOIN);
     await b.waitForText("Together with b00000001");
     await shot("08-waiting");
   });
@@ -307,8 +314,8 @@ async function main(): Promise<void> {
     await b.waitForText("waiting");
     await shot("09-rooms-waiting");
     await b.click("Night market");
-    await b.waitForText("You are already in tonight's matching for this room");
-    if (await b.hasText("Join tonight's matching")) throw new Error("the join button is still offered");
+    await b.waitForText(ALREADY_IN);
+    if (await b.hasText(JOIN)) throw new Error("the join button is still offered");
   });
 
   await check("the language rooms are listed on their own screen", async () => {

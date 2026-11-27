@@ -35,7 +35,10 @@ export const ZH: Record<string, string> = {
   "Hi {name}, what are you looking for?": "嗨 {name}，你想找什麼？",
   "Pick one. Tonight at {time} BUJIU puts you into a small group of local and international students.":
     "選一個吧。今晚 {time}，BUJIU 會把你分進一個由本地生與國際學生組成的小組。",
+  "Pick one. Tomorrow at {time} BUJIU puts you into a small group of local and international students.":
+    "選一個吧。明晚 {time}，BUJIU 會把你分進一個由本地生與國際學生組成的小組。",
   "You are in tonight's matching: {rooms}": "你已加入今晚的配對：{rooms}",
+  "You are in tomorrow's matching: {rooms}": "你已加入明晚的配對：{rooms}",
   Back: "返回",
   "What are you up for?": "想做什麼？",
   "Which languages?": "想練哪些語言？",
@@ -44,21 +47,27 @@ export const ZH: Record<string, string> = {
   waiting: "等待中",
   "Check the student ID": "請檢查學號",
   "You are already in tonight's matching for this room. Groups are formed at {time}.": "你已經加入這個房間今晚的配對。小組會在 {time} 組成。",
+  "You are already in tomorrow's matching for this room. Groups are formed at {time}.": "你已經加入這個房間明晚的配對。小組會在 {time} 組成。",
   "See what I am waiting for": "看看我在等哪些房間",
   Close: "關閉",
   "Tonight at {time} you get a group of 3 to 6 students, local and international mixed.":
     "今晚 {time}，你會加入一個 3 到 6 人、本地生與國際學生混合的小組。",
+  "Tomorrow at {time} you get a group of 3 to 6 students, local and international mixed.":
+    "明晚 {time}，你會加入一個 3 到 6 人、本地生與國際學生混合的小組。",
   "Bring a friend (optional)": "帶一位朋友（選填）",
   "Enter their student ID and you two end up in the same group.": "輸入朋友的學號，你們就會分在同一組。",
   "Joining…": "加入中…",
   "Join tonight's matching": "加入今晚的配對",
+  "Join tomorrow's matching": "加入明晚的配對",
   "Not now": "先不要",
 
   // ---------- waiting ----------
   "You are not in tonight's matching": "你還沒加入今晚的配對",
+  "You are not in tomorrow's matching": "你還沒加入明晚的配對",
   "Pick what you are up for, and BUJIU finds your group at {time}.": "選你想做的事，BUJIU 會在 {time} 幫你找到小組。",
   "Find a group": "找小組",
   "We'll find your group tonight": "今晚幫你找到小組",
+  "We'll find your group tomorrow evening": "明晚幫你找到小組",
   "Groups are formed once a day, so there are enough students to choose from. Come back after {time}: your group will be under Groups.":
     "小組一天只組一次，這樣才有足夠的同學可以配對。{time} 之後再回來看，你的小組會出現在「小組」頁。",
   "You are waiting in": "你正在等待",

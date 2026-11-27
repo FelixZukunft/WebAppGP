@@ -1,6 +1,6 @@
 // Wireframe III: matching in progress. Shows the rooms the student is waiting in
 // and lets them step out again before the matching runs.
-import { MATCHING_TIME, NOTICE_AFTER_EVENINGS, type Room } from "@buju/shared";
+import { MATCHING_TIME, NOTICE_AFTER_EVENINGS, matchingIsTonight, type Room } from "@buju/shared";
 import { Link } from "react-router";
 import { useCancelRequest, useRooms } from "../api";
 import { ScreenTitle } from "../components/Shell";
@@ -13,13 +13,14 @@ export function Waiting() {
   const waiting = (rooms.data ?? []).filter((room) => room.myRequest);
   const t = useT();
   const names = useNames();
+  const tonight = matchingIsTonight();
 
   if (rooms.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
 
   if (waiting.length === 0) {
     return (
       <>
-        <ScreenTitle title={t("You are not in tonight's matching")}>
+        <ScreenTitle title={tonight ? t("You are not in tonight's matching") : t("You are not in tomorrow's matching")}>
           {t("Pick what you are up for, and BUJIU finds your group at {time}.", { time: MATCHING_TIME })}
         </ScreenTitle>
         <Link to="/">
@@ -36,7 +37,7 @@ export function Waiting() {
         <p className="relative text-[76px] leading-none font-black tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
           {MATCHING_TIME}
         </p>
-        <h1 className="relative mt-3 text-[24px] leading-tight font-bold">{t("We'll find your group tonight")}</h1>
+        <h1 className="relative mt-3 text-[24px] leading-tight font-bold">{tonight ? t("We'll find your group tonight") : t("We'll find your group tomorrow evening")}</h1>
         <p className="relative mt-2 max-w-[34ch] text-[15px] leading-relaxed text-ink-soft">
           {t("Groups are formed once a day, so there are enough students to choose from. Come back after {time}: your group will be under Groups.", {
             time: MATCHING_TIME,
