@@ -1,6 +1,6 @@
 // npm run simulate  ->  measures the matching on made-up rooms: how good the groups are, and how long it takes.
 // No database and no real students. `npm run simulate -- 30 300` picks the room sizes.
-import { fillSeats, isValidGroup, planRoom, type Candidate } from "./rules";
+import { fillSeats, formGroups, isValidGroup, planRoom, type Candidate } from "./rules";
 import { makeRoom, quality, seatRandomly, seededRandom } from "./simulate";
 
 const sizes = process.argv.slice(2).map(Number).filter((n) => n > 0);
@@ -24,6 +24,7 @@ const strategies: Strategy[] = [
       return plan ? fillSeats(pool, plan).filter(isValidGroup) : [];
     },
   },
+  { name: "best fit, then swaps (the matching)", seat: (room) => formGroups(room).groups },
 ];
 
 const rows: Record<string, string | number>[] = [];

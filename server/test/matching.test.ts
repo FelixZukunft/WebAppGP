@@ -1,7 +1,20 @@
 // Unit tests for the matching rules. No database: the rules are plain functions.
 import { describe, expect, it } from "vitest";
 import { toCandidate, type WaitingRequest } from "../src/matching/candidate";
-import { fitScore, formGroups, isValidGroup, planSeats, type Candidate } from "../src/matching/rules";
+import {
+  fillSeats,
+  fitScore,
+  formGroups,
+  improveBySwaps,
+  isValidGroup,
+  mustAvoid,
+  pairFriends,
+  planRoom,
+  planSeats,
+  type Candidate,
+  type SeatPlan,
+} from "../src/matching/rules";
+import { makeRoom, quality, seatRandomly, seededRandom } from "../src/matching/simulate";
 
 let nextId = 1;
 function student(studentType: "local" | "international", extra: Partial<Candidate> = {}): Candidate {
@@ -240,5 +253,211 @@ describe("a waiting request as the matching sees it", () => {
 
   it("is nothing for a student without a finished profile", () => {
     expect(toCandidate({ ...request, user: { ...request.user, studentType: null } })).toBeNull();
+  });
+});
+
+/** The sum of the fit scores of all pairs of students who share a group. */
+function totalFit(groups: Candidate[][]): number {
+  let sum = 0;
+  for (const members of groups) for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) sum += fitScore(members[i]!, members[j]!);
+  return sum;
+}
+const ids = (groups: Candidate[][]) => groups.map((members) => members.map((c) => c.userId).sort((a, b) => a - b));
+const kinds = (groups: Candidate[][]) => groups.map((members) => members.filter((c) => c.studentType === "local").length + "/" + members.length);
+
+/**
+ * The seating as it was first written: for every free seat it looks at every waiting student and every group again.
+ * Kept here as the reference, so the faster seating in rules.ts can be checked against it seat by seat.
+ */
+function fillSeatsReference(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
+  const groups = plan.map((seats) => ({ free: { ...seats }, members: [] as Candidate[] }));
+  type OpenGroup = (typeof groups)[number];
+  const freeSeats = (g: OpenGroup) => g.free.local + g.free.international;
+  const seat = (g: OpenGroup, c: Candidate) => {
+    g.free[c.studentType] -= 1;
+    g.members.push(c);
+  };
+  const partner = pairFriends(pool);
+  const byUserId = new Map(pool.map((c) => [c.userId, c]));
+  const seated = new Set<number>();
+  for (const candidate of pool) {
+    const friendId = partner.get(candidate.userId);
+    if (friendId === undefined || seated.has(candidate.userId)) continue;
+    const friend = byUserId.get(friendId)!;
+    const hasRoomForBoth = (g: OpenGroup) =>
+      (candidate.studentType === friend.studentType ? g.free[candidate.studentType] >= 2 : g.free.local >= 1 && g.free.international >= 1) &&
+      !g.members.some((m) => mustAvoid(m, candidate) || mustAvoid(m, friend));
+    const target = groups.filter(hasRoomForBoth).sort((a, b) => freeSeats(b) - freeSeats(a))[0];
+    if (!target) continue;
+    seat(target, candidate);
+    seat(target, friend);
+    seated.add(candidate.userId).add(friend.userId);
+  }
+  const unseated = pool.filter((c) => !seated.has(c.userId));
+  const fit = (g: OpenGroup, c: Candidate) => g.members.reduce((sum, member) => sum + fitScore(c, member), 0);
+  while (unseated.length > 0) {
+    let best: { index: number; group: OpenGroup; fit: number } | null = null;
+    for (const [index, candidate] of unseated.entries()) {
+      for (const group of groups) {
+        if (group.free[candidate.studentType] === 0) continue;
+        if (group.members.some((member) => mustAvoid(member, candidate))) continue;
+        const score = fit(group, candidate);
+        const better = best === null || score > best.fit || (score === best.fit && index === best.index && freeSeats(group) > freeSeats(best.group));
+        if (better) best = { index, group, fit: score };
+      }
+    }
+    if (best === null) break;
+    seat(best.group, unseated[best.index]!);
+    unseated.splice(best.index, 1);
+  }
+  return groups.map((g) => g.members);
+}
+
+describe("seating by best fit", () => {
+  it("seats every made-up room exactly as the first, slow version did", () => {
+    for (const size of [5, 12, 37, 60, 150]) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const { pool, plan } = planRoom(makeRoom(size, seed));
+        if (!plan) continue;
+        expect(ids(fillSeats(pool, plan)), `${size} students, room ${seed}`).toEqual(ids(fillSeatsReference(pool, plan)));
+      }
+    }
+  });
+
+  it("breaks ties as the first version did: students who all fit equally, some with friends", () => {
+    for (let locals = 1; locals <= 14; locals++) {
+      for (let internationals = 1; internationals <= 14; internationals++) {
+        const room = [...many(locals, "local"), ...many(internationals, "international")];
+        // every fourth student names the student who joined two places later
+        room.forEach((c, i) => {
+          if (i % 4 === 0 && room[i + 2]) c.friendUserId = room[i + 2]!.userId;
+        });
+        const { pool, plan } = planRoom(room);
+        if (!plan) continue;
+        expect(ids(fillSeats(pool, plan)), `${locals} local, ${internationals} international`).toEqual(ids(fillSeatsReference(pool, plan)));
+      }
+    }
+  });
+});
+
+describe("improving the groups by swapping seats", () => {
+  it("lets two students change seats when that brings speakers and learners of a language together", () => {
+    const japanese = [1, 2].map(() => student("international", { nativeLanguages: ["ja"], learningLanguages: ["zh"] }));
+    const english = [1, 2].map(() => student("international", { nativeLanguages: ["en"], learningLanguages: ["zh"] }));
+    const learnJapanese = [1, 2].map(() => student("local", { learningLanguages: ["ja"] }));
+    const learnEnglish = [1, 2].map(() => student("local", { learningLanguages: ["en"] }));
+    // seated the wrong way round: the Japanese speakers sit with the learners of English
+    const before = [[...japanese, ...learnEnglish], [...english, ...learnJapanese]];
+    const after = improveBySwaps(before);
+    expect(totalFit(after)).toBeGreaterThan(totalFit(before));
+    for (const group of after) {
+      const natives = new Set(group.filter((c) => c.studentType === "international").flatMap((c) => c.nativeLanguages));
+      expect(natives.size).toBe(1);
+      expect(group.filter((c) => c.studentType === "local").every((c) => c.learningLanguages.includes([...natives][0]!))).toBe(true);
+    }
+  });
+
+  it("raises the sum of all fits on a randomly seated room and keeps every group's size and mix", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const { pool, plan } = planRoom(makeRoom(90, seed));
+      const before = seatRandomly(pool, plan!, seededRandom(seed));
+      const after = improveBySwaps(before);
+      expect(totalFit(after), `room ${seed}`).toBeGreaterThan(totalFit(before));
+      expect(kinds(after)).toEqual(kinds(before));
+      expect(ids(after).flat().sort((a, b) => a - b)).toEqual(ids(before).flat().sort((a, b) => a - b));
+    }
+  });
+
+  it("stops at seats where no swap of two students helps any more", () => {
+    const { pool, plan } = planRoom(makeRoom(60, 3));
+    const once = improveBySwaps(seatRandomly(pool, plan!, seededRandom(3)));
+    expect(totalFit(once)).toBeGreaterThan(0);
+    expect(ids(improveBySwaps(once))).toEqual(ids(once));
+  });
+
+  it("leaves friends who sit together in their group, even if a swap would raise the fit", () => {
+    const japanese = [1, 2].map(() => student("international", { nativeLanguages: ["ja"], learningLanguages: ["zh"] }));
+    const english = [1, 2].map(() => student("international", { nativeLanguages: ["en"], learningLanguages: ["zh"] }));
+    const learnJapanese = [1, 2].map(() => student("local", { learningLanguages: ["ja"] }));
+    const learnEnglish = [1, 2].map(() => student("local", { learningLanguages: ["en"] }));
+    // every local came with one of the internationals of their (badly fitting) group
+    learnEnglish[0]!.friendUserId = japanese[0]!.userId;
+    learnEnglish[1]!.friendUserId = japanese[1]!.userId;
+    learnJapanese[0]!.friendUserId = english[0]!.userId;
+    learnJapanese[1]!.friendUserId = english[1]!.userId;
+    const before = [[...japanese, ...learnEnglish], [...english, ...learnJapanese]];
+    expect(ids(improveBySwaps(before))).toEqual(ids(before));
+  });
+
+  it("never brings two students together who must be kept apart", () => {
+    const japanese = [1, 2].map(() => student("international", { nativeLanguages: ["ja"], learningLanguages: ["zh"] }));
+    const english = [1, 2].map(() => student("international", { nativeLanguages: ["en"], learningLanguages: ["zh"] }));
+    const learnJapanese = [1, 2].map(() => student("local", { learningLanguages: ["ja"] }));
+    const learnEnglish = [1, 2].map(() => student("local", { learningLanguages: ["en"] }));
+    // each Japanese speaker has blocked one of the learners of Japanese, and each English speaker a learner of English
+    japanese[0]!.avoidUserIds = [learnJapanese[0]!.userId];
+    japanese[1]!.avoidUserIds = [learnJapanese[1]!.userId];
+    english[0]!.avoidUserIds = [learnEnglish[0]!.userId];
+    english[1]!.avoidUserIds = [learnEnglish[1]!.userId];
+    const after = improveBySwaps([[...japanese, ...learnEnglish], [...english, ...learnJapanese]]);
+    for (const group of after) for (const a of group) for (const b of group) expect(mustAvoid(a, b)).toBe(false);
+  });
+
+  it("does not change the groups it was given", () => {
+    const { pool, plan } = planRoom(makeRoom(40, 2));
+    const before = seatRandomly(pool, plan!, seededRandom(2));
+    const copy = ids(before);
+    improveBySwaps(before);
+    expect(ids(before)).toEqual(copy);
+  });
+});
+
+describe("the matching as a whole", () => {
+  it("forms groups that fit better than seating by best fit alone", () => {
+    let better = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const room = makeRoom(120, seed);
+      const { pool, plan } = planRoom(room);
+      const seatedOnly = quality(fillSeats(pool, plan!).filter(isValidGroup));
+      const whole = quality(formGroups(room).groups);
+      expect(whole.fitPerPair, `room ${seed}`).toBeGreaterThanOrEqual(seatedOnly.fitPerPair - 1e-9);
+      if (whole.fitPerPair > seatedOnly.fitPerPair + 0.05) better++;
+    }
+    expect(better).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe("the hard rules on made-up rooms", () => {
+  it("hold in 3,000 rooms of 0 to 90 students with friends and blocks", () => {
+    const sizes = seededRandom(2026);
+    let groupsSeen = 0;
+    let pairsSeen = 0;
+    let friendsApart = 0;
+    for (let seed = 1; seed <= 3000; seed++) {
+      const room = makeRoom(Math.floor(sizes() * 91), seed);
+      const { groups, stillWaiting } = formGroups(room);
+      const where = `room ${seed} with ${room.length} students`;
+      groupsSeen += groups.length;
+
+      // rules 1 to 3: size, both sides, neither above two thirds
+      expect(groups.every(isValidGroup), where).toBe(true);
+      // nobody is lost and nobody is in two groups
+      const placed = groups.flat().map((c) => c.userId);
+      expect(new Set(placed).size, where).toBe(placed.length);
+      expect(placed.length + stillWaiting.length, where).toBe(room.length);
+      // rule 5: nobody shares a group with a student they must be kept apart from
+      for (const members of groups) {
+        for (const a of members) for (const b of members) expect(mustAvoid(a, b), where).toBe(false);
+      }
+      // rule 4: two friends sit in the same group, or both keep waiting
+      const groupOf = new Map(groups.flatMap((members, g) => members.map((c) => [c.userId, g] as const)));
+      for (const [student, friend] of pairFriends(planRoom(room).ordered)) {
+        pairsSeen++;
+        if (groupOf.get(student) !== groupOf.get(friend)) friendsApart++;
+      }
+    }
+    expect(groupsSeen).toBeGreaterThan(10000);
+    expect(pairsSeen).toBeGreaterThan(10000);
+    expect(friendsApart).toBe(0);
   });
 });

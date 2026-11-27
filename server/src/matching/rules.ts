@@ -4,7 +4,7 @@
 //   1. a group has 3 to 6 students
 //   2. every group has local and international students
 //   3. neither side is more than two thirds of a group
-//   4. a student who came with a friend is in the same group as that friend
+//   4. a student who came with a friend is in the same group as that friend, or both keep waiting
 //   5. two students where one has blocked the other are never in the same group
 // Preferences, once the hard rules hold (fitScore, 0 to 9 for two students):
 //   6. someone's native language is a language another member is learning
@@ -12,12 +12,16 @@
 //   8. they are here for the same thing
 //   9. shared interests
 //
-// How it works, in four steps:
+// How it works:
 //   A. pair up friends                          (pairFriends)
 //   B. send home the surplus of the larger side (trimToBalance) - they keep waiting for tomorrow
 //   C. decide how many groups and how many seats of each kind every group gets (planSeats)
 //   D. seat the students: friend pairs first, then always the student who fits best into one of the groups (fillSeats)
-//   E. a group that breaks a hard rule because a blocked pair left a seat empty is not formed; its members wait
+//   E. let two students change seats as long as that raises the fit of all groups together (improveBySwaps)
+//   F. a group that breaks a hard rule because a blocked pair left a seat empty is not formed; its members wait
+//
+// Splitting students into groups with the highest possible fit has no quick exact solution, so D and E
+// are a search for a good one: D builds the groups, E repairs what D got wrong. `npm run simulate` measures both.
 
 import { GROUP_MAX_SIZE, GROUP_MIN_SIZE, LEARNING_LEVELS, type Goal, type LanguageLevel, type StudentType } from "@buju/shared";
 
@@ -208,7 +212,7 @@ export function fillSeats(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
         : g.free.local >= 1 && g.free.international >= 1) &&
       !g.members.some((m) => mustAvoid(m, candidate) || mustAvoid(m, friend));
     const target = groups.filter(hasRoomForBoth).sort((a, b) => freeSeats(b) - freeSeats(a))[0];
-    if (!target) continue; // no group can take both: they are seated one by one below
+    if (!target) continue; // no group can take both: formGroups lets the two wait and plans the room again
     seat(target, candidate);
     seat(target, friend);
     seated.add(candidate.userId).add(friend.userId);
@@ -216,28 +220,198 @@ export function fillSeats(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
 
   // Everyone else: again and again, seat the student who fits best into one of the groups.
   // With equal fit, the student who has waited longest goes first, into the emptier group.
+  //
+  // Looking at every student and every group again for every seat takes too long in a large room
+  // (45 seconds for 3,000 students). So the fit of each waiting student to each group is kept and only
+  // brought up to date for the one group that just got a member, and each student remembers their best group.
   const unseated = pool.filter((c) => !seated.has(c.userId));
-  const fit = (g: OpenGroup, c: Candidate) => g.members.reduce((sum, member) => sum + fitScore(c, member), 0);
-  while (unseated.length > 0) {
-    let best: { index: number; group: OpenGroup; fit: number } | null = null;
-    for (const [index, candidate] of unseated.entries()) {
-      for (const group of groups) {
-        if (group.free[candidate.studentType] === 0) continue;
-        if (group.members.some((member) => mustAvoid(member, candidate))) continue;
-        const score = fit(group, candidate);
-        const better =
-          best === null ||
-          score > best.fit ||
-          (score === best.fit && index === best.index && freeSeats(group) > freeSeats(best.group));
-        if (better) best = { index, group, fit: score };
+  const n = unseated.length;
+  const waiting = unseated.map(() => true);
+  /** fitTo[g][i]: the fit of waiting student i to the members of group g, for groups with members and a free seat */
+  const fitTo: (Float64Array | null)[] = groups.map(() => null);
+  const open = new Set<number>();
+  /** the groups student i cannot join because a member and the student must be kept apart */
+  const keptOutOf: (Set<number> | null)[] = unseated.map(() => null);
+  const bestGroup = new Int32Array(n).fill(-1);
+  const bestFit = new Float64Array(n);
+
+  // groups without members all fit equally (not at all); the one with the most seats is tried first
+  const emptyGroups = groups.map((_, g) => g).filter((g) => groups[g]!.members.length === 0);
+  emptyGroups.sort((a, b) => freeSeats(groups[b]!) - freeSeats(groups[a]!) || a - b);
+  let nextEmpty = 0;
+  const emptiestGroup = () => {
+    while (nextEmpty < emptyGroups.length && groups[emptyGroups[nextEmpty]!]!.members.length > 0) nextEmpty++;
+    return nextEmpty < emptyGroups.length ? emptyGroups[nextEmpty]! : -1;
+  };
+
+  const mayJoin = (i: number, g: number) => groups[g]!.free[unseated[i]!.studentType] > 0 && !keptOutOf[i]?.has(g);
+  /** Is group g, with this fit, better for student i than the best one found so far? */
+  const isBetter = (i: number, g: number, fit: number) => {
+    const current = bestGroup[i]!;
+    if (current < 0 || fit > bestFit[i]!) return true;
+    if (fit < bestFit[i]!) return false;
+    const seats = freeSeats(groups[g]!) - freeSeats(groups[current]!);
+    return seats > 0 || (seats === 0 && g < current);
+  };
+  const findBestGroup = (i: number) => {
+    bestGroup[i] = -1;
+    bestFit[i] = 0;
+    const consider = (g: number, fit: number) => {
+      if (mayJoin(i, g) && isBetter(i, g, fit)) {
+        bestGroup[i] = g;
+        bestFit[i] = fit;
+      }
+    };
+    for (const g of open) consider(g, fitTo[g]![i]!);
+    const empty = emptiestGroup();
+    if (empty >= 0) consider(empty, 0);
+  };
+  /** Adds what a new member of group g means for every waiting student. */
+  const countMember = (g: number, member: Candidate) => {
+    const fits = (fitTo[g] ??= new Float64Array(n));
+    for (let i = 0; i < n; i++) {
+      if (!waiting[i]) continue;
+      fits[i]! += fitScore(unseated[i]!, member);
+      if (mustAvoid(member, unseated[i]!)) (keptOutOf[i] ??= new Set()).add(g);
+    }
+  };
+
+  // the groups that already have friend pairs
+  groups.forEach((group, g) => {
+    if (group.members.length === 0 || freeSeats(group) === 0) return;
+    open.add(g);
+    for (const member of group.members) countMember(g, member);
+  });
+  for (let i = 0; i < n; i++) findBestGroup(i);
+
+  for (;;) {
+    let next = -1;
+    for (let i = 0; i < n; i++) {
+      if (waiting[i] && bestGroup[i]! >= 0 && (next < 0 || bestFit[i]! > bestFit[next]!)) next = i;
+    }
+    if (next < 0) break; // nobody is left, or only students whom blocked pairs leave no seat: they wait (step F)
+    const g = bestGroup[next]!;
+    const member = unseated[next]!;
+    seat(groups[g]!, member);
+    waiting[next] = false;
+
+    if (freeSeats(groups[g]!) > 0) {
+      open.add(g);
+      countMember(g, member);
+    } else {
+      open.delete(g);
+      fitTo[g] = null;
+    }
+    for (let i = 0; i < n; i++) {
+      if (!waiting[i]) continue;
+      if (bestGroup[i] === g) findBestGroup(i);
+      else if (open.has(g) && mayJoin(i, g) && isBetter(i, g, fitTo[g]![i]!)) {
+        bestGroup[i] = g;
+        bestFit[i] = fitTo[g]![i]!;
       }
     }
-    if (best === null) break; // only when blocked pairs leave no fitting seat: the rest wait (step E)
-    seat(best.group, unseated[best.index]!);
-    unseated.splice(best.index, 1);
   }
 
   return groups.map((g) => g.members);
+}
+
+/** Rooms up to this size keep the fit of every pair in a table (size * size numbers); larger ones work it out when needed. */
+const PAIR_TABLE_LIMIT = 4000;
+
+/**
+ * Step E. Seating by best fit never takes a seat back, so the students seated last get what is left.
+ * Here two students of the same kind in different groups change seats whenever that raises the sum of all
+ * fit scores, until no such swap is left (or, in a very large room, until the time is used up).
+ * A swap of two locals or two internationals keeps every group's size and mix. Friends who sit together
+ * stay where they are, and nobody is moved next to a student they must be kept apart from.
+ */
+export function improveBySwaps(groups: Candidate[][], options: { budgetMs?: number } = {}): Candidate[][] {
+  const budgetMs = options.budgetMs ?? 2000;
+  const started = performance.now();
+  const result = groups.map((members) => [...members]);
+  if (result.length < 2) return result;
+
+  const students = result.flat();
+  const n = students.length;
+  const groupOf = new Int32Array(n);
+  const seatOf = new Int32Array(n);
+  /** members[g][seat]: the index (in `students`) of who sits there */
+  const members = result.map((group) => group.map(() => 0));
+  for (let g = 0, i = 0; g < result.length; g++) {
+    for (let seat = 0; seat < result[g]!.length; seat++, i++) {
+      groupOf[i] = g;
+      seatOf[i] = seat;
+      members[g]![seat] = i;
+    }
+  }
+
+  let table: Float32Array | null = null;
+  if (n <= PAIR_TABLE_LIMIT) {
+    table = new Float32Array(n * n);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) table[i * n + j] = table[j * n + i] = fitScore(students[i]!, students[j]!);
+    }
+  }
+  const fit = (i: number, j: number) => (table ? table[i * n + j]! : fitScore(students[i]!, students[j]!));
+  /** The fit of student i to the members of group g, leaving out the student `except`. */
+  const fitToGroup = (i: number, g: number, except: number) => {
+    let sum = 0;
+    for (const m of members[g]!) if (m !== i && m !== except) sum += fit(i, m);
+    return sum;
+  };
+  const clashes = (i: number, g: number, except: number) =>
+    members[g]!.some((m) => m !== except && mustAvoid(students[i]!, students[m]!));
+
+  // whoever sits with the friend they named, or who named them, stays put
+  const indexOf = new Map(students.map((c, i) => [c.userId, i]));
+  const staysPut = students.map(() => false);
+  students.forEach((c, i) => {
+    const friend = c.friendUserId === null ? undefined : indexOf.get(c.friendUserId);
+    if (friend !== undefined && groupOf[friend] === groupOf[i]) staysPut[i] = staysPut[friend] = true;
+  });
+
+  const own = new Float64Array(n);
+  for (let i = 0; i < n; i++) own[i] = fitToGroup(i, groupOf[i]!, i);
+  const toGroup = new Float64Array(result.length);
+
+  let improved = true;
+  search: while (improved) {
+    improved = false;
+    for (let i = 0; i < n; i++) {
+      if (staysPut[i]) continue;
+      if (performance.now() - started > budgetMs) break search;
+      const mine = groupOf[i]!;
+      toGroup.fill(0);
+      for (let m = 0; m < n; m++) if (m !== i) toGroup[groupOf[m]!]! += fit(i, m);
+
+      let bestGain = 1e-6;
+      let bestPartner = -1;
+      for (let j = 0; j < n; j++) {
+        const theirs = groupOf[j]!;
+        if (theirs === mine || staysPut[j] || students[j]!.studentType !== students[i]!.studentType) continue;
+        // i takes j's seat and j takes i's
+        const gain = toGroup[theirs]! - fit(i, j) + fitToGroup(j, mine, i) - own[i]! - own[j]!;
+        if (gain > bestGain && !clashes(i, theirs, j) && !clashes(j, mine, i)) {
+          bestGain = gain;
+          bestPartner = j;
+        }
+      }
+      if (bestPartner < 0) continue;
+
+      const j = bestPartner;
+      const theirs = groupOf[j]!;
+      const [mySeat, theirSeat] = [seatOf[i]!, seatOf[j]!];
+      members[mine]![mySeat] = j;
+      members[theirs]![theirSeat] = i;
+      result[mine]![mySeat] = students[j]!;
+      result[theirs]![theirSeat] = students[i]!;
+      [groupOf[i], groupOf[j]] = [theirs, mine];
+      [seatOf[i], seatOf[j]] = [theirSeat, mySeat];
+      for (const m of [...members[mine]!, ...members[theirs]!]) own[m] = fitToGroup(m, groupOf[m]!, m);
+      improved = true;
+    }
+  }
+  return result;
 }
 
 /** Steps A to C for one room: who takes part tonight, and how many seats of each kind every group gets. */
@@ -266,13 +440,46 @@ export function planRoom(candidates: Candidate[]): { ordered: Candidate[]; pool:
   return { ordered: longestWaitingFirst, pool, plan };
 }
 
+/** Step D can fail to seat two friends together (no group has two seats left for them). Returns those pairs. */
+function friendsSeatedApart(pool: Candidate[], groups: Candidate[][]): [Candidate, Candidate][] {
+  const groupOf = new Map(groups.flatMap((members, g) => members.map((c) => [c.userId, g] as const)));
+  const byUserId = new Map(pool.map((c) => [c.userId, c]));
+  const partner = pairFriends(pool);
+  const apart: [Candidate, Candidate][] = [];
+  for (const candidate of pool) {
+    const friendId = partner.get(candidate.userId);
+    if (friendId === undefined || friendId < candidate.userId) continue; // each pair once
+    if (groupOf.get(candidate.userId) !== groupOf.get(friendId)) apart.push([candidate, byUserId.get(friendId)!]);
+  }
+  return apart;
+}
+
 /** The whole matching for one room. */
 export function formGroups(candidates: Candidate[]): MatchingResult {
-  const { ordered, pool, plan } = planRoom(candidates);
-  if (!plan) return { groups: [], stillWaiting: ordered };
+  const everyone = planRoom(candidates).ordered;
+  let taking = everyone;
+  let groups: Candidate[][] = [];
+  for (;;) {
+    const { pool, plan } = planRoom(taking);
+    if (!plan) break;
+    const seated = fillSeats(pool, plan);
 
-  // step E: only groups that keep every hard rule are formed
-  const groups = fillSeats(pool, plan).filter(isValidGroup);
+    // hard rule 4: two friends who found no group with room for both wait together, and the room is planned
+    // again without them (the pair that joined last goes first)
+    const apart = friendsSeatedApart(pool, seated);
+    if (apart.length > 0) {
+      const position = new Map(pool.map((c, i) => [c.userId, i]));
+      const newest = (pair: [Candidate, Candidate]) => Math.max(position.get(pair[0].userId)!, position.get(pair[1].userId)!);
+      const leaving = apart.reduce((last, pair) => (newest(pair) > newest(last) ? pair : last));
+      const leavingIds = new Set(leaving.map((c) => c.userId));
+      taking = taking.filter((c) => !leavingIds.has(c.userId));
+      continue;
+    }
+
+    // step F: only groups that keep every hard rule are formed
+    groups = improveBySwaps(seated.filter(isValidGroup));
+    break;
+  }
   const placed = new Set(groups.flat().map((c) => c.userId));
-  return { groups, stillWaiting: ordered.filter((c) => !placed.has(c.userId)) };
+  return { groups, stillWaiting: everyone.filter((c) => !placed.has(c.userId)) };
 }
