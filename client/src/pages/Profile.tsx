@@ -18,7 +18,8 @@ import {
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Link } from "react-router";
-import { ApiError, useBlocks, useOptions, useSaveProfile, useSignOut, useUnblock } from "../api";
+import { ApiError, useBlocks, useDeleteAccount, useOptions, useSaveProfile, useSignOut, useUnblock } from "../api";
+import { Sheet } from "../components/SafetySheet";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, Switch, TextInput } from "../components/ui";
 import { GOAL_LABEL, LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
@@ -41,6 +42,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
   const [triedToSave, setTriedToSave] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   /** Tapping a language under "I speak" or "I am learning" adds it there, or removes it again. */
   function toggleLanguage(code: string, kind: "native" | "learning") {
@@ -202,8 +204,39 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
         <Button type="button" variant="quiet" onClick={() => signOut.mutate()}>
           Sign out
         </Button>
+        {!firstTime && (
+          <button type="button" onClick={() => setDeleting(true)} className="min-h-11 w-full text-[15px] font-semibold text-lantern-dark underline underline-offset-4">
+            Delete my account
+          </button>
+        )}
       </div>
+      {deleting && <DeleteAccountSheet onClose={() => setDeleting(false)} />}
     </form>
+  );
+}
+
+/** Asks once more, says what goes and what stays, then deletes. Afterwards the app shows the sign-in screen. */
+function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
+  const remove = useDeleteAccount();
+  return (
+    <Sheet title="Delete your account?" onClose={onClose}>
+      <p className="mb-3 text-[15px] leading-relaxed">
+        Your profile, your languages and interests, your messages, your votes and your place in every group are deleted. This cannot be undone.
+      </p>
+      <p className="mb-5 text-[15px] leading-relaxed text-ink-soft">
+        Blocks and reports stay on record under your student ID, so deleting an account is no way around them. You can sign in again later and
+        start with an empty profile.
+      </p>
+      {remove.error && <ErrorNote>{remove.error.message}</ErrorNote>}
+      <div className="space-y-3">
+        <Button type="button" disabled={remove.isPending} onClick={() => remove.mutate()}>
+          {remove.isPending ? "Deleting…" : "Yes, delete my account"}
+        </Button>
+        <Button type="button" variant="quiet" onClick={onClose}>
+          Keep my account
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 
