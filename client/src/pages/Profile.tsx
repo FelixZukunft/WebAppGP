@@ -88,7 +88,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <ScreenTitle eyebrow={firstTime ? "Step 2 of 2" : "Profile"} title={firstTime ? "Tell us a bit about you" : "Your profile"}>
+      <ScreenTitle title={firstTime ? "Tell us a bit about you" : "Your profile"}>
         {firstTime
           ? "The matching uses this to put you into a group that fits. It takes about a minute."
           : `Signed in as ${me.studentId}`}

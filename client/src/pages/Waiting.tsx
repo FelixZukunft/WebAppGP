@@ -30,11 +30,10 @@ export function Waiting() {
     <>
       <div className="glow grain relative -mx-5 -mt-7 mb-7 overflow-hidden px-5 pt-10 pb-8">
         <Contours className="-top-6 -right-16 w-[115%]" />
-        <p className="relative text-[13px] font-semibold tracking-wide text-lantern uppercase">Matching in progress</p>
-        <p className="relative mt-2 text-[76px] leading-none font-black tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
+        <p className="relative text-[76px] leading-none font-black tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
           {MATCHING_TIME}
         </p>
-        <h1 className="relative mt-3 text-[24px] leading-tight font-bold">We'll find your group tonight.</h1>
+        <h1 className="relative mt-3 text-[24px] leading-tight font-bold">We'll find your group tonight</h1>
         <p className="relative mt-2 max-w-[34ch] text-[15px] leading-relaxed text-ink-soft">
           Groups are formed once a day, so there are enough students to choose from. Come back after {MATCHING_TIME}: your
           group will be under Groups.

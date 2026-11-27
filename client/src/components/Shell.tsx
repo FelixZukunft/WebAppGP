@@ -55,12 +55,9 @@ function BottomNav() {
 }
 
 /** The title block at the top of a screen. */
-export function ScreenTitle(props: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function ScreenTitle(props: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-6">
-      {props.eyebrow && (
-        <p className="mb-1 text-[13px] font-semibold tracking-wide text-lantern uppercase">{props.eyebrow}</p>
-      )}
       <h1 className="text-[28px] leading-tight font-bold">{props.title}</h1>
       {props.children && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{props.children}</p>}
     </header>

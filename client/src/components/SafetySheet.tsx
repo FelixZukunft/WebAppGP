@@ -27,7 +27,7 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
   return (
     <Sheet onClose={onClose} title={step === "menu" ? name : step === "report" ? `Report ${name}` : step === "block" ? `Block ${name}?` : "Thank you"}>
       {target.message && (step === "menu" || step === "report") && (
-        <blockquote className="mb-4 rounded-[var(--radius-chip)] border-l-4 border-line-strong bg-card px-3 py-2 text-[15px] text-ink-soft">
+        <blockquote className="mb-4 rounded-[var(--radius-chip)] bg-card px-3 py-2 text-[15px] text-ink-soft">
           “{target.message.text}”
         </blockquote>
       )}

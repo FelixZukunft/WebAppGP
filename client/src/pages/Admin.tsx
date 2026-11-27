@@ -36,10 +36,7 @@ export function Admin({ me }: { me: Me }) {
           <Link to="/profile" className="-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 text-[15px] font-semibold text-ink-soft">
             <IconBack /> Back to the app
           </Link>
-          <div className="flex-1">
-            <p className="text-[13px] font-semibold tracking-wide text-lantern uppercase">BUJIU team</p>
-            <h1 className="text-[28px] leading-tight font-bold">Admin</h1>
-          </div>
+          <h1 className="flex-1 text-[28px] leading-tight font-bold">Team admin</h1>
           <p className="text-sm text-ink-soft">Signed in as {me.studentId}</p>
         </header>
 
@@ -141,7 +138,7 @@ function OverviewTab({ onOpenReports }: { onOpenReports: () => void }) {
       {(o) => (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Students" value={o.students} note={`${o.profilesComplete} with profile · ${o.newStudentsLast7Days} new this week`} />
+            <Stat label="Students" value={o.students} note={`${o.profilesComplete} with profile, ${o.newStudentsLast7Days} new this week`} />
             <Stat label="Waiting tonight" value={o.waitingNow} />
             <Stat label="Active groups" value={o.activeGroups} />
             <Stat label="Messages, 7 days" value={o.messagesLast7Days} />
@@ -258,7 +255,7 @@ function ReportsTab() {
                     {r.status !== "open" && <Badge>{r.status}</Badge>}
                     <span className="text-sm text-ink-soft">
                       {when(r.createdAt)}
-                      {r.group && ` · group ${r.group.id} (${r.group.roomNameEn})`}
+                      {r.group && `, group ${r.group.id} (${r.group.roomNameEn})`}
                     </span>
                   </div>
                   <p className="text-[15px]">
@@ -271,7 +268,7 @@ function ReportsTab() {
                   </p>
                   {r.details && <p className="mt-2 text-[15px]">“{r.details}”</p>}
                   {r.message && (
-                    <blockquote className={`mt-2 rounded-[var(--radius-chip)] border-l-4 border-line-strong bg-paper px-3 py-2 text-[15px] ${r.message.hidden ? "text-ink-soft line-through" : ""}`}>
+                    <blockquote className={`mt-2 rounded-[var(--radius-chip)] bg-paper px-3 py-2 text-[15px] ${r.message.hidden ? "text-ink-soft line-through" : ""}`}>
                       Message: “{r.message.text}”{r.message.hidden && " (hidden)"}
                     </blockquote>
                   )}
@@ -355,10 +352,10 @@ function StudentsTab() {
                     {s.isAdmin && <Badge tone="ok">team</Badge>} {s.suspended && <Badge tone="warn">suspended</Badge>}
                   </p>
                   <p className="text-sm text-ink-soft">
-                    {s.studentType ?? "no profile"} · joined {when(s.createdAt)} · {s.groupCount} groups · {s.messageCount} messages
+                    {s.studentType ?? "no profile"}, joined {when(s.createdAt)}, {s.groupCount} groups, {s.messageCount} messages
                   </p>
                   <p className="text-sm">
-                    {s.reportCount} reports ({s.openReportCount} open) · blocked by {s.blockedByCount}
+                    {s.reportCount} reports ({s.openReportCount} open), blocked by {s.blockedByCount}
                   </p>
                 </div>
                 {!s.isAdmin && (
@@ -392,12 +389,12 @@ function GroupsTab() {
             <Card key={g.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="min-w-[220px] flex-1">
                 <p className="font-semibold">
-                  Group {g.id} · {g.roomNameEn} {g.status === "closed" && <Badge>closed</Badge>}{" "}
+                  Group {g.id}, {g.roomNameEn} {g.status === "closed" && <Badge>closed</Badge>}{" "}
                   {g.openReports > 0 && <Badge tone="warn">{g.openReports} open reports</Badge>}
                 </p>
                 <p className="text-sm text-ink-soft">
-                  formed {when(g.createdAt)} · {g.messageCount} messages
-                  {g.lastMessageAt ? ` · last ${when(g.lastMessageAt)}` : " · nobody wrote yet"}
+                  formed {when(g.createdAt)}, {g.messageCount} messages
+                  {g.lastMessageAt ? `, last ${when(g.lastMessageAt)}` : ", nobody wrote yet"}
                 </p>
                 <p className="text-sm">
                   {g.members.map((m, i) => (
@@ -445,7 +442,7 @@ function RoomsTab() {
                     {room.nameEn} <span className="font-normal text-ink-soft">{room.nameZh}</span>
                   </p>
                   <p className="text-sm text-ink-soft">
-                    {room.type} · {room.waiting} waiting · {room.groups} groups so far
+                    {room.type}, {room.waiting} waiting, {room.groups} groups so far
                   </p>
                 </div>
                 <Decide
@@ -527,7 +524,7 @@ function ActionList({ actions }: { actions: AdminActionEntry[] }) {
     <ul className="divide-y divide-line">
       {actions.map((a) => (
         <li key={a.id} className="py-2 text-[15px]">
-          <span className="text-sm text-ink-soft">{when(a.createdAt)}</span> · <b>{a.admin.displayName}</b>{" "}
+          <span className="text-sm text-ink-soft">{when(a.createdAt)}</span>, <b>{a.admin.displayName}</b>{" "}
           {ACTION_LABEL[a.action] ?? a.action}
           {a.targetId !== null && ` #${a.targetId}`}
           {a.note && <span className="text-ink-soft"> — “{a.note}”</span>}

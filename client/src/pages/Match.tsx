@@ -17,7 +17,7 @@ export function MatchStart({ me }: { me: Me }) {
 
   return (
     <>
-      <ScreenTitle eyebrow={`Hi ${me.displayName}`} title="What are you looking for?">
+      <ScreenTitle title={`Hi ${me.displayName}, what are you looking for?`}>
         Pick one. Tonight at {MATCHING_TIME} BUJIU puts you into a small group of local and international students.
       </ScreenTitle>
 
@@ -72,10 +72,7 @@ export function MatchRooms() {
       <Link to="/" className="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1 pr-3 text-[15px] font-semibold text-ink-soft">
         <IconBack /> Back
       </Link>
-      <ScreenTitle
-        eyebrow={kind === "interest" ? "Meet friends" : "Language exchange"}
-        title={kind === "interest" ? "What are you up for?" : "Which languages?"}
-      >
+      <ScreenTitle title={kind === "interest" ? "What are you up for?" : "Which languages?"}>
         {kind === "interest"
           ? "Pick the kind of outing. Your group decides where and when to meet."
           : "Pick the pair you want to practise. Your group decides where and when to meet."}

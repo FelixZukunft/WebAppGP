@@ -58,13 +58,13 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
   let action: string;
   if (meetup.phase === "voting") {
     const mine = meetup.options.some((o) => o.votedByMe);
-    line = `${voted} of ${meetup.responses.length} voted · ${meetup.options.length} options`;
+    line = `${voted} of ${meetup.responses.length} voted, ${meetup.options.length} options`;
     action = mine ? "See the vote" : "Vote now";
   } else if (meetup.phase === "upcoming") {
-    line = `${formatWhen(meetup.chosen!.startsAt)} · ${meetup.chosen!.place} · ${going} going`;
+    line = `${formatWhen(meetup.chosen!.startsAt)}, ${meetup.chosen!.place}, ${going} going`;
     action = meetup.myResponse.going === null ? "Are you in?" : meetup.myResponse.going ? "You're in ✓" : "You can't come";
   } else {
-    line = `${formatWhen(meetup.chosen!.startsAt)} · ${meetup.chosen!.place}`;
+    line = `${formatWhen(meetup.chosen!.startsAt)}, ${meetup.chosen!.place}`;
     action = meetup.myResponse.met === null ? "Did you meet?" : "Thanks for answering";
   }
   const needsMe =
@@ -303,7 +303,7 @@ function Past({ meetup }: { meetup: MeetupView }) {
   return (
     <>
       <p className="mb-4 text-[15px] text-ink-soft">
-        {formatWhen(meetup.chosen!.startsAt)} · {meetup.chosen!.place}
+        {formatWhen(meetup.chosen!.startsAt)}, {meetup.chosen!.place}
       </p>
       <p className="mb-2 text-[15px] font-semibold">Did the group meet?</p>
       <div className="mb-4 grid grid-cols-2 gap-2">

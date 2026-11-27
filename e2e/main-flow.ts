@@ -259,7 +259,7 @@ async function main(): Promise<void> {
 
   await check("saving the profile opens the first filter screen", async () => {
     await b.click("Save and find a group");
-    await b.waitForText("What are you looking for?");
+    await b.waitForText("what are you looking for?");
     await b.waitForText("Hi Jonas");
     await shot("05-filter-kind");
   });
@@ -287,7 +287,7 @@ async function main(): Promise<void> {
     await b.type('input[name="friendStudentId"]', "");
     await b.eval(`(() => { const el = document.querySelector('input[name="friendStudentId"]'); el.focus(); el.select(); document.execCommand("delete"); })()`);
     await b.click("Join tonight's matching");
-    await b.waitForText("We'll find your group tonight.");
+    await b.waitForText("We'll find your group tonight");
     await b.waitForText("On your own");
   });
 
@@ -423,7 +423,7 @@ async function main(): Promise<void> {
       const plan = (await api("GET", `/groups/${group.id}/meetups`)).meetups[0];
       await api("PUT", `/meetups/${plan.id}/votes`, { optionIds: [plan.options[0].id] });
     }
-    await b.waitForText("voted · 2 options");
+    await b.waitForText("voted, 2 options");
   });
 
   await check("the proposer ticks an option, fixes the one with most votes, and says I'm in", async () => {

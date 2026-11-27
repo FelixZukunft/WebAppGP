@@ -204,7 +204,7 @@ function Bubble({ message, showName, onOpen }: { message: ChatMessage; showName:
         )}
         <p className="mx-1 mt-0.5 text-[11px] text-ink-soft">
           {time}
-          {message.filtered && " · some words were hidden"}
+          {message.filtered && ", some words were hidden"}
         </p>
       </div>
     </li>
