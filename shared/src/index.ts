@@ -110,13 +110,30 @@ export function eveningsWaited(createdAt: Date, now: Date = new Date()): number 
   const runsUntil = (moment: Date) => Math.floor((moment.getTime() - matchingIntoUtcDay) / day);
   return Math.max(0, runsUntil(now) - runsUntil(createdAt));
 }
-/** True while today's matching is still ahead (before 20:00 in Taipei); after it, the next one is tomorrow. */
-export function matchingIsTonight(now: Date = new Date()): boolean {
+/** Until this hour (Taipei) a student who is still up may read "tonight" as the night that is ending. */
+export const NIGHT_ENDS_HOUR = 5;
+
+export type NextMatching = {
+  /** the word the screens use: "tonight", "tomorrow", or the name of the day */
+  when: "tonight" | "tomorrow" | "weekday";
+  /** the day of the next matching in Taipei: 0 = Sunday ... 6 = Saturday */
+  weekday: number;
+};
+
+/**
+ * When the next matching is, as the screens should say it:
+ *   from 05:00 until the matching        "tonight"
+ *   from the matching until midnight     "tomorrow"
+ *   from midnight to 05:00               the name of the day ("on Saturday")
+ */
+export function nextMatching(now: Date = new Date()): NextMatching {
   const [hour, minute] = MATCHING_TIME.split(":").map(Number) as [number, number];
-  const day = 24 * 60 * 60 * 1000;
-  // Taipei is UTC+8 all year, so the time of day there is the UTC time plus eight hours
-  const intoTaipeiDay = (((now.getTime() + 8 * 60 * 60 * 1000) % day) + day) % day;
-  return intoTaipeiDay < (hour * 60 + minute) * 60 * 1000;
+  // Taipei is UTC+8 all year, so its clock and calendar are those of UTC eight hours later
+  const taipei = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const today = taipei.getUTCDay();
+  const minutesIntoDay = taipei.getUTCHours() * 60 + taipei.getUTCMinutes();
+  if (minutesIntoDay >= hour * 60 + minute) return { when: "tomorrow", weekday: (today + 1) % 7 };
+  return { when: minutesIntoDay < NIGHT_ENDS_HOUR * 60 ? "weekday" : "tonight", weekday: today };
 }
 export const GROUP_MIN_SIZE = 3;
 export const GROUP_MAX_SIZE = 6;
@@ -407,6 +424,8 @@ export type MyRequest = {
   status: "waiting";
   createdAt: string;
   friendStudentId: string | null;
+  /** true once the friend waits in the same room and has entered this student's ID too; only then the two are kept together */
+  friendConfirmed: boolean;
   matchingAt: string;
   /** how many times the matching has run since the request was made */
   eveningsWaited: number;

@@ -226,6 +226,33 @@ describe("joining a room", () => {
     const ok = await mei.post(`/api/rooms/${nightMarket}/requests`).send({ friendStudentId: "b12345679" }).expect(201);
     expect(ok.body.data.friendStudentId).toBe("b12345679");
   });
+
+  it("tells a student whether the friend has named them back for the same room", async () => {
+    const mei = await signInWithProfile("b12345678");
+    const lin = await signInWithProfile("b12345679", { displayName: "Lin" });
+    const nightMarket = await roomId("Night market");
+    const beach = await roomId("Beach");
+    type Agent = typeof mei;
+    const requestIn = async (agent: Agent, room: number) =>
+      (await agent.get("/api/rooms").expect(200)).body.data.find((r: { id: number }) => r.id === room).myRequest;
+
+    const joined = await mei.post(`/api/rooms/${nightMarket}/requests`).send({ friendStudentId: "b12345679" }).expect(201);
+    expect(joined.body.data.friendConfirmed).toBe(false);
+
+    // Lin waits in the same room without naming Mei, and names her in another room: neither counts
+    const alone = await lin.post(`/api/rooms/${nightMarket}/requests`).send({}).expect(201);
+    await lin.post(`/api/rooms/${beach}/requests`).send({ friendStudentId: "b12345678" }).expect(201);
+    expect((await requestIn(mei, nightMarket)).friendConfirmed).toBe(false);
+    expect((await requestIn(lin, nightMarket)).friendConfirmed).toBe(false);
+    expect((await requestIn(lin, beach)).friendConfirmed).toBe(false);
+
+    // Lin joins the room again and enters Mei's student ID
+    await lin.delete(`/api/requests/${alone.body.data.id}`).expect(204);
+    const back = await lin.post(`/api/rooms/${nightMarket}/requests`).send({ friendStudentId: "b12345678" }).expect(201);
+    expect(back.body.data.friendConfirmed).toBe(true);
+    expect((await requestIn(mei, nightMarket)).friendConfirmed).toBe(true);
+    expect((await requestIn(lin, nightMarket)).friendConfirmed).toBe(true);
+  });
 });
 
 describe("matching and groups", () => {

@@ -18,6 +18,7 @@ import { loadMe } from "../profile";
 function toMyRequest(
   request: { id: number; createdAt: Date; friend: { email: string } | null },
   busierRoom: RoomSuggestion | null = null,
+  friendConfirmed = false,
 ): MyRequest {
   const evenings = eveningsWaited(request.createdAt);
   return {
@@ -25,6 +26,7 @@ function toMyRequest(
     status: "waiting",
     createdAt: request.createdAt.toISOString(),
     friendStudentId: request.friend ? studentIdFromEmail(request.friend.email) : null,
+    friendConfirmed,
     matchingAt: MATCHING_TIME,
     eveningsWaited: evenings,
     tryRoom: evenings >= NOTICE_AFTER_EVENINGS ? busierRoom : null,
@@ -70,6 +72,12 @@ export function roomRoutes(): Router {
     // only a student who has waited three evenings somewhere needs the extra query
     const overdue = rooms.some((room) => room.requests[0] && eveningsWaited(room.requests[0].createdAt) >= NOTICE_AFTER_EVENINGS);
     const busierRoom = overdue ? await busiestOtherRoom(userId, rooms) : null;
+    // friends count only if each named the other: who is waiting somewhere and has entered this student's ID?
+    const namingMe = rooms.some((room) => room.requests[0]?.friendUserId)
+      ? await prisma.matchRequest.findMany({ where: { status: "waiting", friendUserId: userId }, select: { roomId: true, userId: true } })
+      : [];
+    const namedBackIn = (roomId: number, friendUserId: number | null) =>
+      namingMe.some((request) => request.roomId === roomId && request.userId === friendUserId);
     sendData(
       res,
       rooms.map((room) => ({
@@ -77,7 +85,9 @@ export function roomRoutes(): Router {
         type: room.type,
         nameEn: room.nameEn,
         nameZh: room.nameZh,
-        myRequest: room.requests[0] ? toMyRequest(room.requests[0], busierRoom) : null,
+        myRequest: room.requests[0]
+          ? toMyRequest(room.requests[0], busierRoom, namedBackIn(room.id, room.requests[0].friendUserId))
+          : null,
       })),
     );
   });
@@ -125,7 +135,10 @@ export function roomRoutes(): Router {
         data: { userId, roomId, friendUserId },
         include: { friend: true },
       });
-      sendData(res, toMyRequest(request), 201);
+      const namedBack =
+        friendUserId !== null &&
+        (await prisma.matchRequest.count({ where: { status: "waiting", roomId, userId: friendUserId, friendUserId: userId } })) > 0;
+      sendData(res, toMyRequest(request, null, namedBack), 201);
     } catch (error) {
       // two taps at the same moment: the unique index in the database catches the second one
       if (isUniqueViolation(error)) throw alreadyWaiting;

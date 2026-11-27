@@ -11,16 +11,19 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { config } from "dotenv";
 import pg from "pg";
-import { matchingIsTonight } from "@buju/shared";
+import { nextMatching } from "@buju/shared";
 import { Browser } from "./cdp";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
-// The screens say "tonight" before 20:00 (Taipei) and "tomorrow" after it; the run follows the clock.
-const TONIGHT = matchingIsTonight();
-const JOIN = TONIGHT ? "Join tonight's matching" : "Join tomorrow's matching";
-const FINDING = TONIGHT ? "We'll find your group tonight" : "We'll find your group tomorrow evening";
-const ALREADY_IN = TONIGHT ? "You are already in tonight's matching for this room" : "You are already in tomorrow's matching for this room";
+// The screens say "tonight" before 20:00 (Taipei), "tomorrow" after it, and the name of the day between
+// midnight and 05:00; the run follows the clock.
+const NEXT = nextMatching();
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WHEN = NEXT.when === "weekday" ? `on ${DAYS[NEXT.weekday]}` : NEXT.when;
+const JOIN = `Join the matching ${WHEN}`;
+const FINDING = `We'll find your group ${WHEN}`;
+const ALREADY_IN = `You are already in the matching ${WHEN} for this room`;
 const SERVER_DIR = `${ROOT}server`;
 const SHOTS = `${ROOT}docs/screenshots`;
 const PORT = 3199;
@@ -298,15 +301,24 @@ async function main(): Promise<void> {
     await b.waitForText("On your own");
   });
 
-  await check("a second room can be joined together with a friend", async () => {
+  await check("a second room can be joined with a friend's student ID, which does not count before the friend agrees", async () => {
     await b.click("Join another room");
     await b.click("Meet friends");
     await b.click("Café");
-    await b.waitForText("Bring a friend (optional)");
+    await b.waitForText("You end up in the same group if your friend enters yours too");
     await b.type('input[name="friendStudentId"]', "b00000001");
     await b.click(JOIN);
-    await b.waitForText("Together with b00000001");
+    await b.waitForText("Waiting for b00000001 to enter your student ID");
     await shot("08-waiting");
+  });
+
+  await check("once the friend enters this student's ID for the same room, the two wait together", async () => {
+    const mei = otherApis.get("b00000001")!;
+    const cafe = (await mei("GET", "/options")).rooms.find((room: any) => room.nameEn === "Café");
+    await mei("POST", `/rooms/${cafe.id}/requests`, { friendStudentId: ME });
+    await b.goto(`${BASE}/waiting`);
+    await b.waitForText("Together with b00000001");
+    if (await b.hasText("Waiting for b00000001")) throw new Error("still shown as not agreed");
   });
 
   await check("a room the student already waits in is marked, and joining twice is not offered", async () => {
@@ -509,7 +521,7 @@ async function main(): Promise<void> {
     if (!/403.*account_suspended/.test(res)) throw new Error(`answer: ${res}`);
   });
 
-  await check("the café request is still waiting, because nobody else joined that room", async () => {
+  await check("the café request is still waiting, because two students are not enough for a group", async () => {
     await b.goto(`${BASE}/waiting`);
     await b.waitForText("Café");
     if (await b.hasText("Night market")) throw new Error("the matched request is still listed as waiting");
