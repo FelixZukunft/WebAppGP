@@ -33,6 +33,7 @@ import { Router } from "express";
 import { isAdminEmail, requireAdmin } from "../auth";
 import { isUniqueViolation, prisma } from "../db";
 import { HttpError, parseId, parseInput, sendData } from "../http";
+import type { GroupNotifier } from "../matching/notify";
 import { runMatching } from "../matching/run";
 import { disconnectUser } from "../realtime";
 
@@ -59,7 +60,7 @@ async function recentActions(take: number): Promise<AdminActionEntry[]> {
   }));
 }
 
-export function adminRoutes(): Router {
+export function adminRoutes(notifyGroups?: GroupNotifier): Router {
   const router = Router();
   router.use(requireAdmin);
 
@@ -319,7 +320,7 @@ export function adminRoutes(): Router {
 
   router.post("/matching", async (req, res) => {
     const { note } = parseInput(runMatchingInput, req.body);
-    const summary = await runMatching();
+    const summary = await runMatching(notifyGroups);
     const formed = summary.reduce((sum, room) => sum + room.groupsFormed, 0);
     await log(res.locals.userId, "run_matching", "system", null, note || `${formed} groups formed`);
     sendData(res, summary);

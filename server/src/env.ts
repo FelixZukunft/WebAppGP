@@ -41,6 +41,9 @@ export const env = {
   isTest,
   isProduction,
   port: Number(process.env.PORT ?? 3000),
+  // the address students open, for the link in the "your group is ready" email. Online, Render sets
+  // RENDER_EXTERNAL_URL by itself (https://<name>.onrender.com); PUBLIC_URL overrides it, for example for an own domain.
+  publicUrl: (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${Number(process.env.PORT ?? 3000)}`).replace(/\/+$/, ""),
   // the tests run against their own database, so they can never wipe real data
   databaseUrl: isTest ? required("TEST_DATABASE_URL") : required("DATABASE_URL"),
   sessionSecret: required("SESSION_SECRET"),

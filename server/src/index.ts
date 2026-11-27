@@ -5,6 +5,7 @@ import cron from "node-cron";
 import { createApp } from "./app";
 import { env } from "./env";
 import { createMailer } from "./mail";
+import { groupReadyNotifier } from "./matching/notify";
 import { runMatching } from "./matching/run";
 import { startRealtime } from "./realtime";
 
@@ -34,7 +35,7 @@ cron.schedule(
   `${Number(minute)} ${Number(hour)} * * *`,
   async () => {
     try {
-      const summary = await runMatching();
+      const summary = await runMatching(groupReadyNotifier(mailer));
       console.log("[matching]", JSON.stringify(summary));
     } catch (error) {
       console.error("[matching] failed", error);
