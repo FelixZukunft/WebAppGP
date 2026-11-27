@@ -17,7 +17,7 @@
 //   D. seat the students: friend pairs first, then always the student who fits best into one of the groups (fillSeats)
 //   E. a group that breaks a hard rule because a blocked pair left a seat empty is not formed; its members wait
 
-import { GROUP_MAX_SIZE, GROUP_MIN_SIZE, type StudentType } from "@buju/shared";
+import { GROUP_MAX_SIZE, GROUP_MIN_SIZE, type Goal, type LanguageLevel, type StudentType } from "@buju/shared";
 
 export type Candidate = {
   requestId: number;
@@ -29,6 +29,10 @@ export type Candidate = {
   learningLanguages: string[];
   interestIds: number[];
   waitingSince: Date;
+  /** the level of each language being learned, by language code */
+  learningLevels?: Record<string, LanguageLevel>;
+  /** what the student is on BUJIU for */
+  goal?: Goal;
   /** students this one must not be grouped with: blocked by them, or who blocked them */
   avoidUserIds?: number[];
 };
@@ -203,8 +207,8 @@ export function fillSeats(pool: Candidate[], plan: SeatPlan[]): Candidate[][] {
   return groups.map((g) => g.members);
 }
 
-/** The whole matching for one room. */
-export function formGroups(candidates: Candidate[]): MatchingResult {
+/** Steps A to C for one room: who takes part tonight, and how many seats of each kind every group gets. */
+export function planRoom(candidates: Candidate[]): { ordered: Candidate[]; pool: Candidate[]; plan: SeatPlan[] | null } {
   const longestWaitingFirst = [...candidates].sort(
     (a, b) => a.waitingSince.getTime() - b.waitingSince.getTime() || a.requestId - b.requestId,
   );
@@ -226,11 +230,16 @@ export function formGroups(candidates: Candidate[]): MatchingResult {
     const leavingIds = new Set([leaving.userId, partner.get(leaving.userId)]);
     pool = trimToBalance(pool.filter((c) => !leavingIds.has(c.userId)));
   }
+  return { ordered: longestWaitingFirst, pool, plan };
+}
 
-  if (!plan) return { groups: [], stillWaiting: longestWaitingFirst };
+/** The whole matching for one room. */
+export function formGroups(candidates: Candidate[]): MatchingResult {
+  const { ordered, pool, plan } = planRoom(candidates);
+  if (!plan) return { groups: [], stillWaiting: ordered };
 
   // step E: only groups that keep every hard rule are formed
   const groups = fillSeats(pool, plan).filter(isValidGroup);
   const placed = new Set(groups.flat().map((c) => c.userId));
-  return { groups, stillWaiting: longestWaitingFirst.filter((c) => !placed.has(c.userId)) };
+  return { groups, stillWaiting: ordered.filter((c) => !placed.has(c.userId)) };
 }
