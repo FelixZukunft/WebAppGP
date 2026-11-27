@@ -20,9 +20,12 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Admin page for the team (`ADMIN_STUDENT_IDS`): reports, suspensions, groups, rooms, matching, decision log | runs |
 | Meetup plan: options to vote on, the proposer fixes one, "I'm in", "did we meet?" and "would you come again?" | runs |
 | Ready for free hosting: health check, matching by an outside timer, login emails through Apps Script | runs (see `DEPLOY.md`) |
-| Emails to group members, English/Chinese switch | not built yet |
+| Email to every member when the matching formed their group | runs |
+| Notice after three evenings without a group, with the busiest other room to try | runs |
+| Deleting the account (reports and blocks stay on record under the student ID) | runs |
+| English/Chinese switch on every student screen (sign-in and profile page); the admin page stays English | runs; the Chinese is to be read by a native speaker |
 
-Checked by 32 automated tests against a real PostgreSQL database and by a browser run of 23 steps (see "Tests").
+Checked by 95 automated tests against a real PostgreSQL database and by a browser run of 40 steps (see "Tests").
 
 <p>
   <img src="docs/screenshots/01-sign-in.png" width="190" alt="Sign-in screen">
@@ -39,7 +42,7 @@ You need Node.js 22 or newer and Docker.
 cp .env.example .env      # then put a long random string into SESSION_SECRET
 npm install
 npm run db:up             # PostgreSQL 16 in Docker
-npm run db:migrate        # creates the eleven tables
+npm run db:migrate        # creates the seventeen tables
 npm run db:seed           # fills the interests and the starter rooms
 npm run dev               # API on http://localhost:3000, website on http://localhost:5173
 ```
@@ -50,6 +53,7 @@ Open http://localhost:5173 (best at phone width).
 - **Signing in while developing:** type anything that looks like a student ID, for example `b12345678`. No email is sent unless SMTP settings are in `.env`; the code is printed in the terminal of the server instead.
 - **Real emails:** fill in the `SMTP_...` lines in `.env` (`.env.example` shows how with a Gmail account), then run `npm run mail:test -- <your student ID>` and look in your NTU inbox and junk folder. The server checks the mail login when it starts and says so in the terminal. In production (`NODE_ENV=production`) it refuses to start without SMTP settings. One student ID gets at most one code per minute.
 - **Trying the matching:** sign in with a few student IDs (at least one local and two international students, or the other way round), let each join the same room, then run `npm run match`. It does right now what the server does on its own at 20:00.
+- **Pilot numbers:** `npm run pilot` counts sign-ups, groups, meetup plans, "I'm in" answers, "did we meet?" and "would you come again?" from the database; test accounts and the team are left out.
 - **One server, as in production:** `npm run build && npm start` serves the website and the API together on http://localhost:3000.
 
 ## Online
@@ -60,8 +64,9 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 ## Tests
 
 ```bash
-npm test                  # 32 tests: the API against a real test database, and the matching rules
-npm run check:browser     # 23 steps in a real headless Chrome; needs Google Chrome
+npm test                  # 95 tests: the API against a real test database, and the matching rules
+npm run check:browser     # 40 steps in a real headless Chrome; needs Google Chrome
+npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
 ```
 
 `npm run check:browser` starts its own server and its own empty database, plays one student on a phone-sized screen from sign-in to the group page, and writes the screenshots to `docs/screenshots/`. The other students in those screenshots are test accounts that the script signs up through the same API.
@@ -71,8 +76,8 @@ npm run check:browser     # 23 steps in a real headless Chrome; needs Google Chr
 ```
 shared/   what both sides agree on: fixed lists, input rules (Zod), the shapes of the API answers
 server/   Node.js + Express + Prisma
-  prisma/schema.prisma      the eleven tables
-  src/routes/               one file per area: signIn, me, rooms, groups
+  prisma/schema.prisma      the seventeen tables
+  src/routes/               one file per area: signIn, me, rooms, groups, messages, safety, meetups, admin, system
   src/matching/rules.ts     the matching rules as plain functions (no database)
   src/matching/run.ts       reads who is waiting, forms the groups, saves them
   test/                     API tests and matching tests

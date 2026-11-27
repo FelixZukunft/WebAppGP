@@ -1,24 +1,65 @@
 // Rooms and join requests: GET /rooms, POST /rooms/:id/requests, DELETE /requests/:id.
-import { MATCHING_TIME, emailForStudentId, joinRequestInput, studentIdFromEmail, type MyRequest } from "@buju/shared";
+import {
+  MATCHING_TIME,
+  NOTICE_AFTER_EVENINGS,
+  emailForStudentId,
+  eveningsWaited,
+  joinRequestInput,
+  studentIdFromEmail,
+  type MyRequest,
+  type RoomSuggestion,
+  type RoomType,
+} from "@buju/shared";
 import { Router } from "express";
 import { isUniqueViolation, prisma } from "../db";
 import { HttpError, parseId, parseInput, sendData } from "../http";
 import { loadMe } from "../profile";
 
-function toMyRequest(request: { id: number; createdAt: Date; friend: { email: string } | null }): MyRequest {
+function toMyRequest(
+  request: { id: number; createdAt: Date; friend: { email: string } | null },
+  busierRoom: RoomSuggestion | null = null,
+): MyRequest {
+  const evenings = eveningsWaited(request.createdAt);
   return {
     id: request.id,
     status: "waiting",
     createdAt: request.createdAt.toISOString(),
     friendStudentId: request.friend ? studentIdFromEmail(request.friend.email) : null,
     matchingAt: MATCHING_TIME,
+    eveningsWaited: evenings,
+    tryRoom: evenings >= NOTICE_AFTER_EVENINGS ? busierRoom : null,
   };
+}
+
+type RoomWithMyRequest = { id: number; type: RoomType; nameEn: string; nameZh: string; requests: { createdAt: Date }[] };
+
+/**
+ * For the notice after three evenings without a group: the active room with the most other students waiting,
+ * among the rooms this student is not waiting in. Null if no such room has anyone waiting.
+ */
+async function busiestOtherRoom(userId: number, rooms: RoomWithMyRequest[]): Promise<RoomSuggestion | null> {
+  const counts = await prisma.matchRequest.groupBy({
+    by: ["roomId"],
+    where: { status: "waiting", userId: { not: userId } },
+    _count: { _all: true },
+  });
+  const waitingIn = new Map(counts.map((count) => [count.roomId, count._count._all]));
+  let best: RoomSuggestion | null = null;
+  for (const room of rooms) {
+    if (room.requests.length > 0) continue; // the student waits here already
+    const waiting = waitingIn.get(room.id) ?? 0;
+    if (waiting > 0 && (best === null || waiting > best.waiting)) {
+      best = { id: room.id, type: room.type, nameEn: room.nameEn, nameZh: room.nameZh, waiting };
+    }
+  }
+  return best;
 }
 
 export function roomRoutes(): Router {
   const router = Router();
 
-  // All rooms, each with the student's own waiting request if there is one.
+  // All rooms, each with the student's own waiting request if there is one. A request that has waited three
+  // evenings also names a busier room to try.
   router.get("/rooms", async (_req, res) => {
     const userId: number = res.locals.userId;
     const rooms = await prisma.room.findMany({
@@ -26,6 +67,9 @@ export function roomRoutes(): Router {
       orderBy: { sortOrder: "asc" },
       include: { requests: { where: { userId, status: "waiting" }, include: { friend: true } } },
     });
+    // only a student who has waited three evenings somewhere needs the extra query
+    const overdue = rooms.some((room) => room.requests[0] && eveningsWaited(room.requests[0].createdAt) >= NOTICE_AFTER_EVENINGS);
+    const busierRoom = overdue ? await busiestOtherRoom(userId, rooms) : null;
     sendData(
       res,
       rooms.map((room) => ({
@@ -33,7 +77,7 @@ export function roomRoutes(): Router {
         type: room.type,
         nameEn: room.nameEn,
         nameZh: room.nameZh,
-        myRequest: room.requests[0] ? toMyRequest(room.requests[0]) : null,
+        myRequest: room.requests[0] ? toMyRequest(room.requests[0], busierRoom) : null,
       })),
     );
   });

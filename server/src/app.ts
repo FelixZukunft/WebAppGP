@@ -9,6 +9,7 @@ import { requireUser } from "./auth";
 import { env } from "./env";
 import { errorHandler, notFound } from "./http";
 import type { Mailer } from "./mail";
+import { groupReadyNotifier } from "./matching/notify";
 import { groupRoutes } from "./routes/groups";
 import { meRoutes } from "./routes/me";
 import { messageRoutes } from "./routes/messages";
@@ -61,8 +62,11 @@ export function createApp(options: {
     },
   });
 
+  // whoever starts the matching (the outside timer or the team), the members of new groups get an email
+  const notifyGroups = groupReadyNotifier(options.mailer);
+
   const api = Router();
-  api.use(systemRoutes());
+  api.use(systemRoutes(notifyGroups));
   api.use(signInRoutes(options.mailer, signInLimiter, options.codeCooldownSeconds ?? env.codeCooldownSeconds, options.testAccounts ?? env.testAccounts)); // the only routes without a session
   api.use(requireUser); // everything below needs the session cookie
   api.use(meRoutes());
@@ -71,7 +75,7 @@ export function createApp(options: {
   api.use(messageRoutes(sendLimiter));
   api.use(safetyRoutes());
   api.use(meetupRoutes());
-  api.use("/admin", adminRoutes()); // the BUJIU team only (ADMIN_STUDENT_IDS)
+  api.use("/admin", adminRoutes(notifyGroups)); // the BUJIU team only (ADMIN_STUDENT_IDS)
   api.use(notFound);
   app.use("/api", api);
 

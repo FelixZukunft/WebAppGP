@@ -3,10 +3,14 @@ import type { ProfileInput } from "@buju/shared";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import type { GroupReadyInfo } from "../src/mail";
 import { ROOMS, seedBaseData } from "../src/seedData";
 
 /** Instead of sending email, the tests keep the last code per address here. */
 export const sentCodes = new Map<string, string>();
+
+/** The "your group is ready" emails the app would have sent, in order. */
+export const sentGroupMails: ({ email: string } & GroupReadyInfo)[] = [];
 
 export const app = createApp({
   rateLimits: false,
@@ -14,6 +18,9 @@ export const app = createApp({
   mailer: {
     async sendLoginCode(email, code) {
       sentCodes.set(email, code);
+    },
+    async sendGroupReady(email, group) {
+      sentGroupMails.push({ email, ...group });
     },
   },
 });
@@ -25,6 +32,7 @@ export async function resetDatabase(): Promise<void> {
               "user_interests", "user_languages", "users", "email_codes" RESTART IDENTITY CASCADE`,
   );
   sentCodes.clear();
+  sentGroupMails.length = 0;
   // rooms added by an admin test go again; the starter rooms are switched on again by the seed
   await prisma.room.deleteMany({ where: { nameEn: { notIn: ROOMS.map((room) => room.nameEn) } } });
   await seedBaseData(prisma);

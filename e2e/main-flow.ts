@@ -11,9 +11,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { config } from "dotenv";
 import pg from "pg";
+import { matchingIsTonight } from "@buju/shared";
 import { Browser } from "./cdp";
 
 const ROOT = new URL("..", import.meta.url).pathname;
+
+// The screens say "tonight" before 20:00 (Taipei) and "tomorrow" after it; the run follows the clock.
+const TONIGHT = matchingIsTonight();
+const JOIN = TONIGHT ? "Join tonight's matching" : "Join tomorrow's matching";
+const FINDING = TONIGHT ? "We'll find your group tonight" : "We'll find your group tomorrow evening";
+const ALREADY_IN = TONIGHT ? "You are already in tonight's matching for this room" : "You are already in tomorrow's matching for this room";
 const SERVER_DIR = `${ROOT}server`;
 const SHOTS = `${ROOT}docs/screenshots`;
 const PORT = 3199;
@@ -32,6 +39,7 @@ const serverEnv = {
   NODE_ENV: "development",
   // never send real mail to the test accounts, even when .env has SMTP settings: the codes are read from the log
   SMTP_HOST: "",
+  MAIL_WEBHOOK_URL: "",
   LOGIN_CODE_COOLDOWN_SECONDS: "0",
   ADMIN_STUDENT_IDS: "t00000001", // the student the browser plays is also on the team, to check the admin page
 };
@@ -42,6 +50,17 @@ async function sql(statement: string): Promise<void> {
   const admin = new URL(mainDatabase);
   admin.pathname = "/postgres";
   const client = new pg.Client({ connectionString: admin.href });
+  await client.connect();
+  try {
+    await client.query(statement);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Runs one statement inside the throwaway database. Only the three-evenings step uses it: time cannot be waited for. */
+async function sqlInCheckDatabase(statement: string): Promise<void> {
+  const client = new pg.Client({ connectionString: checkDatabase.href });
   await client.connect();
   try {
     await client.query(statement);
@@ -247,7 +266,7 @@ async function main(): Promise<void> {
 
   await check("saving the profile opens the first filter screen", async () => {
     await b.click("Save and find a group");
-    await b.waitForText("What are you looking for?");
+    await b.waitForText("what are you looking for?");
     await b.waitForText("Hi Jonas");
     await shot("05-filter-kind");
   });
@@ -259,23 +278,23 @@ async function main(): Promise<void> {
     await shot("06-filter-rooms");
   });
 
-  await check("a tap on a room opens the sheet to join tonight's matching", async () => {
+  await check("a tap on a room opens the sheet to join the next matching", async () => {
     await b.click("Night market");
-    await b.waitForText("Join tonight's matching");
+    await b.waitForText(JOIN);
     await shot("07-join-sheet");
   });
 
   await check("a friend who has no account is refused", async () => {
     await b.type('input[name="friendStudentId"]', "b99999999");
-    await b.click("Join tonight's matching");
+    await b.click(JOIN);
     await b.waitForText("Your friend has to sign in to BUJIU once");
   });
 
   await check("joining leads to 'matching in progress'", async () => {
     await b.type('input[name="friendStudentId"]', "");
     await b.eval(`(() => { const el = document.querySelector('input[name="friendStudentId"]'); el.focus(); el.select(); document.execCommand("delete"); })()`);
-    await b.click("Join tonight's matching");
-    await b.waitForText("We'll find your group tonight.");
+    await b.click(JOIN);
+    await b.waitForText(FINDING);
     await b.waitForText("On your own");
   });
 
@@ -285,7 +304,7 @@ async function main(): Promise<void> {
     await b.click("Café");
     await b.waitForText("Bring a friend (optional)");
     await b.type('input[name="friendStudentId"]', "b00000001");
-    await b.click("Join tonight's matching");
+    await b.click(JOIN);
     await b.waitForText("Together with b00000001");
     await shot("08-waiting");
   });
@@ -295,8 +314,8 @@ async function main(): Promise<void> {
     await b.waitForText("waiting");
     await shot("09-rooms-waiting");
     await b.click("Night market");
-    await b.waitForText("You are already in tonight's matching for this room");
-    if (await b.hasText("Join tonight's matching")) throw new Error("the join button is still offered");
+    await b.waitForText(ALREADY_IN);
+    if (await b.hasText(JOIN)) throw new Error("the join button is still offered");
   });
 
   await check("the language rooms are listed on their own screen", async () => {
@@ -316,6 +335,13 @@ async function main(): Promise<void> {
     matchingOutput = execFileSync("npx", ["tsx", "src/matching/cli.ts"], { cwd: SERVER_DIR, env: serverEnv, encoding: "utf8" });
     writeFileSync(`${SHOTS}/matching-run.txt`, matchingOutput);
     if (!/Night market.*\b9\b.*\b2\b.*\b9\b.*\b0\b/.test(matchingOutput)) throw new Error(`unexpected result:\n${matchingOutput}`);
+  });
+
+  await check("every student in a new group is told by email, with a link to the groups page", async () => {
+    // no mail server in this run: the mails are printed, like the login codes
+    const mails = matchingOutput.match(/group-ready mail for [a-z]\d{8}@ntu\.edu\.tw: Night market, \d students, http\S+\/groups/g) ?? [];
+    if (mails.length !== 9) throw new Error(`${mails.length} group-ready mails instead of 9:\n${matchingOutput}`);
+    if (!mails.some((mail) => mail.includes(`${ME}@ntu.edu.tw`))) throw new Error("no mail for the student in the browser");
   });
 
   await check("the group page shows the group, with public profile fields only", async () => {
@@ -404,7 +430,7 @@ async function main(): Promise<void> {
       const plan = (await api("GET", `/groups/${group.id}/meetups`)).meetups[0];
       await api("PUT", `/meetups/${plan.id}/votes`, { optionIds: [plan.options[0].id] });
     }
-    await b.waitForText("voted · 2 options");
+    await b.waitForText("voted, 2 options");
   });
 
   await check("the proposer ticks an option, fixes the one with most votes, and says I'm in", async () => {
@@ -489,6 +515,23 @@ async function main(): Promise<void> {
     if (await b.hasText("Night market")) throw new Error("the matched request is still listed as waiting");
   });
 
+  await check("after three evenings without a group, the waiting screen says so and names a room where students wait", async () => {
+    // another student joins the Beach room, and the café request is made three days older
+    const yuTing = otherApis.get("b00000002")!;
+    const beach = (await yuTing("GET", "/options")).rooms.find((room: any) => room.nameEn === "Beach");
+    await yuTing("POST", `/rooms/${beach.id}/requests`, {});
+    await sqlInCheckDatabase(
+      `UPDATE match_requests SET created_at = created_at - interval '3 days'
+       WHERE status = 'waiting' AND user_id = (SELECT id FROM users WHERE email = '${ME}@ntu.edu.tw')`,
+    );
+    await b.goto(`${BASE}/waiting`);
+    await b.waitForText("3 evenings without a group here.");
+    await b.waitForText("has 1 student waiting right now");
+    await shot("21-long-wait");
+    await b.click("Join Beach too");
+    await b.waitForText("What are you up for?");
+  });
+
   await check("the saved profile is shown again after a reload", async () => {
     await b.goto(`${BASE}/profile`);
     await b.waitForText("Signed in as t00000001");
@@ -505,9 +548,72 @@ async function main(): Promise<void> {
     await b.viewport(390, 844, true);
   });
 
+  await check("the switch on the profile page puts every screen into Chinese, and back into English", async () => {
+    await b.goto(`${BASE}/profile`);
+    await b.click("中文");
+    await b.waitForText("你的個人檔案");
+    await b.waitForText("我的母語");
+    await shot("23-profile-zh", true);
+    await b.goto(`${BASE}/`); // the choice is remembered across pages
+    await b.waitForText("你想找什麼");
+    await shot("24-match-zh");
+    await b.goto(`${BASE}/waiting`);
+    await b.waitForText("你正在等待");
+    await b.waitForText("個晚上，還沒有小組");
+    await shot("25-waiting-zh");
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("你的小組");
+    await shot("26-groups-zh", true);
+    await b.click("打開小組聊天室");
+    await b.waitForText("傳送");
+    await b.waitForText("部分字眼已隱藏");
+    await shot("27-chat-zh");
+    await b.goto(`${BASE}/profile`);
+    await b.click("English");
+    await b.waitForText("Your profile");
+  });
+
+  await check("deleting the account asks first and says what goes and what stays", async () => {
+    await b.goto(`${BASE}/profile`);
+    await b.click("Delete my account");
+    await b.waitForText("Delete your account?");
+    await b.waitForText("Blocks and reports stay on record under your student ID");
+    await shot("22-delete-account");
+    await b.click("Keep my account");
+    if (await b.hasText("Delete your account?")) throw new Error("the sheet did not close");
+    const name = await b.eval<string>(`document.querySelector('input[name="displayName"]').value`);
+    if (name !== "Jonas") throw new Error("the profile changed although the account was kept");
+  });
+
+  await check("after deleting, the student is signed out, has left the group, and starts again with an empty profile", async () => {
+    await b.click("Delete my account");
+    await b.click("Yes, delete my account");
+    await b.waitForText("Sign in with your NTU student ID");
+    // the others no longer see the deleted student in the group
+    const group = (await otherApis.get("b00000002")!("GET", "/groups"))[0];
+    if (group.members.some((member: any) => member.displayName === "Jonas")) throw new Error("the deleted student is still a member");
+    // the same student ID signs in again: same account, nothing in it
+    await b.type('input[name="studentId"]', ME);
+    await b.click("Send my code");
+    await b.waitForText("Enter the 6-digit code");
+    await b.type('input[name="code"]', await loginCodeFor(ME));
+    await b.click("Sign in");
+    await b.waitForText("Tell us a bit about you");
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("Tell us a bit about you"); // without a profile every address leads to the profile
+  });
+
   await check("signing out leads back to the sign-in screen", async () => {
     await b.goto(`${BASE}/profile`);
     await b.click("Sign out");
+    await b.waitForText("Sign in with your NTU student ID");
+  });
+
+  await check("the sign-in screen has the language switch too", async () => {
+    await b.click("中文");
+    await b.waitForText("用台大學號登入");
+    await shot("28-sign-in-zh");
+    await b.click("English");
     await b.waitForText("Sign in with your NTU student ID");
   });
 

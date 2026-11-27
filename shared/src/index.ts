@@ -98,6 +98,26 @@ export const ROOM_TYPES = ["language", "interest"] as const;
 
 /** When the nightly matching runs (Taipei time). */
 export const MATCHING_TIME = "20:00";
+/** After this many evenings without a group, a waiting student is pointed to a busier room. */
+export const NOTICE_AFTER_EVENINGS = 3;
+
+/** How many times the matching has run since a request was made (the request is still waiting). */
+export function eveningsWaited(createdAt: Date, now: Date = new Date()): number {
+  const [hour, minute] = MATCHING_TIME.split(":").map(Number) as [number, number];
+  const day = 24 * 60 * 60 * 1000;
+  // Taipei is UTC+8 all year (no summer time), so the matching is at the same UTC time every day
+  const matchingIntoUtcDay = ((hour - 8) * 60 + minute) * 60 * 1000;
+  const runsUntil = (moment: Date) => Math.floor((moment.getTime() - matchingIntoUtcDay) / day);
+  return Math.max(0, runsUntil(now) - runsUntil(createdAt));
+}
+/** True while today's matching is still ahead (before 20:00 in Taipei); after it, the next one is tomorrow. */
+export function matchingIsTonight(now: Date = new Date()): boolean {
+  const [hour, minute] = MATCHING_TIME.split(":").map(Number) as [number, number];
+  const day = 24 * 60 * 60 * 1000;
+  // Taipei is UTC+8 all year, so the time of day there is the UTC time plus eight hours
+  const intoTaipeiDay = (((now.getTime() + 8 * 60 * 60 * 1000) % day) + day) % day;
+  return intoTaipeiDay < (hour * 60 + minute) * 60 * 1000;
+}
 export const GROUP_MIN_SIZE = 3;
 export const GROUP_MAX_SIZE = 6;
 
@@ -379,12 +399,19 @@ export type Me = {
 
 export type Interest = { id: number; nameEn: string; nameZh: string };
 
+/** Another room with students waiting, offered after NOTICE_AFTER_EVENINGS evenings without a group. */
+export type RoomSuggestion = { id: number; type: RoomType; nameEn: string; nameZh: string; waiting: number };
+
 export type MyRequest = {
   id: number;
   status: "waiting";
   createdAt: string;
   friendStudentId: string | null;
   matchingAt: string;
+  /** how many times the matching has run since the request was made */
+  eveningsWaited: number;
+  /** from the third evening on: the other room with the most students waiting, if there is one */
+  tryRoom: RoomSuggestion | null;
 };
 
 export type Room = {

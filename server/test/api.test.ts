@@ -74,7 +74,7 @@ describe("sign-in with a code", () => {
   });
 
   it("stops answering sign-in calls after 10 tries from one address", async () => {
-    const limited = createApp({ mailer: { async sendLoginCode() {} }, codeCooldownSeconds: 0 }); // rate limits on, as in production
+    const limited = createApp({ mailer: { async sendLoginCode() {}, async sendGroupReady() {} }, codeCooldownSeconds: 0 }); // rate limits on, as in production
     for (let call = 1; call <= 10; call++) {
       await request(limited).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
     }
@@ -83,7 +83,7 @@ describe("sign-in with a code", () => {
   });
 
   it("sends at most one code per student ID and minute", async () => {
-    const waiting = createApp({ rateLimits: false, mailer: { async sendLoginCode() {} } }); // the 60-second wait, as in production
+    const waiting = createApp({ rateLimits: false, mailer: { async sendLoginCode() {}, async sendGroupReady() {} } }); // the 60-second wait, as in production
     await request(waiting).post("/api/login-codes").send({ studentId: "b12345678" }).expect(201);
     const again = await request(waiting).post("/api/login-codes").send({ studentId: "b12345678" }).expect(429);
     expect(again.body.error.code).toBe("code_recently_sent");
@@ -103,6 +103,7 @@ describe("sign-in with a code", () => {
         async sendLoginCode() {
           throw new Error("SMTP refused");
         },
+        async sendGroupReady() {},
       },
     });
     const res = await request(broken).post("/api/login-codes").send({ studentId: "b12345678" }).expect(502);

@@ -200,6 +200,20 @@ export function useSignOut() {
   });
 }
 
+/** Deletes the account for good and lands on the sign-in screen, like signing out. */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => call<void>("DELETE", "/me"),
+    onSuccess: () => {
+      closeLiveConnection();
+      // "nobody is signed in" switches the app to the sign-in screen; then forget everything else that was loaded
+      queryClient.setQueryData(["me"], null);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+    },
+  });
+}
+
 export function useSaveProfile() {
   const queryClient = useQueryClient();
   return useMutation({

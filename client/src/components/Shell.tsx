@@ -2,6 +2,7 @@
 // with the three entries of the wireframes (groups, filter, profile).
 import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
+import { useT } from "../i18n";
 import { IconFilter, IconGroups, IconProfile } from "./ui";
 
 export function Shell({ children, showNav: wantsNav = true }: { children: ReactNode; showNav?: boolean }) {
@@ -18,19 +19,20 @@ export function Shell({ children, showNav: wantsNav = true }: { children: ReactN
 
 function BottomNav() {
   const { pathname } = useLocation();
+  const t = useT();
   const entries = [
-    { to: "/groups", label: "Groups", icon: <IconGroups />, active: pathname.startsWith("/groups") },
+    { to: "/groups", label: t("Groups"), icon: <IconGroups />, active: pathname.startsWith("/groups") },
     {
       to: "/",
-      label: "Match",
+      label: t("Match"),
       icon: <IconFilter />,
       active: pathname === "/" || pathname.startsWith("/match") || pathname.startsWith("/waiting"),
     },
-    { to: "/profile", label: "Profile", icon: <IconProfile />, active: pathname.startsWith("/profile") },
+    { to: "/profile", label: t("Profile"), icon: <IconProfile />, active: pathname.startsWith("/profile") },
   ];
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("Main")}
       className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] px-4 pb-[max(14px,env(safe-area-inset-bottom))]"
     >
       {/* outer radius 26px, padding 6px, so the entries inside get 20px */}
@@ -55,12 +57,9 @@ function BottomNav() {
 }
 
 /** The title block at the top of a screen. */
-export function ScreenTitle(props: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function ScreenTitle(props: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-6">
-      {props.eyebrow && (
-        <p className="mb-1 text-[13px] font-semibold tracking-wide text-lantern uppercase">{props.eyebrow}</p>
-      )}
       <h1 className="text-[28px] leading-tight font-bold">{props.title}</h1>
       {props.children && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{props.children}</p>}
     </header>

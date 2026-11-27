@@ -68,12 +68,12 @@ describe("languages and learning goals", () => {
 });
 
 describe("test accounts", () => {
-  const withTestAccounts = createApp({ mailer: { async sendLoginCode() {} }, rateLimits: false, testAccounts: true });
+  const withTestAccounts = createApp({ mailer: { async sendLoginCode() {}, async sendGroupReady() {} }, rateLimits: false, testAccounts: true });
   const withoutTestAccounts = createApp({
     rateLimits: false,
     testAccounts: false,
     codeCooldownSeconds: 0,
-    mailer: { async sendLoginCode() {} },
+    mailer: { async sendLoginCode() {}, async sendGroupReady() {} },
   });
 
   it("z00000002 signs in with code 2, without any email or stored code", async () => {

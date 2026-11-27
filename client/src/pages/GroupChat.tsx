@@ -9,17 +9,19 @@ import { MeetupPanel } from "../components/MeetupPanel";
 import { SafetySheet, Sheet, type SafetyTarget } from "../components/SafetySheet";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { Avatar, Button, ErrorNote, IconBack } from "../components/ui";
+import { useLanguage, useNames, useT } from "../i18n";
 
 export function GroupChat({ me }: { me: Me }) {
   const groupId = Number(useParams().id);
   const group = useGroup(groupId);
+  const t = useT();
 
-  if (group.isPending) return <p className="text-ink-soft">Loading…</p>;
+  if (group.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
   if (group.error) {
     return (
       <>
         <BackLink />
-        <ErrorNote>{group.error.message}</ErrorNote>
+        <ErrorNote>{t(group.error.message)}</ErrorNote>
       </>
     );
   }
@@ -27,9 +29,10 @@ export function GroupChat({ me }: { me: Me }) {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/groups" className="-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 text-[15px] font-semibold text-ink-soft">
-      <IconBack /> Groups
+      <IconBack /> {t("Groups")}
     </Link>
   );
 }
@@ -44,6 +47,9 @@ function Chat({ group, me }: { group: Group; me: Me }) {
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [showMembers, setShowMembers] = useState(false);
   const blocked = new Set(group.members.filter((m) => m.blockedByMe).map((m) => m.userId));
+  const t = useT();
+  const names = useNames();
+  const { lang } = useLanguage();
 
   // jump to the newest message when the chat opens and whenever one arrives
   useLayoutEffect(() => {
@@ -58,10 +64,10 @@ function Chat({ group, me }: { group: Group; me: Me }) {
       >
         <BackLink />
         <RoomArt room={group.room} size={40} />
-        <button type="button" onClick={() => setShowMembers(true)} className="min-w-0 flex-1 text-left" aria-label="Members and safety">
-          <h1 className="truncate text-lg leading-tight font-bold">{group.room.nameEn}</h1>
+        <button type="button" onClick={() => setShowMembers(true)} className="min-w-0 flex-1 text-left" aria-label={t("Members and safety")}>
+          <h1 className="truncate text-lg leading-tight font-bold">{names(group.room).main}</h1>
           <p className="truncate text-sm text-ink-soft">
-            {group.members.map((m) => (m.isMe ? "you" : m.displayName)).join(", ")} ›
+            {group.members.map((m) => (m.isMe ? t("you") : m.displayName)).join(lang === "zh" ? "、" : ", ")} ›
           </p>
         </button>
       </header>
@@ -75,17 +81,19 @@ function Chat({ group, me }: { group: Group; me: Me }) {
             disabled={messages.isFetchingNextPage}
             className="mx-auto mb-4 block min-h-11 rounded-full border border-line-strong px-4 text-sm font-semibold"
           >
-            {messages.isFetchingNextPage ? "Loading…" : "Show earlier messages"}
+            {messages.isFetchingNextPage ? t("Loading…") : t("Show earlier messages")}
           </button>
         )}
-        {messages.isPending && <p className="text-ink-soft">Loading messages…</p>}
-        {messages.error && <ErrorNote>{messages.error.message}</ErrorNote>}
+        {messages.isPending && <p className="text-ink-soft">{t("Loading messages…")}</p>}
+        {messages.error && <ErrorNote>{t(messages.error.message)}</ErrorNote>}
         {messages.data && list.length === 0 && (
           <div className="rounded-[var(--radius-inner)] bg-peach-soft px-4 py-4 text-[15px] leading-relaxed">
-            <p className="font-semibold">Say hi to your group 👋</p>
+            <p className="font-semibold">{t("Say hi to your group 👋")}</p>
             <p className="mt-1 text-ink-soft">
-              Tell the others what you like about {group.room.nameEn.toLowerCase()}, and find a time that works for everyone.
-              Be kind: offensive words are hidden automatically. Tap someone's message to report or block them.
+              {t(
+                "Tell the others what you like about {room}, and find a time that works for everyone. Be kind: offensive words are hidden automatically. Tap someone's message to report or block them.",
+                { room: lang === "zh" ? group.room.nameZh : group.room.nameEn.toLowerCase() },
+              )}
             </p>
           </div>
         )}
@@ -130,16 +138,17 @@ function MembersSheet(props: { group: Group; onClose: () => void; onMember: (tar
   const leave = useLeaveGroup();
   const navigate = useNavigate();
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const t = useT();
   return (
-    <Sheet title="Your group" onClose={props.onClose}>
+    <Sheet title={t("Your group")} onClose={props.onClose}>
       <ul className="mb-5 divide-y divide-line">
         {props.group.members.map((member) => (
           <li key={member.userId} className="flex items-center gap-3 py-3">
             <Avatar name={member.displayName} seed={member.userId} size={36} />
             <p className="flex-1 text-[16px] font-semibold">
               {member.displayName}
-              {member.isMe && <span className="ml-2 text-sm font-normal text-ink-soft">you</span>}
-              {member.blockedByMe && <span className="ml-2 text-sm font-normal text-lantern-dark">blocked</span>}
+              {member.isMe && <span className="ml-2 text-sm font-normal text-ink-soft">{t("you")}</span>}
+              {member.blockedByMe && <span className="ml-2 text-sm font-normal text-lantern-dark">{t("blocked")}</span>}
             </p>
             {!member.isMe && (
               <button
@@ -147,7 +156,7 @@ function MembersSheet(props: { group: Group; onClose: () => void; onMember: (tar
                 onClick={() => props.onMember({ userId: member.userId, displayName: member.displayName, blockedByMe: member.blockedByMe })}
                 className="min-h-11 rounded-[var(--radius-chip)] border border-line-strong px-3 text-sm font-semibold"
               >
-                Report or block
+                {t("Report or block")}
               </button>
             )}
           </li>
@@ -155,21 +164,21 @@ function MembersSheet(props: { group: Group; onClose: () => void; onMember: (tar
       </ul>
       {confirmLeave ? (
         <div className="space-y-3">
-          <p className="text-[15px] leading-relaxed">You will not see this chat again, and the others go on without you.</p>
+          <p className="text-[15px] leading-relaxed">{t("You will not see this chat again, and the others go on without you.")}</p>
           <Button
             type="button"
             disabled={leave.isPending}
             onClick={() => leave.mutate(props.group.id, { onSuccess: () => navigate("/groups") })}
           >
-            Leave the group
+            {t("Leave the group")}
           </Button>
           <Button type="button" variant="quiet" onClick={() => setConfirmLeave(false)}>
-            Stay
+            {t("Stay")}
           </Button>
         </div>
       ) : (
         <Button type="button" variant="quiet" onClick={() => setConfirmLeave(true)}>
-          Leave this group
+          {t("Leave this group")}
         </Button>
       )}
     </Sheet>
@@ -177,6 +186,7 @@ function MembersSheet(props: { group: Group; onClose: () => void; onMember: (tar
 }
 
 function Bubble({ message, showName, onOpen }: { message: ChatMessage; showName: boolean; onOpen: () => void }) {
+  const t = useT();
   const time = new Date(message.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return (
     <li className={`flex items-end gap-2 ${message.isMine ? "flex-row-reverse" : ""}`}>
@@ -196,7 +206,7 @@ function Bubble({ message, showName, onOpen }: { message: ChatMessage; showName:
           <button
             type="button"
             onClick={onOpen}
-            title="Report or block"
+            title={t("Report or block")}
             className="rounded-[18px] rounded-bl-md border border-line bg-card px-3.5 py-2 text-left text-[16px] leading-snug break-words whitespace-pre-wrap"
           >
             {message.text}
@@ -204,7 +214,7 @@ function Bubble({ message, showName, onOpen }: { message: ChatMessage; showName:
         )}
         <p className="mx-1 mt-0.5 text-[11px] text-ink-soft">
           {time}
-          {message.filtered && " · some words were hidden"}
+          {message.filtered && t(", some words were hidden")}
         </p>
       </div>
     </li>
@@ -215,6 +225,7 @@ function Composer({ groupId }: { groupId: number }) {
   const [text, setText] = useState("");
   const send = useSendMessage(groupId);
   const box = useRef<HTMLTextAreaElement>(null);
+  const t = useT();
 
   // the box grows with the text, up to about five lines
   useEffect(() => {
@@ -247,7 +258,7 @@ function Composer({ groupId }: { groupId: number }) {
     >
       <div className="flex items-end gap-2">
         <label className="sr-only" htmlFor="chat-text">
-          Message
+          {t("Message")}
         </label>
         <textarea
           id="chat-text"
@@ -256,7 +267,7 @@ function Composer({ groupId }: { groupId: number }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Write to your group…"
+          placeholder={t("Write to your group…")}
           className="min-h-12 flex-1 resize-none rounded-[22px] border border-line-strong bg-card px-4 py-3 text-[16px] leading-snug"
         />
         <button
@@ -264,11 +275,11 @@ function Composer({ groupId }: { groupId: number }) {
           disabled={!text.trim() || tooLong || send.isPending}
           className="min-h-12 shrink-0 rounded-full bg-lantern px-5 text-[16px] font-semibold text-white disabled:opacity-40"
         >
-          Send
+          {t("Send")}
         </button>
       </div>
-      {tooLong && <ErrorNote>A message has at most {MESSAGE_MAX_LENGTH} characters.</ErrorNote>}
-      {send.error && <ErrorNote>{send.error.message}</ErrorNote>}
+      {tooLong && <ErrorNote>{t("A message has at most {max} characters.", { max: MESSAGE_MAX_LENGTH })}</ErrorNote>}
+      {send.error && <ErrorNote>{t(send.error.message)}</ErrorNote>}
     </form>
   );
 }

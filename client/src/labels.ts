@@ -1,5 +1,6 @@
-// The words shown for the fixed values. One place, so a later English/Chinese switch only touches this file.
-import { LEARNING_GOALS, languageNameEn, type Goal, type LanguageLevel, type LearningGoal, type StudentType } from "@buju/shared";
+// The words shown for the fixed values, in English and Chinese.
+import { LANGUAGES, LEARNING_GOALS, languageNameEn, type Goal, type LanguageLevel, type LearningGoal, type StudentType } from "@buju/shared";
+import type { Lang } from "./i18n";
 
 export const STUDENT_TYPE_LABEL: Record<StudentType, { en: string; zh: string }> = {
   local: { en: "Local student", zh: "本地生" },
@@ -12,14 +13,14 @@ export const GOAL_LABEL: Record<Goal, { en: string; zh: string }> = {
   both: { en: "Both", zh: "都想" },
 };
 
-export const LEVEL_LABEL: Record<LanguageLevel, string> = {
-  beginner: "Beginner",
-  elementary: "Elementary",
-  intermediate: "Intermediate",
-  upper_intermediate: "Upper intermediate",
-  advanced: "Advanced",
-  fluent: "Fluent",
-  native: "Native",
+export const LEVEL_LABEL: Record<LanguageLevel, { en: string; zh: string }> = {
+  beginner: { en: "Beginner", zh: "入門" },
+  elementary: { en: "Elementary", zh: "初級" },
+  intermediate: { en: "Intermediate", zh: "中級" },
+  upper_intermediate: { en: "Upper intermediate", zh: "中高級" },
+  advanced: { en: "Advanced", zh: "高級" },
+  fluent: { en: "Fluent", zh: "流利" },
+  native: { en: "Native", zh: "母語" },
 };
 
 /** The level in the European framework (CEFR), which many international students know from school. */
@@ -33,10 +34,13 @@ export const LEVEL_CEFR: Record<LanguageLevel, string> = {
   native: "",
 };
 
-export function learningGoalName(code: LearningGoal): string {
-  return LEARNING_GOALS.find((g) => g.code === code)?.nameEn ?? code;
+export function learningGoalName(code: LearningGoal, lang: Lang = "en"): string {
+  const goal = LEARNING_GOALS.find((g) => g.code === code);
+  return (lang === "zh" ? goal?.nameZh : goal?.nameEn) ?? code;
 }
 
-export function languageName(code: string): string {
+/** A language's name; one the student typed in ("Other…") is shown as typed. */
+export function languageName(code: string, lang: Lang = "en"): string {
+  if (lang === "zh") return LANGUAGES.find((l) => l.code === code)?.nameZh ?? languageNameEn(code);
   return languageNameEn(code);
 }
