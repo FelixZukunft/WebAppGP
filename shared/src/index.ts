@@ -158,7 +158,7 @@ export function emailForStudentId(studentId: string): string {
 }
 
 /**
- * Test accounts for trying BUJIU without email: student ID z0000000N signs in with code "N".
+ * Test accounts for trying BUJU without email: student ID z0000000N signs in with code "N".
  * They only work when the server allows them (never in production unless TEST_ACCOUNTS=on).
  * "z" plus zeros is not a real NTU student ID.
  */

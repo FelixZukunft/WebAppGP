@@ -1,4 +1,4 @@
-// Browser check of the main flow, the way a student uses BUJIU on a phone:
+// Browser check of the main flow, the way a student uses BUJU on a phone:
 // sign in with a code -> fill in the profile -> pick a room -> wait -> (matching runs) -> see the group.
 //
 //   npm run check:browser
@@ -290,7 +290,7 @@ async function main(): Promise<void> {
   await check("a friend who has no account is refused", async () => {
     await b.type('input[name="friendStudentId"]', "b99999999");
     await b.click(JOIN);
-    await b.waitForText("Your friend has to sign in to BUJIU once");
+    await b.waitForText("Your friend has to sign in to BUJU once");
   });
 
   await check("joining leads to 'matching in progress'", async () => {
@@ -469,9 +469,9 @@ async function main(): Promise<void> {
     await b.type('textarea[name="details"]', "Just testing the report");
     await shot("15-report");
     await b.click("Send report");
-    await b.waitForText("The BUJIU team will look at your report");
+    await b.waitForText("The BUJU team will look at your report");
     await b.click("Also block");
-    await b.waitForText("BUJIU never puts the two of you into one group again");
+    await b.waitForText("BUJU never puts the two of you into one group again");
     await b.click("Block Mei");
     await b.waitForText("is blocked");
     await b.click("Done");
@@ -515,7 +515,7 @@ async function main(): Promise<void> {
     await b.viewport(390, 844, true);
   });
 
-  await check("the suspended student cannot use BUJIU any more", async () => {
+  await check("the suspended student cannot use BUJU any more", async () => {
     const mei = otherApis.get("b00000001")!;
     const res = await mei("GET", "/me").then(() => "ok", (e: Error) => e.message);
     if (!/403.*account_suspended/.test(res)) throw new Error(`answer: ${res}`);

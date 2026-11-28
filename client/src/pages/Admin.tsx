@@ -1,4 +1,4 @@
-// The admin page of the BUJIU team. Only students listed in ADMIN_STUDENT_IDS get here.
+// The admin page of the BUJU team. Only students listed in ADMIN_STUDENT_IDS get here.
 // Six tabs: overview (numbers, run the matching), reports, students, groups, rooms, and the log
 // of every decision. Each decision can carry a note ("why"), which is kept in the log.
 import { REPORT_REASONS, type Me } from "@buju/shared";

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "不揪？BUJIU: matches local and international NTU students into small groups",
+  "description": "不揪？BUJU: matches local and international NTU students into small groups",
   "workspaces": [
     "shared",
     "server",

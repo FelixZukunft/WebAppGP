@@ -280,7 +280,7 @@ export function useLeaveGroup() {
   });
 }
 
-// ---------- admin (BUJIU team only) ----------
+// ---------- admin (BUJU team only) ----------
 
 export function useAdmin<T>(path: string) {
   return useQuery({ queryKey: ["admin", path], queryFn: () => call<T>("GET", `/admin${path}`) });

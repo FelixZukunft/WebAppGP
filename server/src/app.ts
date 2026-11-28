@@ -75,7 +75,7 @@ export function createApp(options: {
   api.use(messageRoutes(sendLimiter));
   api.use(safetyRoutes());
   api.use(meetupRoutes());
-  api.use("/admin", adminRoutes(notifyGroups)); // the BUJIU team only (ADMIN_STUDENT_IDS)
+  api.use("/admin", adminRoutes(notifyGroups)); // the BUJU team only (ADMIN_STUDENT_IDS)
   api.use(notFound);
   app.use("/api", api);
 

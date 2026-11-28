@@ -1,4 +1,4 @@
-# Render blueprint for BUJIU: one free web service that serves the website, the API and the live chat.
+# Render blueprint for BUJU: one free web service that serves the website, the API and the live chat.
 # The database is on Neon (free); the login emails go through deploy/mail-relay.gs. See DEPLOY.md.
 services:
   - type: web

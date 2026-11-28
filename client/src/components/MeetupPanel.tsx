@@ -185,7 +185,7 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
         <Button type="submit" disabled={propose.isPending}>
           {propose.isPending ? t("Sending…") : t("Send to the group")}
         </Button>
-        <p className="text-sm text-ink-soft">{t("Meet in a public place for the first time. BUJIU never sets the place for you.")}</p>
+        <p className="text-sm text-ink-soft">{t("Meet in a public place for the first time. BUJU never sets the place for you.")}</p>
       </form>
     </Sheet>
   );
@@ -341,7 +341,7 @@ function Past({ meetup }: { meetup: MeetupView }) {
         </Choice>
       </div>
       {respond.error && <ErrorNote>{t(respond.error.message)}</ErrorNote>}
-      <p className="mt-4 text-sm text-ink-soft">{t("Only the BUJIU team sees these answers, to learn whether groups really meet.")}</p>
+      <p className="mt-4 text-sm text-ink-soft">{t("Only the BUJU team sees these answers, to learn whether groups really meet.")}</p>
     </>
   );
 }

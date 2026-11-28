@@ -1,6 +1,6 @@
-# 不揪？BUJIU
+# 不揪？BUJU
 
-BUJIU matches local and international NTU students into small groups (3 to 6) based on a shared interest, for example night markets or a language pair, and gives each group a place to talk. The platform sets no place and no time; the group decides both itself.
+BUJU matches local and international NTU students into small groups (3 to 6) based on a shared interest, for example night markets or a language pair, and gives each group a place to talk. The platform sets no place and no time; the group decides both itself.
 
 Team J, Web Application Programming (IM5068), National Taiwan University, fall 2026.
 
@@ -58,7 +58,7 @@ Open http://localhost:5173 (best at phone width).
 
 ## Online
 
-`DEPLOY.md` shows how to put BUJIU online for free: Render (server), Neon (database), a Google Apps Script
+`DEPLOY.md` shows how to put BUJU online for free: Render (server), Neon (database), a Google Apps Script
 on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching). `render.yaml` holds the settings.
 
 ## Tests

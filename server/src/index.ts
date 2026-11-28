@@ -26,7 +26,7 @@ if (mailer.verify) {
 const server = createServer(app);
 startRealtime(server); // live chat on the same port, under /socket.io
 server.listen(env.port, () => {
-  console.log(`BUJIU server: http://localhost:${env.port}`);
+  console.log(`BUJU server: http://localhost:${env.port}`);
 });
 
 // Every evening at 20:00 Taipei time: form groups from everyone who is waiting.

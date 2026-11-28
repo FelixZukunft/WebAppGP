@@ -105,7 +105,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
       <div className="mb-7 flex items-center gap-4">
         <Avatar name={displayName || me.studentId} seed={me.id} size={68} />
         <p className="text-sm leading-relaxed text-ink-soft">
-          {t("BUJIU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.")}
+          {t("BUJU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.")}
         </p>
       </div>
 
@@ -202,7 +202,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
         {me.isAdmin && !firstTime && (
           <Link to="/admin" className="block">
             <Button type="button" variant="quiet">
-              {t("Admin page (BUJIU team)")}
+              {t("Admin page (BUJU team)")}
             </Button>
           </Link>
         )}

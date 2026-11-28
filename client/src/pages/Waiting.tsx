@@ -22,7 +22,7 @@ export function Waiting() {
     return (
       <>
         <ScreenTitle title={t("You are not in the matching {when}", { when })}>
-          {t("Pick what you are up for, and BUJIU finds your group at {time}.", { time: MATCHING_TIME })}
+          {t("Pick what you are up for, and BUJU finds your group at {time}.", { time: MATCHING_TIME })}
         </ScreenTitle>
         <Link to="/">
           <Button type="button">{t("Find a group")}</Button>

@@ -38,7 +38,7 @@ export type Candidate = {
   waitingSince: Date;
   /** the level of each language being learned, by language code */
   learningLevels?: Record<string, LanguageLevel>;
-  /** what the student is on BUJIU for */
+  /** what the student is on BUJU for */
   goal?: Goal;
   /** students this one must not be grouped with: blocked by them, or who blocked them */
   avoidUserIds?: number[];
@@ -82,7 +82,7 @@ function isValidSeatPlan(seats: SeatPlan): boolean {
 
 /**
  * What each part of the fit between two students is worth. These weights are our judgement, not measured:
- * language help counts most because it is what BUJIU is for. The pilot's answers should correct them.
+ * language help counts most because it is what BUJU is for. The pilot's answers should correct them.
  */
 export const FIT_POINTS = { commonLanguage: 3, languageHelp: 2, similarLevel: 1, sameGoal: 1, interests: 3 } as const;
 export const FIT_MAX =

@@ -1,4 +1,4 @@
-# Putting BUJIU online (free)
+# Putting BUJU online (free)
 
 Four free services, about 30 minutes, no credit card. Enough for small tests on campus until 23 Dec 2026.
 
@@ -92,7 +92,7 @@ From now on, every push to `main` deploys again by itself.
 - Open the address on your phone, sign in with your NTU student ID; the code arrives by email.
 - Ask someone **outside the team** to do the same (acceptance criterion in `MS3_checklist.md`).
 - As an admin, open Profile → Admin page, and press "Run the matching now" once a few students wait.
-- After the matching, every member of a new group gets the email "Your BUJIU group is ready" with a link to the groups page.
+- After the matching, every member of a new group gets the email "Your BUJU group is ready" with a link to the groups page.
   The link uses the address Render gives the service (`RENDER_EXTERNAL_URL`); set `PUBLIC_URL` only for an own domain.
 - `npm run pilot` (with the `DATABASE_URL` of Neon in `.env`) prints the pilot numbers: sign-ups, groups, meetup plans, "I'm in",
   "did we meet?", "would you come again?", reports and blocks.

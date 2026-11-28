@@ -1,4 +1,4 @@
-// The admin page of the BUJIU team (student IDs in ADMIN_STUDENT_IDS). Everything here is under /api/admin.
+// The admin page of the BUJU team (student IDs in ADMIN_STUDENT_IDS). Everything here is under /api/admin.
 // Every decision is written into admin_actions, with the admin's note, so the team can see who did what and why.
 //
 //   GET   /overview            numbers, waiting per room, the last decisions
