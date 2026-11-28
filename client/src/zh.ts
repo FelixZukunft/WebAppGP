@@ -5,7 +5,7 @@
 export const ZH: Record<string, string> = {
   // ---------- app frame ----------
   "Loading…": "載入中…",
-  "BUJIU cannot reach its server right now. Try again in a moment.": "BUJIU 目前連不上伺服器，請稍後再試。",
+  "BUJU cannot reach its server right now. Try again in a moment.": "BUJU 目前連不上伺服器，請稍後再試。",
   Main: "主選單",
   Groups: "小組",
   Match: "配對",
@@ -43,8 +43,8 @@ export const ZH: Record<string, string> = {
   "on Thursday": "週四晚上",
   "on Friday": "週五晚上",
   "on Saturday": "週六晚上",
-  "Pick one. BUJIU puts you into a small group of local and international students {when} at {time}.":
-    "選一個吧。{when} {time}，BUJIU 會把你分進一個由本地生與國際學生組成的小組。",
+  "Pick one. BUJU puts you into a small group of local and international students {when} at {time}.":
+    "選一個吧。{when} {time}，BUJU 會把你分進一個由本地生與國際學生組成的小組。",
   "You are in the matching {when}: {rooms}": "你已加入{when}的配對：{rooms}",
   "You are already in the matching {when} for this room. Groups are formed at {time}.": "你已經加入這個房間{when}的配對。小組會在 {time} 組成。",
   "You get a group of 3 to 6 students, local and international mixed, {when} at {time}.":
@@ -67,7 +67,7 @@ export const ZH: Record<string, string> = {
   "Not now": "先不要",
 
   // ---------- waiting ----------
-  "Pick what you are up for, and BUJIU finds your group at {time}.": "選你想做的事，BUJIU 會在 {time} 幫你找到小組。",
+  "Pick what you are up for, and BUJU finds your group at {time}.": "選你想做的事，BUJU 會在 {time} 幫你找到小組。",
   "Find a group": "找小組",
   "Groups are formed once a day, so there are enough students to choose from. Come back after {time}: your group will be under Groups.":
     "小組一天只組一次，這樣才有足夠的同學可以配對。{time} 之後再回來看，你的小組會出現在「小組」頁。",
@@ -126,17 +126,17 @@ export const ZH: Record<string, string> = {
   "Unblock {name}": "解除封鎖 {name}",
   "Block {name}": "封鎖 {name}",
   Cancel: "取消",
-  "Only the BUJIU team sees reports. {name} is not told who reported.": "只有 BUJIU 團隊看得到檢舉內容，{name} 不會知道是誰檢舉的。",
+  "Only the BUJU team sees reports. {name} is not told who reported.": "只有 BUJU 團隊看得到檢舉內容，{name} 不會知道是誰檢舉的。",
   "What happened?": "發生了什麼事？",
   "More details": "補充說明",
   "(optional)": "（選填）",
   "Send report": "送出檢舉",
-  "The BUJIU team will look at your report. If you are in danger right now, call the police: 110.":
-    "BUJIU 團隊會處理你的檢舉。如果你現在有危險，請撥 110 報警。",
+  "The BUJU team will look at your report. If you are in danger right now, call the police: 110.":
+    "BUJU 團隊會處理你的檢舉。如果你現在有危險，請撥 110 報警。",
   "Also block {name}": "同時封鎖 {name}",
   Done: "完成",
   "You no longer see {name}'s messages.": "你不會再看到 {name} 的訊息。",
-  "BUJIU never puts the two of you into one group again.": "BUJIU 不會再把你們兩個分在同一組。",
+  "BUJU never puts the two of you into one group again.": "BUJU 不會再把你們兩個分在同一組。",
   "{name} is not told. You can unblock later in your profile.": "{name} 不會收到通知。之後可以在個人檔案裡解除封鎖。",
   "{name} is blocked. You can also leave this group from the member list.": "已封鎖 {name}。你也可以從成員名單退出這個小組。",
 
@@ -163,7 +163,7 @@ export const ZH: Record<string, string> = {
   "Remove this option": "移除這個選項",
   "+ Add another option": "+ 再加一個選項",
   "Send to the group": "送出給小組",
-  "Meet in a public place for the first time. BUJIU never sets the place for you.": "第一次見面請選在公共場所。BUJIU 不會替你們決定地點。",
+  "Meet in a public place for the first time. BUJU never sets the place for you.": "第一次見面請選在公共場所。BUJU 不會替你們決定地點。",
   "Proposed by you": "由你提出",
   "Proposed by {name}": "由 {name} 提出",
   "This plan was cancelled.": "這個計畫已取消。",
@@ -187,15 +187,15 @@ export const ZH: Record<string, string> = {
   "Would you meet this group again?": "你還想再和這個小組見面嗎？",
   Yes: "想",
   "Not really": "不太想",
-  "Only the BUJIU team sees these answers, to learn whether groups really meet.": "只有 BUJIU 團隊看得到這些回答，用來了解小組是否真的見了面。",
+  "Only the BUJU team sees these answers, to learn whether groups really meet.": "只有 BUJU 團隊看得到這些回答，用來了解小組是否真的見了面。",
 
   // ---------- profile ----------
   "Tell us a bit about you": "介紹一下你自己",
   "Your profile": "你的個人檔案",
   "The matching uses this to put you into a group that fits. It takes about a minute.": "配對會用這些資料把你分到合適的小組，大約一分鐘就能填完。",
   "Signed in as {id}": "目前登入：{id}",
-  "BUJIU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.":
-    "BUJIU 沒有大頭照。你的圖示是由顯示名稱畫出來的，所以沒有人會被照片評斷。",
+  "BUJU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.":
+    "BUJU 沒有大頭照。你的圖示是由顯示名稱畫出來的，所以沒有人會被照片評斷。",
   Public: "公開",
   "Your group sees this.": "你的小組看得到。",
   "Display name": "顯示名稱",
@@ -212,7 +212,7 @@ export const ZH: Record<string, string> = {
   "Your student ID and your email are never shown to anyone.": "你的學號和電子郵件不會顯示給任何人。",
   "Please check the marked fields above.": "請檢查上面標示的欄位。",
   "Saved.": "已儲存。",
-  "Admin page (BUJIU team)": "管理頁面（BUJIU 團隊）",
+  "Admin page (BUJU team)": "管理頁面（BUJU 團隊）",
   "Saving…": "儲存中…",
   "Save and find a group": "儲存並開始找小組",
   "Save profile": "儲存個人檔案",
@@ -247,8 +247,8 @@ export const ZH: Record<string, string> = {
   "Too many wrong tries. Ask for a new code.": "錯誤次數太多，請重新索取驗證碼。",
   "Too many sign-in tries. Wait a few minutes and try again.": "登入嘗試太多次了，請過幾分鐘再試。",
   "We could not send the email right now. Try again in a few minutes.": "目前無法寄出信件，請過幾分鐘再試。",
-  "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJIU team.":
-    "你的帳號因為其他同學的檢舉而被停用。如果你認為這是誤會，請寫信給 BUJIU 團隊。",
+  "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJU team.":
+    "你的帳號因為其他同學的檢舉而被停用。如果你認為這是誤會，請寫信給 BUJU 團隊。",
   "You are not a member of this group": "你不是這個小組的成員",
   "This group does not exist": "這個小組不存在",
   "This room does not exist": "這個房間不存在",
@@ -263,8 +263,8 @@ export const ZH: Record<string, string> = {
   "You are already waiting in this room": "你已經在這個房間等待了",
   "This time has already passed. Pick another one.": "這個時間已經過了，請另選一個。",
   "Your group already has a plan. Finish or cancel it first.": "你的小組已經有一個計畫，請先完成或取消它。",
-  "Your friend has to sign in to BUJIU once before you can bring them": "你的朋友要先登入過 BUJIU 一次，才能一起加入",
-  "No BUJIU account with this student ID": "這個學號還沒有 BUJIU 帳號",
+  "Your friend has to sign in to BUJU once before you can bring them": "你的朋友要先登入過 BUJU 一次，才能一起加入",
+  "No BUJU account with this student ID": "這個學號還沒有 BUJU 帳號",
   "Enter your friend's student ID, not your own": "請輸入朋友的學號，不是你自己的",
   "You can only do this for students from your groups": "只能對同小組的同學這樣做",
   "You cannot do this to yourself": "不能對自己這樣做",

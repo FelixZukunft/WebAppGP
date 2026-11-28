@@ -41,7 +41,7 @@ function recordingMailer(broken: string[] = []) {
 describe("group-ready email", () => {
   it("names the room in English and Chinese, says how many others are in the group, and links to the groups page", () => {
     const mail = groupReadyMail({ roomNameEn: "Night market", roomNameZh: "夜市", size: 4, link: `${SITE}/groups` });
-    expect(mail.subject).toContain("BUJIU");
+    expect(mail.subject).toContain("BUJU");
     for (const part of ["Night market", "夜市", "3 other students", `${SITE}/groups`]) expect(mail.text).toContain(part);
     expect(mail.html).toContain(`href="${SITE}/groups"`);
     expect(mail.html).toContain("夜市");

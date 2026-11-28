@@ -1,4 +1,4 @@
-// The eleven tables of BUJIU (report section 4.1).
+// The eleven tables of BUJU (report section 4.1).
 // Table and column names in the database use snake_case; the names in code use camelCase.
 
 generator client {
@@ -295,7 +295,7 @@ model AdminAction {
   @@map("admin_actions")
 }
 
-// 14. meetups: a plan to meet, proposed by one member of a group. BUJIU sets no place and no time:
+// 14. meetups: a plan to meet, proposed by one member of a group. BUJU sets no place and no time:
 // the group proposes options, votes, and the proposer fixes one (report Table 2, "Meetup plan").
 model Meetup {
   id             Int          @id @default(autoincrement())

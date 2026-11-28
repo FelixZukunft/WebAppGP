@@ -49,7 +49,7 @@ export function SignIn() {
       <LanguageSwitch className="absolute top-3 right-4 z-10" />
 
       <header className="relative">
-        <p className="text-[15px] font-semibold tracking-[0.2em] text-ink-soft">BUJIU</p>
+        <p className="text-[15px] font-semibold tracking-[0.2em] text-ink-soft">BUJU</p>
         <h1 className="mt-1 text-[64px] leading-none font-black tracking-tight">
           不揪<span className="text-lantern">？</span>
         </h1>

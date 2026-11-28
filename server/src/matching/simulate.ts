@@ -2,7 +2,7 @@
 // it forms, and how long does it take when a room is large? Used by `npm run simulate` and by tests.
 //
 // The shares below (how many locals, who learns what, how many interests) are our guesses about
-// BUJIU's students. They are not measured; the pilot's data should replace them.
+// BUJU's students. They are not measured; the pilot's data should replace them.
 import { GOALS, LEARNING_LEVELS, type Goal, type LanguageLevel } from "@buju/shared";
 import { INTERESTS } from "../seedData";
 import { canTalk, fitScore, type Candidate, type SeatPlan } from "./rules";

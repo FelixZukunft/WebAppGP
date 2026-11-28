@@ -68,7 +68,7 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
           }}
         >
           <p className="mb-3 text-[15px] leading-relaxed text-ink-soft">
-            {t("Only the BUJIU team sees reports. {name} is not told who reported.", { name })}
+            {t("Only the BUJU team sees reports. {name} is not told who reported.", { name })}
           </p>
           <fieldset>
             <legend className="mb-2 text-[15px] font-semibold">{t("What happened?")}</legend>
@@ -109,7 +109,7 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
       {step === "reported" && (
         <div className="space-y-3">
           <p className="text-[15px] leading-relaxed">
-            {t("The BUJIU team will look at your report. If you are in danger right now, call the police: 110.")}
+            {t("The BUJU team will look at your report. If you are in danger right now, call the police: 110.")}
           </p>
           {!target.blockedByMe && (
             <Button type="button" onClick={() => setStep("block")}>
@@ -126,7 +126,7 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
         <div className="space-y-3">
           <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
             <li>{t("You no longer see {name}'s messages.", { name })}</li>
-            <li>{t("BUJIU never puts the two of you into one group again.")}</li>
+            <li>{t("BUJU never puts the two of you into one group again.")}</li>
             <li>{t("{name} is not told. You can unblock later in your profile.", { name })}</li>
           </ul>
           {block.error && <ErrorNote>{t(block.error.message)}</ErrorNote>}

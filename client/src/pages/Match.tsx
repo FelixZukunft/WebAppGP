@@ -1,7 +1,7 @@
 // Wireframe II: the two filter screens.
 //   MatchStart: "Meet friends" or "Language exchange"
 //   MatchRooms: the rooms of that kind as tiles; a tap opens the sheet to join tonight's matching
-// BUJIU sets no place and no time. A tile such as "Night market" only says what a student is up for;
+// BUJU sets no place and no time. A tile such as "Night market" only says what a student is up for;
 // the group decides in its chat where and when to meet.
 import { MATCHING_TIME, studentIdSchema, type Me, type Room, type RoomType } from "@buju/shared";
 import { useState, type FormEvent } from "react";
@@ -25,7 +25,7 @@ export function MatchStart({ me }: { me: Me }) {
   return (
     <>
       <ScreenTitle title={t("Hi {name}, what are you looking for?", { name: me.displayName ?? "" })}>
-        {t("Pick one. BUJIU puts you into a small group of local and international students {when} at {time}.", { when, time: MATCHING_TIME })}
+        {t("Pick one. BUJU puts you into a small group of local and international students {when} at {time}.", { when, time: MATCHING_TIME })}
       </ScreenTitle>
 
       {waiting.length > 0 && (

@@ -1,4 +1,4 @@
-// BUJIU mail relay: sends the login codes from the team's Gmail account (bujiufriends@gmail.com).
+// BUJU mail relay: sends the login codes from the team's Gmail account (bujiufriends@gmail.com).
 // Free hosts block SMTP, so the server sends each code here over HTTPS, and this script mails it.
 // Set-up: see DEPLOY.md, step 2. Paste this whole file into https://script.google.com (signed in as
 // bujiufriends@gmail.com), put the secret into Project Settings -> Script Properties as SECRET,
@@ -28,10 +28,10 @@ function doPost(e) {
 
   MailApp.sendEmail({
     to: to,
-    subject: String(data.subject || "BUJIU").slice(0, 200),
+    subject: String(data.subject || "BUJU").slice(0, 200),
     body: String(data.text || ""),
     htmlBody: String(data.html || ""),
-    name: "BUJIU",
+    name: "BUJU",
   });
   return text("ok");
 }

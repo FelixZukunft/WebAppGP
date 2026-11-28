@@ -22,7 +22,7 @@ export function App() {
   if (me.isPending) return <Splash text={t("Loading…")} />;
   if (me.isError) {
     const suspended = me.error instanceof ApiError && me.error.code === "account_suspended";
-    return <Splash text={suspended ? t(me.error.message) : t("BUJIU cannot reach its server right now. Try again in a moment.")} />;
+    return <Splash text={suspended ? t(me.error.message) : t("BUJU cannot reach its server right now. Try again in a moment.")} />;
   }
   if (!me.data) return <SignIn />;
 

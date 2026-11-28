@@ -1,4 +1,4 @@
-// Sends the two emails of BUJIU: the login code, and "your group is ready" after the matching.
+// Sends the two emails of BUJU: the login code, and "your group is ready" after the matching.
 // With SMTP settings in .env it sends real email (Nodemailer); without them it prints the mail in the
 // server log, which is enough for development. In production the mail settings are required (see env.ts).
 import nodemailer from "nodemailer";
@@ -21,7 +21,7 @@ type Mail = { to: string; subject: string; text: string; html: string };
 function loginCodeMail(email: string, code: string): Mail {
   return {
     to: email,
-    subject: `${code} is your BUJIU login code / 你的 BUJIU 登入碼`,
+    subject: `${code} is your BUJU login code / 你的 BUJU 登入碼`,
     text: loginCodeText(code),
     html: loginCodeHtml(code),
   };
@@ -91,10 +91,10 @@ export function webhookMailer(webhook: { url: string; secret: string }): Mailer 
 
 export function loginCodeText(code: string): string {
   return [
-    `Your login code for BUJIU is ${code}. It is valid for ${CODE_VALID_MINUTES} minutes.`,
+    `Your login code for BUJU is ${code}. It is valid for ${CODE_VALID_MINUTES} minutes.`,
     `If you did not ask for it, you can ignore this email.`,
     ``,
-    `你的 BUJIU 登入碼是 ${code}，${CODE_VALID_MINUTES} 分鐘內有效。`,
+    `你的 BUJU 登入碼是 ${code}，${CODE_VALID_MINUTES} 分鐘內有效。`,
     `如果這不是你本人申請的，請忽略這封信。`,
   ].join("\n");
 }
@@ -104,7 +104,7 @@ function loginCodeHtml(code: string): string {
   return `<!doctype html>
 <html><body style="margin:0;padding:24px;background:#f6f1ea;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#3b3128">
   <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px">
-    <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.2em;color:#7a6a5c">BUJIU 不揪？</p>
+    <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.2em;color:#7a6a5c">BUJU 不揪？</p>
     <p style="margin:20px 0 8px;font-size:15px">Your login code / 你的登入碼</p>
     <p style="margin:0;font-size:34px;font-weight:700;letter-spacing:0.3em">${code}</p>
     <p style="margin:20px 0 0;font-size:14px;line-height:1.5">Valid for ${CODE_VALID_MINUTES} minutes. If you did not ask for it, you can ignore this email.</p>
@@ -121,18 +121,18 @@ function escapeHtml(text: string): string {
 export function groupReadyMail(group: GroupReadyInfo): { subject: string; text: string; html: string } {
   const others = group.size - 1;
   const en = `The matching put you into a group for "${group.roomNameEn}", together with ${others} other students.`;
-  const enNext = "Open BUJIU to see your group, say hello in the chat and plan your first meetup:";
+  const enNext = "Open BUJU to see your group, say hello in the chat and plan your first meetup:";
   const zh = `配對結果出爐了：你被分到「${group.roomNameZh}」小組，另外還有 ${others} 位同學。`;
-  const zhNext = "打開 BUJIU 看看你的小組，在聊天室打聲招呼，一起規劃第一次聚會：";
-  const why = "You get this email because you joined a room on BUJIU. / 你收到這封信，是因為你在 BUJIU 加入了房間。";
+  const zhNext = "打開 BUJU 看看你的小組，在聊天室打聲招呼，一起規劃第一次聚會：";
+  const why = "You get this email because you joined a room on BUJU. / 你收到這封信，是因為你在 BUJU 加入了房間。";
   const link = escapeHtml(group.link);
   return {
-    subject: "Your BUJIU group is ready / 你的 BUJIU 小組成立了",
+    subject: "Your BUJU group is ready / 你的 BUJU 小組成立了",
     text: [en, enNext, group.link, "", zh, zhNext, group.link, "", why].join("\n"),
     html: `<!doctype html>
 <html><body style="margin:0;padding:24px;background:#f6f1ea;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#3b3128">
   <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px">
-    <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.2em;color:#7a6a5c">BUJIU 不揪？</p>
+    <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.2em;color:#7a6a5c">BUJU 不揪？</p>
     <p style="margin:20px 0 0;font-size:20px;font-weight:700">Your group is ready / 你的小組成立了</p>
     <p style="margin:16px 0 0;font-size:15px;line-height:1.5">${escapeHtml(en)} ${escapeHtml(enNext.slice(0, -1))}.</p>
     <p style="margin:8px 0 0;font-size:15px;line-height:1.5">${escapeHtml(zh)}${escapeHtml(zhNext.slice(0, -1))}。</p>

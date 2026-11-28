@@ -74,7 +74,7 @@ export function isAdminEmail(email: string): boolean {
 }
 
 export const SUSPENDED_MESSAGE =
-  "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJIU team.";
+  "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJU team.";
 
 /** Put this in front of a route that needs a signed-in student. Afterwards res.locals.userId is set. */
 export const requireUser: RequestHandler = async (req, res, next) => {
@@ -88,6 +88,6 @@ export const requireUser: RequestHandler = async (req, res, next) => {
 
 /** Only for the admin routes; comes after requireUser. */
 export const requireAdmin: RequestHandler = (_req, res, next) => {
-  if (res.locals.isAdmin !== true) throw new HttpError(403, "not_admin", "Only the BUJIU team can open this page");
+  if (res.locals.isAdmin !== true) throw new HttpError(403, "not_admin", "Only the BUJU team can open this page");
   next();
 };

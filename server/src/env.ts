@@ -51,7 +51,7 @@ export const env = {
   mailWebhook: readMailWebhook(),
   // the secret an outside timer (cron-job.org) sends to POST /api/cron/matching; without it that address is off
   cronSecret: process.env.CRON_SECRET || null,
-  mailFrom: process.env.MAIL_FROM || (process.env.SMTP_USER ? `BUJIU <${process.env.SMTP_USER}>` : "BUJIU <no-reply@buju.local>"),
+  mailFrom: process.env.MAIL_FROM || (process.env.SMTP_USER ? `BUJU <${process.env.SMTP_USER}>` : "BUJU <no-reply@buju.local>"),
   // a student ID gets at most one new code per this many seconds, so nobody can flood an NTU mailbox
   codeCooldownSeconds: Number(process.env.LOGIN_CODE_COOLDOWN_SECONDS ?? 60),
   // the test accounts z00000001-3 with codes 1-3 (shared/src/index.ts): on while developing,
