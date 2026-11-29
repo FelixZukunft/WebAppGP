@@ -197,6 +197,7 @@ async function main(): Promise<void> {
   const b = browser;
   const shot = (name: string, fullPage = false) => b.screenshot(`${SHOTS}/${name}.png`, fullPage);
   await b.viewport(390, 844, true); // a phone
+  await b.language("en-US"); // so the run does not depend on the language of this machine
 
   await check("the sign-in screen loads", async () => {
     await b.goto(`${BASE}/`);
@@ -570,7 +571,7 @@ async function main(): Promise<void> {
     await b.waitForText("你想找什麼");
     await shot("24-match-zh");
     await b.goto(`${BASE}/waiting`);
-    await b.waitForText("你正在等待");
+    await b.waitForText("等待中…");
     await b.waitForText("個晚上，還沒有小組");
     await shot("25-waiting-zh");
     await b.goto(`${BASE}/groups`);
@@ -626,6 +627,22 @@ async function main(): Promise<void> {
     await b.waitForText("用台大學號登入");
     await shot("28-sign-in-zh");
     await b.click("English");
+    await b.waitForText("Sign in with your NTU student ID");
+  });
+
+  await check("a phone set to Chinese opens in Chinese, and the student's own choice wins over the phone", async () => {
+    await b.eval(`localStorage.removeItem("bujiu_lang")`); // a student who has not chosen a language yet
+    await b.language("zh-TW");
+    await b.goto(`${BASE}/`);
+    await b.waitForText("用台大學號登入");
+    await b.click("English"); // the choice is saved
+    await b.waitForText("Sign in with your NTU student ID");
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Send my code");
+    if (await b.hasText("用台大學號登入")) throw new Error("the language of the phone won over the student's choice");
+    await b.eval(`localStorage.removeItem("bujiu_lang")`);
+    await b.language("en-US");
+    await b.goto(`${BASE}/`);
     await b.waitForText("Sign in with your NTU student ID");
   });
 

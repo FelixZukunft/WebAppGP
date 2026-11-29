@@ -11,10 +11,10 @@ export type Translate = (text: string, values?: Values) => string;
 
 const STORAGE_KEY = "bujiu_lang";
 /**
- * English until a native speaker on the team has read zh.ts; then set this to true, and a phone
- * that is set to Chinese starts in Chinese. The student's own choice always wins.
+ * A phone that is set to Chinese starts in Chinese; every other phone starts in English. On since
+ * Chiang read zh.ts as a native speaker (29 Nov 2026). The student's own choice always wins.
  */
-const FOLLOW_PHONE_LANGUAGE = false;
+const FOLLOW_PHONE_LANGUAGE = true;
 
 function fill(template: string, values?: Values): string {
   if (!values) return template;

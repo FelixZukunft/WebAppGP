@@ -14,7 +14,7 @@ export const GOAL_LABEL: Record<Goal, { en: string; zh: string }> = {
 };
 
 export const LEVEL_LABEL: Record<LanguageLevel, { en: string; zh: string }> = {
-  beginner: { en: "Beginner", zh: "入門" },
+  beginner: { en: "Beginner", zh: "初學者" },
   elementary: { en: "Elementary", zh: "初級" },
   intermediate: { en: "Intermediate", zh: "中級" },
   upper_intermediate: { en: "Upper intermediate", zh: "中高級" },

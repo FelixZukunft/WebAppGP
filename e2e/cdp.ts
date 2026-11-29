@@ -144,6 +144,12 @@ export class Browser {
     await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile });
   }
 
+  /** Sets the language the browser reports (navigator.language), as the system setting of a phone does. */
+  async language(tag: string): Promise<void> {
+    const userAgent = await this.eval<string>("navigator.userAgent");
+    await this.send("Emulation.setUserAgentOverride", { userAgent, acceptLanguage: tag });
+  }
+
   /** Saves what is on the screen. With fullPage the screen is made as tall as the page first. */
   async screenshot(file: string, fullPage = false): Promise<void> {
     await this.eval("document.fonts.ready.then(() => true)");

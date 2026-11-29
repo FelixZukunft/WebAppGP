@@ -2,7 +2,7 @@
 //   MatchStart: "Meet friends" or "Language exchange"
 //   MatchRooms: the rooms of that kind as tiles; a tap opens the sheet to join tonight's matching
 // BUJU sets no place and no time. A tile such as "Night market" only says what a student is up for;
-// the group decides in its chat where and when to meet.
+// the group decides in its chat whether, where and when to meet.
 import { MATCHING_TIME, studentIdSchema, type Me, type Room, type RoomType } from "@buju/shared";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -84,8 +84,8 @@ export function MatchRooms() {
       </Link>
       <ScreenTitle title={kind === "interest" ? t("What are you up for?") : t("Which languages?")}>
         {kind === "interest"
-          ? t("Pick the kind of outing. Your group decides where and when to meet.")
-          : t("Pick the pair you want to practise. Your group decides where and when to meet.")}
+          ? t("Pick the kind of outing. Your group decides whether, where and when to meet.")
+          : t("Pick the pair you want to practise. Your group decides whether, where and when to meet.")}
       </ScreenTitle>
 
       {rooms.isPending && <p className="text-ink-soft">{t("Loading…")}</p>}
