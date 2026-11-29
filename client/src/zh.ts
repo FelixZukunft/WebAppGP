@@ -1,6 +1,6 @@
 // The Chinese (Traditional, Taiwan) text for every English sentence of the website. The key is the English
 // sentence exactly as it stands in the code; {name} marks a value that is put in.
-// Written by Dustin's side of the team; to be read by a native speaker (Chiang, Li) before the pilot.
+// Written by Dustin's side of the team; read and corrected by Chiang (native speaker) on 29 Nov 2026.
 // `npm run check:i18n` lists sentences in the code that have no entry here.
 export const ZH: Record<string, string> = {
   // ---------- app frame ----------
@@ -46,12 +46,12 @@ export const ZH: Record<string, string> = {
   "Pick one. BUJU puts you into a small group of local and international students {when} at {time}.":
     "選一個吧。{when} {time}，BUJU 會把你分進一個由本地生與國際學生組成的小組。",
   "You are in the matching {when}: {rooms}": "你已加入{when}的配對：{rooms}",
-  "You are already in the matching {when} for this room. Groups are formed at {time}.": "你已經加入這個房間{when}的配對。小組會在 {time} 組成。",
+  "You are already in the matching {when} for this room. Groups are formed at {time}.": "你已經加入這個房間的配對。小組會在{when} {time} 組成。",
   "You get a group of 3 to 6 students, local and international mixed, {when} at {time}.":
     "{when} {time}，你會加入一個 3 到 6 人、本地生與國際學生混合的小組。",
   "Join the matching {when}": "加入{when}的配對",
   "You are not in the matching {when}": "你還沒加入{when}的配對",
-  "We'll find your group {when}": "{when}幫你找到小組",
+  "We'll find your group {when}": "我們將在{when}幫你找到小組",
   Back: "返回",
   "What are you up for?": "想做什麼？",
   "Which languages?": "想練哪些語言？",
@@ -59,10 +59,10 @@ export const ZH: Record<string, string> = {
   "Pick the pair you want to practise. Your group decides where and when to meet.": "選你想練習的語言組合。見面的時間和地點由小組自己決定。",
   waiting: "等待中",
   "Check the student ID": "請檢查學號",
-  "See what I am waiting for": "看看我在等哪些房間",
+  "See what I am waiting for": "查看目前已選的選項",
   Close: "關閉",
-  "Bring a friend (optional)": "帶一位朋友（選填）",
-  "Enter their student ID. You end up in the same group if your friend enters yours too.": "輸入朋友的學號。朋友也輸入你的學號，你們就會分在同一組。",
+  "Bring a friend (optional)": "和一位朋友一起配對（選填）",
+  "Enter their student ID. You end up in the same group if your friend enters yours too.": "輸入朋友的學號。當你和朋友填入彼此的學號，你們就會分在同一組。",
   "Joining…": "加入中…",
   "Not now": "先不要",
 
@@ -71,7 +71,7 @@ export const ZH: Record<string, string> = {
   "Find a group": "找小組",
   "Groups are formed once a day, so there are enough students to choose from. Come back after {time}: your group will be under Groups.":
     "小組一天只組一次，這樣才有足夠的同學可以配對。{time} 之後再回來看，你的小組會出現在「小組」頁。",
-  "You are waiting in": "你正在等待",
+  "You are waiting in": "等待中…",
   "Together with {id}": "和 {id} 一起",
   "Waiting for {id} to enter your student ID": "等 {id} 也輸入你的學號",
   "On your own": "自己一個人",
@@ -99,7 +99,7 @@ export const ZH: Record<string, string> = {
   "Likes {interests}": "喜歡 {interests}",
 
   // ---------- group chat ----------
-  "Members and safety": "成員與安全",
+  "Members and safety": "成員與安全性",
   "Show earlier messages": "顯示較早的訊息",
   "Loading messages…": "載入訊息中…",
   "Say hi to your group 👋": "跟你的小組打聲招呼 👋",
@@ -108,7 +108,7 @@ export const ZH: Record<string, string> = {
   "Your group": "你的小組",
   blocked: "已封鎖",
   "Report or block": "檢舉或封鎖",
-  "You will not see this chat again, and the others go on without you.": "你將不會再看到這個聊天室，其他人會繼續聊下去。",
+  "You will not see this chat again, and the others go on without you.": "你將不會再看到這個聊天室，其他成員則不受影響。",
   "Leave the group": "退出小組",
   Stay: "留下來",
   "Leave this group": "退出這個小組",
@@ -195,18 +195,18 @@ export const ZH: Record<string, string> = {
   "The matching uses this to put you into a group that fits. It takes about a minute.": "配對會用這些資料把你分到合適的小組，大約一分鐘就能填完。",
   "Signed in as {id}": "目前登入：{id}",
   "BUJU has no profile photos. Your picture is drawn from your display name, so nobody is judged by a photo.":
-    "BUJU 沒有大頭照。你的圖示是由顯示名稱畫出來的，所以沒有人會被照片評斷。",
+    "在 BUJU，我們將用顯示名稱取代大頭照，所以不會有人受照片評斷。",
   Public: "公開",
   "Your group sees this.": "你的小組看得到。",
   "Display name": "顯示名稱",
   "A nickname is fine.": "用暱稱也可以。",
   "I am a": "我是",
-  "I am here for": "我想要",
+  "I am here for": "我用 BUJU 是想要",
   "I speak (native)": "我的母語",
   "I am learning": "我正在學",
   "I like": "我喜歡",
   Private: "不公開",
-  "Only you see this, unless you switch it on.": "只有你看得到，除非你打開公開開關。",
+  "Only you see this, unless you switch it on.": "只有你看得到，除非你將其設為公開。",
   "Real name": "真實姓名",
   "Home country": "來自的國家",
   "Your student ID and your email are never shown to anyone.": "你的學號和電子郵件不會顯示給任何人。",
@@ -220,7 +220,7 @@ export const ZH: Record<string, string> = {
   "Delete my account": "刪除我的帳號",
   "Delete your account?": "要刪除你的帳號嗎？",
   "Your profile, your languages and interests, your messages, your votes and your place in every group are deleted. This cannot be undone.":
-    "你的個人檔案、語言與興趣、訊息、投票，以及你在每個小組中的位置都會被刪除，而且無法復原。",
+    "你的個人檔案、語言與興趣、訊息、投票，以及你在每個小組中的紀錄都會被刪除，而且無法復原。",
   "Blocks and reports stay on record under your student ID, so deleting an account is no way around them. You can sign in again later and start with an empty profile.":
     "封鎖與檢舉紀錄會保留在你的學號下，所以刪除帳號並不能規避它們。之後你可以再次登入，從空白的個人檔案重新開始。",
   "Deleting…": "刪除中…",
@@ -245,7 +245,7 @@ export const ZH: Record<string, string> = {
   "This code is no longer valid. Ask for a new one.": "這組驗證碼已失效，請重新索取。",
   "That code is not right. Ask for a new one.": "驗證碼不正確，請重新索取。",
   "Too many wrong tries. Ask for a new code.": "錯誤次數太多，請重新索取驗證碼。",
-  "Too many sign-in tries. Wait a few minutes and try again.": "登入嘗試太多次了，請過幾分鐘再試。",
+  "Too many sign-in tries. Wait a few minutes and try again.": "登入嘗試次數過多，請過幾分鐘再試。",
   "We could not send the email right now. Try again in a few minutes.": "目前無法寄出信件，請過幾分鐘再試。",
   "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJU team.":
     "你的帳號因為其他同學的檢舉而被停用。如果你認為這是誤會，請寫信給 BUJU 團隊。",
@@ -271,21 +271,21 @@ export const ZH: Record<string, string> = {
   "You are sending messages very fast. Wait a moment.": "你傳得太快了，請稍等一下。",
   "This message only contains words that are not allowed": "這則訊息只包含不允許的字眼",
   "One of the interests does not exist": "其中一個興趣不存在",
-  "A student ID looks like b12345678": "學號的格式像 b12345678",
+  "A student ID looks like b12345678": "學號的格式應如 b12345678",
   "The code has 6 digits": "驗證碼是 6 位數字",
   "Write the language with 1 to 30 characters": "語言名稱請寫 1 到 30 個字",
   "Please leave out offensive words": "請不要使用不當字眼",
-  "Unknown language": "沒有這種語言",
-  "A language you are learning needs a level, from beginner to fluent": "正在學的語言需要選一個程度，從入門到流利",
+  "Unknown language": "未知的語言",
+  "A language you are learning needs a level, from beginner to fluent": "正在學的語言需要選一個程度，從初學者到流利",
   "Choose a display name": "請取一個顯示名稱",
   "Choose a display name with at least 2 characters": "顯示名稱至少要 2 個字",
   "A display name has at most 30 characters": "顯示名稱最多 30 個字",
   "Choose another display name": "請換一個顯示名稱",
   "Say whether you are a local or an international student": "請選擇你是本地生還是國際學生",
-  "Choose what you are looking for": "請選擇你想要的",
-  "Add at least one native language": "請至少加入一種母語",
+  "Choose what you are looking for": "請選擇你用 BUJU 的原因",
+  "Add at least one native language": "請至少選擇一種母語",
   "At most 8 languages": "最多 8 種語言",
-  "Each language can be listed once": "每種語言只能列一次",
+  "Each language can be listed once": "每種語言只能被選擇一次",
   "Pick at least one interest": "請至少選一個興趣",
   "Pick at most 10 interests": "最多選 10 個興趣",
   "Each interest can be picked once": "每個興趣只能選一次",

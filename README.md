@@ -23,7 +23,7 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Email to every member when the matching formed their group | runs |
 | Notice after three evenings without a group, with the busiest other room to try | runs |
 | Deleting the account (reports and blocks stay on record under the student ID) | runs |
-| English/Chinese switch on every student screen (sign-in and profile page); the admin page stays English | runs; the Chinese is to be read by a native speaker |
+| English/Chinese switch on every student screen (sign-in and profile page); the admin page stays English | runs; the Chinese of the screens was read and corrected by Chiang on 29 Nov 2026, the word list is still under review |
 
 Checked by 127 automated tests against a real PostgreSQL database and by a browser run of 41 steps (see "Tests").
 

@@ -570,7 +570,7 @@ async function main(): Promise<void> {
     await b.waitForText("你想找什麼");
     await shot("24-match-zh");
     await b.goto(`${BASE}/waiting`);
-    await b.waitForText("你正在等待");
+    await b.waitForText("等待中…");
     await b.waitForText("個晚上，還沒有小組");
     await shot("25-waiting-zh");
     await b.goto(`${BASE}/groups`);
