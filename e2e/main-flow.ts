@@ -516,6 +516,34 @@ async function main(): Promise<void> {
     await b.viewport(390, 844, true);
   });
 
+  await check("on a phone the admin page can be read: the table headers stand apart, the note field shows its whole hint", async () => {
+    await b.goto(`${BASE}/admin`);
+    await b.waitForText("Run the matching now");
+    // the space between the words "Local" and "International" in the head of the waiting table
+    const gap = await b.eval<number>(`(() => {
+      const box = (text) => {
+        const range = document.createRange();
+        range.selectNodeContents([...document.querySelectorAll("th")].find((th) => th.textContent === text));
+        return range.getBoundingClientRect();
+      };
+      return box("International").left - box("Local").right;
+    })()`);
+    if (gap < 8) throw new Error(`the table headers "Local" and "International" are ${Math.round(gap)} px apart`);
+    await b.click("Run the matching now");
+    await b.waitForText("Confirm: run the matching now");
+    // how many pixels the hint is wider than the room inside the field (0 or less: it fits)
+    const missing = await b.eval<number>(`(() => {
+      const input = document.querySelector('input[placeholder^="Why?"]');
+      const style = getComputedStyle(input);
+      const pen = document.createElement("canvas").getContext("2d");
+      pen.font = style.font;
+      return pen.measureText(input.placeholder).width - (input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    })()`);
+    if (missing > 0) throw new Error(`the hint of the note field is cut off, ${Math.round(missing)} px do not fit`);
+    await shot("17b-admin-note-on-a-phone");
+    await b.click("Cancel");
+  });
+
   await check("the suspended student cannot use BUJU any more", async () => {
     const mei = otherApis.get("b00000001")!;
     const res = await mei("GET", "/me").then(() => "ok", (e: Error) => e.message);

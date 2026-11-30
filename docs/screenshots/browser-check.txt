@@ -27,6 +27,7 @@ ok    the proposer ticks an option, fixes the one with most votes, and says I'm 
 ok    tapping another member's message lets you report it, and then block the sender
 ok    the member list marks the blocked member and offers to leave the group
 ok    the admin page shows the report; the team hides the message and suspends the sender
+ok    on a phone the admin page can be read: the table headers stand apart, the note field shows its whole hint
 ok    the suspended student cannot use BUJU any more
 ok    the café request is still waiting, because two students are not enough for a group
 ok    after three evenings without a group, the waiting screen says so and names a room where students wait
@@ -41,4 +42,4 @@ ok    a phone set to Chinese opens in Chinese, and the student's own choice wins
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-42 checks passed
+43 checks passed

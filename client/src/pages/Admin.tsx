@@ -95,9 +95,10 @@ function Decide(props: { label: string; danger?: boolean; onConfirm: (note: stri
       <TextInput
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Why? (kept in the log, optional)"
+        placeholder="Why? (optional, logged)"
         maxLength={300}
-        className="min-h-10 flex-1 text-[15px]"
+        // wide enough for the hint; on a phone the field takes its own line and the buttons go below it
+        className="min-h-10 min-w-[min(100%,17rem)] flex-1 text-[15px]"
         autoFocus
       />
       <button
@@ -155,9 +156,9 @@ function OverviewTab({ onOpenReports }: { onOpenReports: () => void }) {
             <table className="mb-4 w-full text-left text-[15px]">
               <thead className="text-sm text-ink-soft">
                 <tr>
-                  <th className="py-1 font-semibold">Room</th>
-                  <th className="py-1 font-semibold">Local</th>
-                  <th className="py-1 font-semibold">International</th>
+                  <th className="py-1 pr-3 font-semibold">Room</th>
+                  <th className="py-1 pr-3 font-semibold">Local</th>
+                  <th className="py-1 pr-3 font-semibold">International</th>
                   <th className="py-1 font-semibold">Enough for a group?</th>
                 </tr>
               </thead>
@@ -167,9 +168,9 @@ function OverviewTab({ onOpenReports }: { onOpenReports: () => void }) {
                   const enough = total >= 3 && room.waitingLocal > 0 && room.waitingInternational > 0;
                   return (
                     <tr key={room.id} className={room.active ? "" : "text-ink-soft line-through"}>
-                      <td className="py-1.5">{room.nameEn}</td>
-                      <td>{room.waitingLocal}</td>
-                      <td>{room.waitingInternational}</td>
+                      <td className="py-1.5 pr-3">{room.nameEn}</td>
+                      <td className="pr-3">{room.waitingLocal}</td>
+                      <td className="pr-3">{room.waitingInternational}</td>
                       <td>{total === 0 ? "–" : enough ? <Badge tone="ok">yes</Badge> : <Badge>not yet</Badge>}</td>
                     </tr>
                   );
