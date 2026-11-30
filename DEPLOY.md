@@ -64,7 +64,8 @@ If you change the script later: **Deploy (部署) → Manage deployments (管理
 3. It asks for four values:
    - `DATABASE_URL`: from step 1
    - `MAIL_WEBHOOK_URL` and `MAIL_WEBHOOK_SECRET`: from step 2
-   - `ADMIN_STUDENT_IDS`: the team's student IDs, comma-separated, e.g. `a15725104,b12345678`
+   - `ADMIN_STUDENT_IDS`: the team's student IDs, comma-separated, e.g. `a15725104,b12345678`.
+     Team members listed in `TEAM_ADMIN_STUDENT_IDS` (`server/src/env.ts`) are admins without this setting.
    `SESSION_SECRET` and `CRON_SECRET` are made by Render.
 4. **Apply**. The first build takes about 5 minutes (it installs, builds the website, creates the tables, fills the rooms).
 5. Your address is shown at the top, e.g. `https://bujiu.onrender.com`. Check `https://<address>/api/health`: it should say `{"data":{"ok":true}}`.
