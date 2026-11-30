@@ -37,6 +37,20 @@ function readSmtp() {
   };
 }
 
+/**
+ * Team members who are admins on every copy of BUJU, next to the setting ADMIN_STUDENT_IDS. The setting on
+ * the host can only be changed with the login of the host; this list changes with a pull request, like any code.
+ */
+export const TEAM_ADMIN_STUDENT_IDS: readonly string[] = [
+  "a15741103", // Dustin, since 30 Nov 2026
+];
+
+/** Who may open the admin page: the team's list above plus the comma-separated setting, lower case, each ID once. */
+export function adminList(setting: string | undefined, team: readonly string[] = TEAM_ADMIN_STUDENT_IDS): string[] {
+  const ids = [...team, ...(setting ?? "").split(",")].map((id) => id.trim().toLowerCase()).filter(Boolean);
+  return [...new Set(ids)];
+}
+
 export const env = {
   isTest,
   isProduction,
@@ -57,11 +71,8 @@ export const env = {
   // the test accounts z00000001-3 with codes 1-3 (shared/src/index.ts): on while developing,
   // off in production unless TEST_ACCOUNTS=on; TEST_ACCOUNTS=off switches them off everywhere
   testAccounts: process.env.TEST_ACCOUNTS ? process.env.TEST_ACCOUNTS === "on" : !isProduction,
-  // student IDs that may open the admin page (reports, hiding messages, suspending), comma-separated
-  adminStudentIds: (process.env.ADMIN_STUDENT_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim().toLowerCase())
-    .filter(Boolean),
+  // student IDs that may open the admin page (reports, hiding messages, suspending)
+  adminStudentIds: adminList(process.env.ADMIN_STUDENT_IDS),
   // how many sign-in calls one address may make in 15 minutes
   signInLimit: Number(process.env.SIGN_IN_LIMIT ?? 10),
 };

@@ -1,6 +1,7 @@
 // Report, block, leave, suspension and the admin page.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/db";
+import { adminList, env, TEAM_ADMIN_STUDENT_IDS } from "../src/env";
 import { formGroups, type Candidate } from "../src/matching/rules";
 import { runMatching } from "../src/matching/run";
 import { makeGroup, resetDatabase, roomId, signIn, signInWithProfile } from "./helpers";
@@ -115,6 +116,22 @@ describe("admin", () => {
     expect((await student.get("/api/me")).body.data.isAdmin).toBe(false);
     const admin = await signIn("a00000001");
     expect((await admin.get("/api/me")).body.data.isAdmin).toBe(true);
+  });
+
+  it("the admin list is the team's fixed list plus the setting of the host, each ID once and in lower case", () => {
+    expect(adminList("a00000001, B12345678 ,", ["T11111111"])).toEqual(["t11111111", "a00000001", "b12345678"]);
+    expect(adminList(undefined, ["t11111111"])).toEqual(["t11111111"]); // no setting on the host at all
+    expect(adminList("t11111111,a00000001", ["t11111111"])).toEqual(["t11111111", "a00000001"]);
+    expect(adminList("", [])).toEqual([]);
+  });
+
+  it("everyone on the team's fixed list is an admin on the running server, and the setting still counts", async () => {
+    expect(env.adminStudentIds).toEqual(adminList("a00000001")); // vitest.config.ts sets ADMIN_STUDENT_IDS=a00000001
+    for (const studentId of TEAM_ADMIN_STUDENT_IDS) {
+      const member = await signIn(studentId);
+      expect((await member.get("/api/me")).body.data.isAdmin).toBe(true);
+      await member.get("/api/admin/overview").expect(200);
+    }
   });
 
   it("suspending signs the student out, ends their waiting and blocks a new sign-in; it is logged", async () => {
