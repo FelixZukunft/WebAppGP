@@ -1,5 +1,6 @@
 // Small building blocks used on every screen.
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { useT } from "../i18n";
 
 // ---------- buttons and inputs ----------
 
@@ -24,6 +25,24 @@ export function TextInput({ className = "", ...props }: InputHTMLAttributes<HTML
       {...props}
       className={`min-h-13 w-full rounded-[var(--radius-inner)] border border-line-strong bg-card px-4 text-[17px] text-ink placeholder:text-ink-soft/70 ${className}`}
     />
+  );
+}
+
+/**
+ * A list to pick from, with BUJU's own arrow. The browser's arrow sits about 4px from the border and looks
+ * different on every phone; this one is drawn like the other icons and has room to its right.
+ * `className` dresses the list itself, `boxClassName` the box around it (for its width in a row).
+ */
+export function SelectBox({ className = "", boxClassName = "", children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { boxClassName?: string }) {
+  return (
+    <span className={`relative block ${boxClassName}`}>
+      <select {...props} className={`w-full appearance-none pr-9 ${className}`}>
+        {children}
+      </select>
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-ink-soft">
+        <IconDown size={18} />
+      </span>
+    </span>
   );
 }
 
@@ -77,6 +96,59 @@ export function Switch(props: { checked: boolean; onChange: (checked: boolean) =
         className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${props.checked ? "translate-x-6" : ""}`}
       />
     </button>
+  );
+}
+
+// ---------- while data arrives ----------
+
+/**
+ * The shape of what is coming, in place of the word "Loading…": soft blocks that breathe (index.css, .loading).
+ * A screen reader hears the word. `shape` says which screen is on its way.
+ */
+export function Loading({ shape }: { shape: "start" | "tiles" | "rows" | "card" | "chat" }) {
+  const t = useT();
+  const block = "rounded-[var(--radius-inner)] bg-line";
+  const tile = "rounded-[var(--radius-tile)] bg-line";
+  return (
+    <div role="status" aria-label={t("Loading…")} data-loading={shape} className="loading">
+      {shape === "start" && (
+        <div className="space-y-4">
+          <div className={`h-9 w-3/4 ${block}`} />
+          <div className={`h-4 w-full ${block}`} />
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className={`aspect-[3/4] ${tile}`} />
+            <div className={`aspect-[3/4] ${tile}`} />
+          </div>
+        </div>
+      )}
+      {shape === "tiles" && (
+        <div className="grid grid-cols-2 gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`aspect-square ${tile}`} />
+          ))}
+        </div>
+      )}
+      {shape === "rows" && (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`h-16 ${block}`} />
+          ))}
+        </div>
+      )}
+      {shape === "card" && (
+        <div className="space-y-4">
+          <div className={`h-9 w-1/2 ${block}`} />
+          <div className={`h-72 ${tile}`} />
+        </div>
+      )}
+      {shape === "chat" && (
+        <div className="space-y-3">
+          <div className={`h-12 ${block}`} />
+          <div className={`ml-auto h-11 w-3/5 ${block}`} />
+          <div className={`h-11 w-1/2 ${block}`} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -156,6 +228,20 @@ export const IconProfile = () => (
 export const IconBack = () => (
   <Icon>
     <path d="M14.5 5.5 8 12l6.5 6.5" />
+  </Icon>
+);
+
+/** "This opens a list": the arrow of SelectBox. */
+export const IconDown = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M6 9.5 12 15.5l6-6" />
+  </Icon>
+);
+
+/** "This leads on": the mirror of IconBack. */
+export const IconForward = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M9.5 5.5 16 12l-6.5 6.5" />
   </Icon>
 );
 

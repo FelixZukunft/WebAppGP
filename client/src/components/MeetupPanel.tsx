@@ -17,7 +17,7 @@ import {
 import { useLanguage, useT } from "../i18n";
 import { dayChoices, dayValue, formatWhen, TIME_CHOICES, toIso } from "../meetupTime";
 import { Sheet } from "./SafetySheet";
-import { Button, ErrorNote, IconCalendar, IconCheck, TextInput } from "./ui";
+import { Button, ErrorNote, IconCalendar, IconCheck, IconForward, SelectBox, TextInput } from "./ui";
 
 export function MeetupPanel({ groupId }: { groupId: number }) {
   const meetups = useMeetups(groupId);
@@ -64,7 +64,7 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
     action = mine ? t("See the vote") : t("Vote now");
   } else if (meetup.phase === "upcoming") {
     line = t("{when}, {place}, {n} going", { when, place: meetup.chosen!.place, n: going });
-    action = meetup.myResponse.going === null ? t("Are you in?") : meetup.myResponse.going ? t("You're in ✓") : t("You can't come");
+    action = meetup.myResponse.going === null ? t("Are you in?") : meetup.myResponse.going ? t("You're in") : t("You can't come");
   } else {
     line = t("{when}, {place}", { when, place: meetup.chosen!.place });
     action = meetup.myResponse.met === null ? t("Did you meet?") : t("Thanks for answering");
@@ -87,7 +87,14 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
         <span className="block truncate text-[16px] font-semibold">{meetup.title}</span>
         <span className="block truncate text-sm text-ink-soft">{line}</span>
       </span>
-      <span className={`shrink-0 text-sm font-semibold ${needsMe ? "text-lantern-dark" : "text-ink-soft"}`}>{action} ›</span>
+      <span className={`inline-flex shrink-0 items-center text-sm font-semibold ${needsMe ? "text-lantern-dark" : "text-ink-soft"}`}>
+        {action}
+        {meetup.phase === "upcoming" && meetup.myResponse.going && <IconCheck size={14} />}
+        {/* the drawing has air round it; pulled in, it takes the room the character took */}
+        <span className="-mr-1 inline-flex">
+          <IconForward size={14} />
+        </span>
+      </span>
     </button>
   );
 }
@@ -95,9 +102,12 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
 // ---------- propose ----------
 
 type Option = { day: string; time: string; place: string };
-// the day and the time are two lists of BUJU's own, so they read the same on every phone (see meetupTime.ts)
-const PICKER = "min-h-12 w-full rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px]";
-// the label above a field inside an option box; it stays when the student types
+// A field inside an option's box: the day, the time and the place wear the same, so the box reads as one thing.
+// The day and the time are two lists of BUJU's own, so they read the same on every phone (see meetupTime.ts).
+// Nested corners: the box has the tile's radius (24px) and its fields the chip's (12px) at a 12px inset, so the
+// gap between a field and the box is the same at the sides and round the corner.
+const OPTION_FIELD = "min-h-12 w-full rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px] text-ink";
+// the label above a field of an option; it stays when the student types
 const SMALL_LABEL = "mb-1 block text-sm text-ink-soft";
 
 /** What the form suggests for a new option: an evening some days from now. */
@@ -141,30 +151,31 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
           <TextInput name="meetupTitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Night market on the weekend")} maxLength={60} />
         </label>
         {options.map((option, i) => (
-          // nested corners: the box has the tile's radius (24px) and its parts the chip's (12px) at a 12px inset
-          <fieldset key={i} className="rounded-[var(--radius-tile)] border border-line bg-card p-3">
-            <legend className="px-1 text-sm font-semibold">{t("Option {n}", { n: i + 1 })}</legend>
+          // each option has a box of its own: with two to four options it tells which day, time and place belong together
+          <fieldset key={i} className="min-w-0 rounded-[var(--radius-tile)] border border-line bg-card p-3">
+            {/* the heading starts after the box's rounded corner */}
+            <legend className="ml-3 px-1 text-sm font-semibold">{t("Option {n}", { n: i + 1 })}</legend>
             <div className="space-y-2">
               <div className="flex gap-2">
                 <label className="min-w-0 flex-1">
                   <span className={SMALL_LABEL}>{t("Day")}</span>
-                  <select name={`day${i}`} value={option.day} onChange={(e) => change(i, { day: e.target.value })} className={PICKER}>
+                  <SelectBox name={`day${i}`} value={option.day} onChange={(e) => change(i, { day: e.target.value })} className={OPTION_FIELD}>
                     {days.map((day) => (
                       <option key={day.value} value={day.value}>
                         {day.label}
                       </option>
                     ))}
-                  </select>
+                  </SelectBox>
                 </label>
                 <label className="w-28">
                   <span className={SMALL_LABEL}>{t("Time")}</span>
-                  <select name={`time${i}`} value={option.time} onChange={(e) => change(i, { time: e.target.value })} className={PICKER}>
+                  <SelectBox name={`time${i}`} value={option.time} onChange={(e) => change(i, { time: e.target.value })} className={OPTION_FIELD}>
                     {TIME_CHOICES.map((time) => (
                       <option key={time} value={time}>
                         {time}
                       </option>
                     ))}
-                  </select>
+                  </SelectBox>
                 </label>
               </div>
               <label className="block">
@@ -175,11 +186,11 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
                   onChange={(e) => change(i, { place: e.target.value })}
                   placeholder={t("Shilin night market, MRT exit 1")}
                   maxLength={80}
-                  className="!min-h-12 !rounded-[var(--radius-chip)]"
+                  className="!min-h-12 !rounded-[var(--radius-chip)] !bg-paper !px-3 !text-[16px]"
                 />
               </label>
               {options.length > 1 && (
-                <button type="button" onClick={() => setOptions((all) => all.filter((_, j) => j !== i))} className="text-sm font-semibold text-ink-soft">
+                <button type="button" onClick={() => setOptions((all) => all.filter((_, j) => j !== i))} className="min-h-11 text-sm font-semibold text-ink-soft">
                   {t("Remove this option")}
                 </button>
               )}

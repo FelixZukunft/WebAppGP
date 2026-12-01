@@ -6,7 +6,7 @@ import { useGroups, useInvitations } from "../api";
 import { Invitations } from "../components/Invitations";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { ScreenTitle } from "../components/Shell";
-import { Avatar, Button, ErrorNote } from "../components/ui";
+import { Avatar, Button, ErrorNote, Loading } from "../components/ui";
 import { useLanguage, useNames, useT } from "../i18n";
 import { LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName, learningGoalName } from "../labels";
 
@@ -16,7 +16,7 @@ export function Groups() {
   const invited = (useInvitations().data ?? []).length > 0;
   const t = useT();
 
-  if (groups.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
+  if (groups.isPending) return <Loading shape="card" />;
   if (groups.error) return <ErrorNote>{t(groups.error.message)}</ErrorNote>;
 
   if (groups.data.length === 0) {
@@ -66,16 +66,17 @@ function GroupCard({ group }: { group: Group }) {
           </p>
         </div>
       </header>
+      {/* the way on comes first: with five members the list below is longer than a screen */}
+      <div className="border-b border-line px-5 py-4">
+        <Link to={`/groups/${group.id}`}>
+          <Button type="button">{t("Open group chat")}</Button>
+        </Link>
+      </div>
       <ul className="divide-y divide-line px-5">
         {group.members.map((member) => (
           <MemberRow key={member.userId} member={member} />
         ))}
       </ul>
-      <div className="border-t border-line px-5 py-4">
-        <Link to={`/groups/${group.id}`}>
-          <Button type="button">{t("Open group chat")}</Button>
-        </Link>
-      </div>
     </article>
   );
 }
