@@ -1,0 +1,87 @@
+What a script can count of the design rules (DESIGN.md), at every screenshot of the browser run.
+bare, mute, long, glyph: behaviour. main: buttons in the colour of the main action. The rest describes the look.
+
+screen                                    bare    mute    long   glyph    main   pills rounded   boxed   ruled  shadow gradien  spaced    caps  italic    mono  colour   fills   words
+01-sign-in                                   0       0       0       0       1       0       2       0       0       2       1       3       0       0       0       0       3      52
+02-wrong-code                                0       0       0       0       1       0       3       0       0       2       1       3       0       0       0       0       3      62
+03-profile-errors                            0       0       0       0       1       2       5       0       2       4       1       0       0       0       0       0       5     214
+04-profile                                   0       0       0       0       1      26       8       3       2       4       1       0       0       0       0       2       7     293
+05-filter-kind                               0       0       0       0       0       0       4       3       0       4       2       0       0       0       0       0       4      32
+06-filter-rooms                              0       0       0       0       0       0       6       1       0       6       4       0       0       0       0       0       4      29
+07-join-sheet                                0       0       0       0       1       0      10       1       0       8       4       0       0       0       0       0       6      54
+08-waiting                                   0       0       0       0       0       0       5       3       0       2       1       1       0       0       0       0       4      56
+08a-invitation                               0       0       0       1       1       0       7       4       1       6       3       0       0       0       0       3       6      67
+08b-invitation-zh                            0       0       0       1       1       0       7       4       1       6       3       0       0       0       0       3       6      24
+08c-invitation-declined                      0       0       0       1       0       0       6       4       0       4       2       0       0       0       0       3       5      62
+08d-invitation-on-the-groups-page            0       0       0       0       1       0       5       2       1       4       1       0       0       0       0       0       5      46
+08e-invitation-accepted                      0       0       0       0       0       0       6       4       0       2       1       1       0       0       0       0       4      59
+09-rooms-waiting                             0       0       0       0       0       2       6       1       0       6       4       0       0       0       0       2       5      31
+13-language-rooms                            0       0       0       0       0       0       5       1       0       5       3       0       0       0       0       3       4      31
+10-groups                                    0       0       0       0       1       1       4       2       5       4       6       0       0       0       0       2       5     119
+14-group-chat                                1       1       0       2       1       2       4       0       2       1       2       0       0       0       0       0       4      40
+18a-meetup-day-and-time-on-a-german-phone       4       1       0       2       1       2       9       1       2       3       2       0       0       0       0       0       5      54
+18b-meetup-day-and-time-in-chinese           4       1       0       2       1       2       9       1       2       3       2       0       0       0       0       0       5      11
+18-meetup-propose                            7       1       0       2       1       2      11       2       2       3       2       0       0       0       0       0       5      65
+19-meetup-vote                               1       1       0       3       1       2       8       4       2       2       2       0       0       0       0       0       7      52
+20-meetup-fixed                              1       1       0       3       1       2       4       0       2       1       2       0       0       0       0       0       4      57
+15-report                                    1       1       0       3       1       2       8       0       2       3       2       0       0       0       0       0       6      44
+16-members                                   1       1       0       3       0       2       5       0       6       2       6       0       0       0       0       2       5      27
+17-admin-overview                            0       0       0       0       0       1       9       8       2       0       0       0       0       0       0       0       4     130
+17b-admin-note-on-a-phone                    1       0       0       0       0       1      10       8       2       0       0       0       0       0       0       0       5     132
+21-long-wait                                 0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      65
+11-profile-saved                             0       0       0       0       1      26      11       4       3       5       1       0       0       0       0       2       8     257
+12-desktop-groups                            0       0       0       0       1       1       4       2       5       4       6       0       0       0       0       2       5     119
+23-profile-zh                                0       0       0       0       1      26      11       4       3       5       1       0       0       0       0       2       8     115
+24-match-zh                                  0       0       0       1       0       0       5       3       0       4       2       0       0       0       0       3       5      15
+25-waiting-zh                                0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      18
+26-groups-zh                                 0       0       0       0       1       1       4       2       5       4       6       0       0       0       0       2       5      59
+27-chat-zh                                   1       1       0       3       1       2       3       0       2       1       1       0       0       0       0       0       4      37
+22-delete-account                            0       0       0       0       1      26      14       4       3       7       1       0       0       0       0       2       9      62
+28-sign-in-zh                                0       0       0       0       1       0       2       0       0       2       1       3       0       0       0       0       3      10
+
+Behaviour, screen by screen:
+08a-invitation: glyph 1: span →
+08b-invitation-zh: glyph 1: span →
+08c-invitation-declined: glyph 1: span →
+14-group-chat: bare 1: textarea "Write to your group…"
+14-group-chat: mute 1: "Send"
+14-group-chat: glyph 2: p.truncate.text-sm ›; button.mb-4.flex 📅
+18a-meetup-day-and-time-on-a-german-phone: bare 4: select "Day"; select "Time"; input "Where? e.g. Shilin night marke"; textarea "Write to your group…"
+18a-meetup-day-and-time-on-a-german-phone: mute 1: "Send"
+18a-meetup-day-and-time-on-a-german-phone: glyph 2: p.truncate.text-sm ›; button.mb-4.flex 📅
+18b-meetup-day-and-time-in-chinese: bare 4: select "日期"; select "時間"; input "在哪裡？例如：士林夜市，捷運 1 號出口"; textarea "寫給你的小組…"
+18b-meetup-day-and-time-in-chinese: mute 1: "傳送"
+18b-meetup-day-and-time-in-chinese: glyph 2: p.truncate.text-sm ›; button.mb-4.flex 📅
+18-meetup-propose: bare 7: select "Day" ×2; select "Time" ×2; input "Where? e.g. Shilin night marke" ×2; textarea "Write to your group…"
+18-meetup-propose: mute 1: "Send"
+18-meetup-propose: glyph 2: p.truncate.text-sm ›; button.mb-4.flex 📅
+19-meetup-vote: bare 1: textarea "Write to your group…"
+19-meetup-vote: mute 1: "Send"
+19-meetup-vote: glyph 3: p.truncate.text-sm ›; span.text-2xl 📅; span.shrink-0.text-sm ›
+20-meetup-fixed: bare 1: textarea "Write to your group…"
+20-meetup-fixed: mute 1: "Send"
+20-meetup-fixed: glyph 3: p.truncate.text-sm ›; span.text-2xl 📅; span.shrink-0.text-sm ✓
+15-report: bare 1: textarea "Write to your group…"
+15-report: mute 1: "Send"
+15-report: glyph 3: p.truncate.text-sm ›; span.text-2xl 📅; span.shrink-0.text-sm ✓
+16-members: bare 1: textarea "Write to your group…"
+16-members: mute 1: "Send"
+16-members: glyph 3: p.truncate.text-sm ›; span.text-2xl 📅; span.shrink-0.text-sm ✓
+17b-admin-note-on-a-phone: bare 1: input "Why? (optional, logged)"
+24-match-zh: glyph 1: span →
+27-chat-zh: bare 1: textarea "寫給你的小組…"
+27-chat-zh: mute 1: "傳送"
+27-chat-zh: glyph 3: p.truncate.text-sm ›; span.text-2xl 📅; span.shrink-0.text-sm ✓
+
+The look, rule by rule:
+pills     on 20 of 36 screens; most on 04-profile (26): button.min-h-9.rounded-full ×24; button.relative.h-8 ×2
+rounded   on 36 of 36 screens; most on 22-delete-account (14): button.min-h-13.w-full ×5; input.min-h-13.w-full ×3; div.rounded-[var(--radius-inner)].border ×3; div.max-h-[90dvh].w-full; ul.grid.grid-cols-3
+boxed     on 27 of 36 screens; most on 17-admin-overview (8): div.rounded-[var(--radius-inner)].border ×8
+ruled     on 24 of 36 screens; most on 16-members (6): li.flex.items-center ×4; header.grain.sticky; form.sticky.bottom-0
+shadow    on 34 of 36 screens; most on 07-join-sheet (8): button.tile.grain ×4; div.mx-auto.flex; div.w-full.rounded-t-[28px]; button.min-h-13.w-full; ul.grid.grid-cols-3
+gradient  on 34 of 36 screens; most on 10-groups (6): span.inline-flex.shrink-0 ×5; header.grain.flex
+spaced    on  7 of 36 screens; most on 01-sign-in (3): p.text-[15px].font-semibold 3px; h1.mt-1.text-[64px] -1.6px; span.text-lantern -1.6px
+caps      on  0 of 36 screens
+italic    on  0 of 36 screens
+mono      on  0 of 36 screens
+colour    on 14 of 36 screens; most on 08a-invitation (3): a drawing's stroke; span.flex-1 text; span text
