@@ -21,7 +21,7 @@ import { Link } from "react-router";
 import { ApiError, useBlocks, useDeleteAccount, useOptions, useSaveProfile, useSignOut, useUnblock } from "../api";
 import { Sheet } from "../components/SafetySheet";
 import { ScreenTitle } from "../components/Shell";
-import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, Switch, TextInput } from "../components/ui";
+import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, SelectBox, Switch, TextInput } from "../components/ui";
 import { LanguageSwitch, useLanguage, useT } from "../i18n";
 import { GOAL_LABEL, LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
 
@@ -400,18 +400,19 @@ function LearningCard({ entry, onChange }: { entry: LanguageEntry; onChange: (en
     <div className="rounded-[var(--radius-inner)] border border-line bg-card px-4 py-3.5">
       <label className="flex items-center justify-between gap-3 text-[15px]">
         <span>{t("My level in {language}", { language: name })}</span>
-        <select
+        <SelectBox
           name={`level-${entry.code}`}
           value={entry.level}
           onChange={(e) => onChange({ ...entry, level: e.target.value as LanguageEntry["level"] })}
-          className="min-h-11 max-w-[55%] rounded-[var(--radius-chip)] border border-line-strong bg-card px-3"
+          boxClassName="max-w-[55%] shrink-0"
+          className="min-h-11 rounded-[var(--radius-chip)] border border-line-strong bg-card px-3"
         >
           {LEARNING_LEVELS.map((level) => (
             <option key={level} value={level}>
               {LEVEL_LABEL[level][lang]} ({LEVEL_CEFR[level]})
             </option>
           ))}
-        </select>
+        </SelectBox>
       </label>
       <fieldset className="mt-3">
         <legend className="mb-2 text-sm font-semibold">{t("What I want from {language}", { language: name })}</legend>

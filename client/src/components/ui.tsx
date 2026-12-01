@@ -1,5 +1,5 @@
 // Small building blocks used on every screen.
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { useT } from "../i18n";
 
 // ---------- buttons and inputs ----------
@@ -25,6 +25,24 @@ export function TextInput({ className = "", ...props }: InputHTMLAttributes<HTML
       {...props}
       className={`min-h-13 w-full rounded-[var(--radius-inner)] border border-line-strong bg-card px-4 text-[17px] text-ink placeholder:text-ink-soft/70 ${className}`}
     />
+  );
+}
+
+/**
+ * A list to pick from, with BUJU's own arrow. The browser's arrow sits about 4px from the border and looks
+ * different on every phone; this one is drawn like the other icons and has room to its right.
+ * `className` dresses the list itself, `boxClassName` the box around it (for its width in a row).
+ */
+export function SelectBox({ className = "", boxClassName = "", children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { boxClassName?: string }) {
+  return (
+    <span className={`relative block ${boxClassName}`}>
+      <select {...props} className={`w-full appearance-none pr-9 ${className}`}>
+        {children}
+      </select>
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-ink-soft">
+        <IconDown size={18} />
+      </span>
+    </span>
   );
 }
 
@@ -210,6 +228,13 @@ export const IconProfile = () => (
 export const IconBack = () => (
   <Icon>
     <path d="M14.5 5.5 8 12l6.5 6.5" />
+  </Icon>
+);
+
+/** "This opens a list": the arrow of SelectBox. */
+export const IconDown = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M6 9.5 12 15.5l6-6" />
   </Icon>
 );
 

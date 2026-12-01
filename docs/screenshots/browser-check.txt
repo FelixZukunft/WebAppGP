@@ -24,7 +24,7 @@ ok    the group chat opens empty, with a hello note
 ok    a message is sent and shown
 ok    the word filter hides an offensive word and says so
 ok    a message from another member arrives live, without reloading
-ok    in the meetup form every field has a label that stays, the example for the place fits, and the four fields are of one kind
+ok    in the meetup form every field has a label that stays, the example for the place fits, and the fields of an option are of one kind and sit evenly in its box
 ok    the day and the time of a meetup are picked from BUJU's own lists, written the same way whatever language the phone is set to
 ok    a member proposes a meetup with two options; the others vote live
 ok    the proposer ticks an option, fixes the one with most votes, and says I'm in

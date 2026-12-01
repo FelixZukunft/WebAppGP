@@ -39,30 +39,46 @@ function keep(key: string, place: number): void {
   }
 }
 
+/** The key of the history entry shown; a scroll is written down under it. */
+let shown = "";
+
+/**
+ * After the page has moved by the app's doing: let that scroll's event pass, then scrolls are the student's again.
+ * Where the page stands at that moment is written down, so a scroll made in between is not lost.
+ */
+function listenAgain(): number {
+  return requestAnimationFrame(() => requestAnimationFrame(() => {
+    quiet = false;
+    if (shown) keep(shown, Math.round(window.scrollY));
+  }));
+}
+
 /** Mounted once inside the router; draws nothing. */
 export function ScrollKeeper() {
   const { key } = useLocation();
   const type = useNavigationType();
 
-  // the browser's own putting-back comes too early here: the screen's data is still on its way
+  // One listener for as long as the app is open. It writes under `shown`, which changes in the same moment the
+  // page does (below). A listener tied to the address by an effect of its own would still hold the old page's key
+  // when the new page jumps to its top, and would write that 0 down as the old page's place.
   useEffect(() => {
+    // the browser's own putting-back comes too early here: the screen's data is still on its way
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
-  }, []);
-
-  // keep the place of the entry shown
-  useEffect(() => {
     const onScroll = () => {
-      if (!quiet) keep(key, Math.round(window.scrollY));
+      if (!quiet && shown) keep(shown, Math.round(window.scrollY));
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [key]);
+  }, []);
 
-  // on a change of the address
+  // on a change of the address, before the browser paints the new page
   useLayoutEffect(() => {
+    quiet = true;
+    shown = key;
     if (type !== "POP") {
       window.scrollTo(0, 0);
-      return;
+      const frame = listenAgain();
+      return () => cancelAnimationFrame(frame);
     }
     const target = read()[key] ?? 0;
     const since = performance.now();
@@ -78,22 +94,19 @@ export function ScrollKeeper() {
       const most = document.documentElement.scrollHeight - window.innerHeight;
       window.scrollTo(0, Math.min(target, Math.max(0, most)));
       if (most >= target || performance.now() - since > PATIENCE) {
-        // let the scroll event of this last step pass before scrolls count as the student's again
-        frame = requestAnimationFrame(() => {
-          quiet = false;
-        });
         over = true;
+        frame = listenAgain();
         return;
       }
       frame = requestAnimationFrame(step);
     };
-    quiet = true;
     step();
     // the student's own hand ends a putting-back
     window.addEventListener("wheel", end, { passive: true, once: true });
     window.addEventListener("touchstart", end, { passive: true, once: true });
     return () => {
-      end();
+      over = true;
+      cancelAnimationFrame(frame);
       window.removeEventListener("wheel", end);
       window.removeEventListener("touchstart", end);
     };

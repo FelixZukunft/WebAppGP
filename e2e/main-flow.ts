@@ -545,7 +545,7 @@ async function main(): Promise<void> {
   const labelOf = (field: string) =>
     b.eval<string>(`(() => { const label = ${field}.closest("label"); const words = label && [...label.children].find((el) => el.tagName === "SPAN"); return words && words.getBoundingClientRect().height > 4 ? words.textContent.trim() : ""; })()`);
 
-  await check("in the meetup form every field has a label that stays, the example for the place fits, and the four fields are of one kind", async () => {
+  await check("in the meetup form every field has a label that stays, the example for the place fits, and the fields of an option are of one kind and sit evenly in its box", async () => {
     const chat = await b.eval<string>("location.href");
     await b.click("Plan a meetup");
     await b.waitForText("Suggest one or more times and places");
@@ -553,11 +553,21 @@ async function main(): Promise<void> {
     if (labels.join(" | ") !== "Day | Time | Where?") throw new Error(`the labels above day, time and place read: ${labels.join(" | ")}`);
     const missing = await hintOverflow(`document.querySelector('[name="place0"]')`);
     if (missing > 0) throw new Error(`the example in the place field is cut off, ${Math.round(missing)} px do not fit`);
-    // one corner and one fill for the plan's name, the day, the time and the place; and no box round an option
-    const looks = await b.eval<string[]>(`["meetupTitle", "day0", "time0", "place0"].map((name) => { const style = getComputedStyle(document.querySelector('[name="' + name + '"]')); return style.borderTopLeftRadius + " " + style.backgroundColor; })`);
-    if (new Set(looks).size !== 1) throw new Error(`the four fields do not share one corner and one fill: ${looks.join(" | ")}`);
-    const box = await b.eval<string>(`(() => { const style = getComputedStyle(document.querySelector('[name="place0"]').closest("fieldset")); return style.borderTopWidth + " " + style.paddingLeft; })()`);
-    if (box !== "0px 0px") throw new Error(`an option still has a box of its own (border and padding: ${box})`);
+    // an option has a box of its own, which tells the options apart; its day, time and place share one corner, one
+    // fill and one size of letters, and the gap to the box is the same at the sides and round the corner
+    const looks = await b.eval<string[]>(`["day0", "time0", "place0"].map((name) => { const style = getComputedStyle(document.querySelector('[name="' + name + '"]')); return [style.borderTopLeftRadius, style.backgroundColor, style.fontSize, style.height].join(" "); })`);
+    if (new Set(looks).size !== 1) throw new Error(`day, time and place do not share one corner, fill, letter size and height: ${looks.join(" | ")}`);
+    const box = await b.eval<number>(`parseFloat(getComputedStyle(document.querySelector('[name="place0"]').closest("fieldset")).borderTopWidth)`);
+    if (box < 1) throw new Error("an option has no box of its own");
+    evenGaps("the place field in its option box", await cornerGaps(`document.querySelector('[name="place0"]')`, `document.querySelector('[name="place0"]').closest("fieldset")`));
+    // the arrow of a list is drawn by BUJU and has room to the right (the browser's own sits about 4 px from the border)
+    for (const name of ["day0", "time0"]) {
+      const arrow = await b.eval<{ own: string; room: number | null }>(`(() => { const list = document.querySelector('[name="${name}"]'); const drawn = list.parentElement.querySelector("svg"); return { own: getComputedStyle(list).appearance, room: drawn ? list.getBoundingClientRect().right - drawn.getBoundingClientRect().right : null }; })()`);
+      if (arrow.own !== "none" || arrow.room === null || arrow.room < 10) throw new Error(`the arrow of ${name}: the browser's own is ${arrow.own === "none" ? "off" : "still on"}, the drawn one has ${arrow.room === null ? "not been found" : Math.round(arrow.room) + " px to the border"}`);
+    }
+    // the heading of the box stands clear of the box's rounded corner
+    const legend = await b.eval<{ from: number; curve: number }>(`(() => { const set = document.querySelector('[name="place0"]').closest("fieldset"); return { from: set.querySelector("legend").getBoundingClientRect().left - set.getBoundingClientRect().left, curve: parseFloat(getComputedStyle(set).borderTopLeftRadius) }; })()`);
+    if (legend.from < legend.curve) throw new Error(`"Option 1" starts ${Math.round(legend.from)} px in, inside the box's ${legend.curve} px corner`);
     await b.goto(chat);
     await b.waitForText("Plan a meetup");
   });
