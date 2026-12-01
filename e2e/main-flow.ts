@@ -463,6 +463,12 @@ async function main(): Promise<void> {
     await b.waitForText("Say hi to your group");
     if (!(await b.eval<boolean>(`!!document.querySelector("#chat-text")`))) throw new Error("no box to write in");
     if (await b.hasText("Profile")) throw new Error("the bottom navigation covers the chat");
+    // the button to send is off while the box is empty, and says why
+    const send = await b.eval<{ off: boolean; why: string }>(`(() => { const button = document.querySelector('form button[type="submit"]'); return { off: button.disabled, why: button.title }; })()`);
+    if (!send.off || send.why !== "Write a message first") throw new Error(`Send with an empty box: off ${send.off}, reason "${send.why}"`);
+    // the calendar on "Plan a meetup" is drawn like the other icons, not an emoji
+    const plan = await b.eval<{ emoji: boolean; drawn: boolean }>(`(() => { const button = [...document.querySelectorAll("button")].find((el) => el.textContent.includes("Plan a meetup")); return { emoji: /\u{1F4C5}/u.test(button.textContent), drawn: !!button.querySelector("svg") }; })()`);
+    if (plan.emoji || !plan.drawn) throw new Error(`the calendar of "Plan a meetup": emoji ${plan.emoji}, drawn ${plan.drawn}`);
   });
 
   await check("a message is sent and shown", async () => {
@@ -495,6 +501,50 @@ async function main(): Promise<void> {
     await sender("POST", `/groups/${groupId}/messages`, { text: "Friday works! 週五見 🙌" });
     await waitForBubble("Friday works! 週五見 🙌");
     await shot("14-group-chat");
+  });
+
+  /**
+   * For a rounded part in the lower left corner of the rounded box around it: the gap at the side, the gap below,
+   * and the gap round the corner (along the diagonal). The three are equal only when the part's radius is the box's
+   * radius minus the inset. `part` and `box` are expressions that give the two elements.
+   */
+  const cornerGaps = (part: string, box: string) =>
+    b.eval<{ side: number; below: number; corner: number }>(`(() => {
+      const inner = ${part}, outer = ${box};
+      const a = inner.getBoundingClientRect(), o = outer.getBoundingClientRect();
+      const r = parseFloat(getComputedStyle(inner).borderBottomLeftRadius), R = parseFloat(getComputedStyle(outer).borderBottomLeftRadius);
+      const side = a.left - o.left, below = o.bottom - a.bottom, p = (side + below) / 2;
+      return { side, below, corner: (p + r) * Math.SQRT2 - r - R * (Math.SQRT2 - 1) };
+    })()`);
+  const evenGaps = (what: string, gaps: { side: number; below: number; corner: number }) => {
+    if (Math.abs(gaps.side - gaps.below) > 1.5 || Math.abs(gaps.corner - gaps.side) >= 1) {
+      throw new Error(`${what}: ${gaps.side.toFixed(1)} px at the side, ${gaps.below.toFixed(1)} px below, ${gaps.corner.toFixed(1)} px round the corner`);
+    }
+  };
+  /** How many pixels the example in a field is wider than the room inside the field (0 or less: it fits). */
+  const hintOverflow = (field: string) =>
+    b.eval<number>(`(() => {
+      const input = ${field};
+      const style = getComputedStyle(input);
+      const pen = document.createElement("canvas").getContext("2d");
+      pen.font = style.font;
+      return pen.measureText(input.placeholder).width - (input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    })()`);
+  /** The words of the label that stands above a field and stays when the student types. */
+  const labelOf = (field: string) =>
+    b.eval<string>(`(() => { const label = ${field}.closest("label"); const words = label && [...label.children].find((el) => el.tagName === "SPAN"); return words && words.getBoundingClientRect().height > 4 ? words.textContent.trim() : ""; })()`);
+
+  await check("in the meetup form every field has a label that stays, the example for the place fits, and the fields sit evenly in their box", async () => {
+    const chat = await b.eval<string>("location.href");
+    await b.click("Plan a meetup");
+    await b.waitForText("Suggest one or more times and places");
+    const labels = [await labelOf(`document.querySelector('[name="day0"]')`), await labelOf(`document.querySelector('[name="time0"]')`), await labelOf(`document.querySelector('[name="place0"]')`)];
+    if (labels.join(" | ") !== "Day | Time | Where?") throw new Error(`the labels above day, time and place read: ${labels.join(" | ")}`);
+    const missing = await hintOverflow(`document.querySelector('[name="place0"]')`);
+    if (missing > 0) throw new Error(`the example in the place field is cut off, ${Math.round(missing)} px do not fit`);
+    evenGaps("the place field in its option box", await cornerGaps(`document.querySelector('[name="place0"]')`, `document.querySelector('[name="place0"]').closest("fieldset")`));
+    await b.goto(chat);
+    await b.waitForText("Plan a meetup");
   });
 
   // what the lists for the day and the time of option 1 offer, and what is picked in them
@@ -606,6 +656,8 @@ async function main(): Promise<void> {
     await b.waitForText(pickedWhen); // the group reads the day and time exactly as they were picked
     await b.eval(`[...document.querySelectorAll('[aria-pressed]')].find((el) => el.textContent.includes("Shilin")).click()`);
     await b.waitForText("Fix this one (most votes)");
+    const fix = `[...document.querySelectorAll("button")].find((el) => el.textContent.startsWith("Fix this one"))`;
+    evenGaps("'Fix this one' in its option box", await cornerGaps(fix, `${fix}.closest("li")`));
     await shot("19-meetup-vote");
     await b.click("Fix this one (most votes)");
     await b.waitForText("Will you come?");
@@ -652,7 +704,7 @@ async function main(): Promise<void> {
     await b.waitForText("Spam, ads or a scam");
     await b.waitForText("Just testing the report");
     await b.click("Hide message");
-    await b.type('input[placeholder^="Why?"]', "spam");
+    await b.type('input[name="adminNote"]', "spam");
     await b.click("Confirm: hide message");
     await b.waitForText("(hidden)");
     await b.click("Suspend student");
@@ -671,7 +723,7 @@ async function main(): Promise<void> {
     await b.viewport(390, 844, true);
   });
 
-  await check("on a phone the admin page can be read: the table headers stand apart, the note field shows its whole hint", async () => {
+  await check("on a phone the admin page can be read: the table headers stand apart, the note field has its label and shows its whole example", async () => {
     await b.goto(`${BASE}/admin`);
     await b.waitForText("Run the matching now");
     // the space between the words "Local" and "International" in the head of the waiting table
@@ -686,15 +738,11 @@ async function main(): Promise<void> {
     if (gap < 8) throw new Error(`the table headers "Local" and "International" are ${Math.round(gap)} px apart`);
     await b.click("Run the matching now");
     await b.waitForText("Confirm: run the matching now");
-    // how many pixels the hint is wider than the room inside the field (0 or less: it fits)
-    const missing = await b.eval<number>(`(() => {
-      const input = document.querySelector('input[placeholder^="Why?"]');
-      const style = getComputedStyle(input);
-      const pen = document.createElement("canvas").getContext("2d");
-      pen.font = style.font;
-      return pen.measureText(input.placeholder).width - (input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-    })()`);
-    if (missing > 0) throw new Error(`the hint of the note field is cut off, ${Math.round(missing)} px do not fit`);
+    const note = `document.querySelector('input[name="adminNote"]')`;
+    const label = await labelOf(note);
+    if (label !== "Why? (optional, logged)") throw new Error(`the label above the note field reads "${label}"`);
+    const missing = await hintOverflow(note);
+    if (missing > 0) throw new Error(`the example in the note field is cut off, ${Math.round(missing)} px do not fit`);
     await shot("17b-admin-note-on-a-phone");
     await b.click("Cancel");
   });

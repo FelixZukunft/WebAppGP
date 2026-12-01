@@ -159,6 +159,13 @@ export const IconBack = () => (
   </Icon>
 );
 
+export const IconCalendar = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="3" />
+    <path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" />
+  </Icon>
+);
+
 export const IconCheck = ({ size }: { size?: number }) => (
   <Icon size={size}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />

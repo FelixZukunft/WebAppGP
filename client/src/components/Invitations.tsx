@@ -79,7 +79,7 @@ function DeclinedNote({ invitation, onDone }: { invitation: Invitation; onDone: 
   const t = useT();
   const name = invitation.from.displayName;
   return (
-    <div role="status" className="rounded-[var(--radius-inner)] border border-line bg-card px-4 py-3 text-[15px] leading-relaxed">
+    <div role="status" className="text-[15px] leading-relaxed">
       <p className="font-semibold">{block.isSuccess ? t("{name} is blocked.", { name }) : t("You said no to {name}.", { name })}</p>
       <p className="text-ink-soft">
         {block.isSuccess

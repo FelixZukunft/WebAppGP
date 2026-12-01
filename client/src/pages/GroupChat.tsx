@@ -273,6 +273,8 @@ function Composer({ groupId }: { groupId: number }) {
         <button
           type="submit"
           disabled={!text.trim() || tooLong || send.isPending}
+          // a button that is off says why (the too-long case has its own line below the box)
+          title={!text.trim() ? t("Write a message first") : undefined}
           className="min-h-12 shrink-0 rounded-full bg-lantern px-5 text-[16px] font-semibold text-white disabled:opacity-40"
         >
           {t("Send")}
