@@ -1,5 +1,7 @@
 // Safety for students: POST /reports, GET/POST /blocks, DELETE /blocks/:userId, POST /groups/:id/leave.
 // One can only report or block someone one has shared a group with, so nobody can target strangers.
+// The one exception: a student may block someone who invited them by student ID (routes/invitations.ts),
+// because that student has already reached them.
 import { blockInput, reportInput, type BlockedUser } from "@buju/shared";
 import { Router } from "express";
 import { prisma } from "../db";
@@ -82,7 +84,8 @@ export function safetyRoutes(): Router {
   router.post("/blocks", async (req, res) => {
     const userId: number = res.locals.userId;
     const { userId: blockedId } = parseInput(blockInput, req.body);
-    await requireOtherMember(userId, blockedId);
+    const invitedMe = (await prisma.matchRequest.count({ where: { userId: blockedId, friendUserId: userId } })) > 0;
+    if (!invitedMe) await requireOtherMember(userId, blockedId);
     await prisma.block.upsert({
       where: { blockerId_blockedId: { blockerId: userId, blockedId } },
       update: {},

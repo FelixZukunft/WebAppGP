@@ -164,6 +164,8 @@ model MatchRequest {
   userId       Int           @map("user_id")
   roomId       Int           @map("room_id")
   friendUserId Int?          @map("friend_user_id")
+  // set when the named friend said no to the invitation; the student then takes part alone
+  friendDeclinedAt DateTime? @map("friend_declined_at")
   status       RequestStatus @default(waiting)
   createdAt    DateTime      @default(now()) @map("created_at")
 

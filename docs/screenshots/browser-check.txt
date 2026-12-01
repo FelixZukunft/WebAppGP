@@ -11,7 +11,9 @@ ok    a tap on a room opens the sheet to join the next matching
 ok    a friend who has no account is refused
 ok    joining leads to 'matching in progress'
 ok    a second room can be joined with a friend's student ID, which does not count before the friend agrees
-ok    once the friend enters this student's ID for the same room, the two wait together
+ok    the friend finds the invitation and accepts it; this student's screen says so without a reload
+ok    an invitation from another student shows up on the start page without a reload, in English and in Chinese; 'No thanks' takes it away and the other student is told
+ok    on the groups page a tap on 'Join with …' puts this student into the room together with the friend
 ok    a room the student already waits in is marked, and joining twice is not offered
 ok    the language rooms are listed on their own screen
 ok    before the matching ran, there is no group
@@ -43,4 +45,4 @@ ok    a phone set to Chinese opens in Chinese, and the student's own choice wins
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-44 checks passed
+46 checks passed

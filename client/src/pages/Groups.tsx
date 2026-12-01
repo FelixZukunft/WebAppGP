@@ -2,7 +2,8 @@
 // with the public profile of every member, and the way into each group's chat.
 import type { Group, PublicProfile } from "@buju/shared";
 import { Link } from "react-router";
-import { useGroups } from "../api";
+import { useGroups, useInvitations } from "../api";
+import { Invitations } from "../components/Invitations";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, ErrorNote } from "../components/ui";
@@ -11,6 +12,8 @@ import { LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName, learningGoal
 
 export function Groups() {
   const groups = useGroups();
+  // with an invitation on the screen, joining the friend is the one main action
+  const invited = (useInvitations().data ?? []).length > 0;
   const t = useT();
 
   if (groups.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
@@ -22,8 +25,11 @@ export function Groups() {
         <ScreenTitle title={t("No group yet")}>
           {t("Groups are formed every evening at 20:00 from everyone who joined a room that day.")}
         </ScreenTitle>
+        <Invitations />
         <Link to="/">
-          <Button type="button">{t("Find a group")}</Button>
+          <Button type="button" variant={invited ? "quiet" : "primary"}>
+            {t("Find a group")}
+          </Button>
         </Link>
       </>
     );
@@ -32,6 +38,7 @@ export function Groups() {
   return (
     <>
       <ScreenTitle title={t("Your groups")}>{t("Say hi, and decide together where and when to meet.")}</ScreenTitle>
+      <Invitations />
       <div className="space-y-5">
         {groups.data.map((group) => (
           <GroupCard key={group.id} group={group} />

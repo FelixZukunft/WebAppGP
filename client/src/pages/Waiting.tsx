@@ -3,6 +3,7 @@
 import { MATCHING_TIME, NOTICE_AFTER_EVENINGS, type Room } from "@buju/shared";
 import { Link } from "react-router";
 import { useCancelRequest, useRooms } from "../api";
+import { Invitations } from "../components/Invitations";
 import { ScreenTitle } from "../components/Shell";
 import { Button, Contours, ErrorNote } from "../components/ui";
 import { useLanguage, useNames, useT } from "../i18n";
@@ -24,6 +25,7 @@ export function Waiting() {
         <ScreenTitle title={t("You are not in the matching {when}", { when })}>
           {t("Pick what you are up for, and BUJU finds your group at {time}.", { time: MATCHING_TIME })}
         </ScreenTitle>
+        <Invitations />
         <Link to="/">
           <Button type="button">{t("Find a group")}</Button>
         </Link>
@@ -45,6 +47,7 @@ export function Waiting() {
           })}
         </p>
       </div>
+      <Invitations />
 
       <h2 className="mb-3 text-lg font-bold">{t("You are waiting in")}</h2>
       <ul className="space-y-3">
@@ -60,7 +63,9 @@ export function Waiting() {
                     ? t("On your own")
                     : room.myRequest.friendConfirmed
                       ? t("Together with {id}", { id: room.myRequest.friendStudentId })
-                      : t("Waiting for {id} to enter your student ID", { id: room.myRequest.friendStudentId })}
+                      : room.myRequest.friendDeclined
+                        ? t("{id} can't join this time. You take part on your own.", { id: room.myRequest.friendStudentId })
+                        : t("Waiting for {id} to answer your invitation", { id: room.myRequest.friendStudentId })}
                 </p>
               </div>
               <button

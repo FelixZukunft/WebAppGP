@@ -306,20 +306,96 @@ async function main(): Promise<void> {
     await b.click("Join another room");
     await b.click("Meet friends");
     await b.click("Café");
-    await b.waitForText("You end up in the same group if your friend enters yours too");
+    await b.waitForText("Your friend sees an invitation with your name and student ID");
     await b.type('input[name="friendStudentId"]', "b00000001");
     await b.click(JOIN);
-    await b.waitForText("Waiting for b00000001 to enter your student ID");
+    await b.waitForText("Waiting for b00000001 to answer your invitation");
     await shot("08-waiting");
   });
 
-  await check("once the friend enters this student's ID for the same room, the two wait together", async () => {
+  await check("the friend finds the invitation and accepts it; this student's screen says so without a reload", async () => {
     const mei = otherApis.get("b00000001")!;
-    const cafe = (await mei("GET", "/options")).rooms.find((room: any) => room.nameEn === "Café");
-    await mei("POST", `/rooms/${cafe.id}/requests`, { friendStudentId: ME });
+    const invitations = await mei("GET", "/invitations");
+    const [invitation] = invitations;
+    if (invitations.length !== 1 || invitation.from.displayName !== "Jonas" || invitation.from.studentId !== ME || invitation.room.nameEn !== "Café") {
+      throw new Error(`Mei's invitations: ${JSON.stringify(invitations)}`);
+    }
+    await mei("POST", `/invitations/${invitation.id}/accept`);
+    await b.waitForText("Together with b00000001"); // no b.goto: the news arrives live
+    if (await b.hasText("Waiting for b00000001")) throw new Error("still shown as not answered");
+  });
+
+  const roomNamed = async (api: Api, nameEn: string) => (await api("GET", "/rooms")).find((room: any) => room.nameEn === nameEn);
+  /**
+   * Waits until the live connection of the page stands: the handshake of Socket.IO is two finished calls that
+   * carry the connection's id. When the connection opens, the page loads the invitations once more by itself;
+   * the short wait lets that pass, so what shows up afterwards can only have come over the live connection.
+   */
+  const liveConnectionOpen = async () => {
+    for (let i = 0; i < 100; i++) {
+      const calls = await b.eval<number>(`performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/socket.io/") && entry.name.includes("sid=")).length`);
+      if (calls >= 2) return sleep(300);
+      await sleep(50);
+    }
+    const loaded = await b.eval<string[]>(`performance.getEntriesByType("resource").map((entry) => entry.name.replace(location.origin, "")).filter((name) => !name.startsWith("/assets"))`);
+    throw new Error(`the live connection of the page did not open. It loaded: ${loaded.join(" ")}`);
+  };
+
+  await check("an invitation from another student shows up on the start page without a reload, in English and in Chinese; 'No thanks' takes it away and the other student is told", async () => {
+    const tom = otherApis.get("t00000002")!;
+    await b.goto(`${BASE}/`);
+    await b.waitForText("what are you looking for?");
+    await liveConnectionOpen();
+    if (await b.hasText("invites you")) throw new Error("an invitation is shown before anyone invited");
+    const request = await tom("POST", `/rooms/${(await roomNamed(tom, "Beach")).id}/requests`, { friendStudentId: ME });
+    await b.waitForText("Tom invites you to Beach"); // live
+    await b.waitForText("Student ID t00000002");
+    await shot("08a-invitation");
+
+    await b.eval(`localStorage.setItem("bujiu_lang", "zh")`);
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Tom 邀請你加入「海邊」");
+    await shot("08b-invitation-zh");
+    await b.eval(`localStorage.removeItem("bujiu_lang")`);
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Tom invites you to Beach");
+
+    await b.click("No thanks");
+    await b.waitForText("You said no to Tom");
+    if (await b.hasText("Tom invites you to Beach")) throw new Error("the invitation is still shown after the no");
+    await b.waitForText("Block Tom"); // offered, not tapped: a block would keep Tom out of Jonas's group later in this run
+    await shot("08c-invitation-declined");
+    const tomsRequest = (await roomNamed(tom, "Beach")).myRequest;
+    if (!tomsRequest.friendDeclined || tomsRequest.friendConfirmed) throw new Error(`Tom's request after the no: ${JSON.stringify(tomsRequest)}`);
+    await b.click("Done");
+    if (await b.hasText("You said no to Tom")) throw new Error("the note about the no stays after Done");
+
+    await tom("DELETE", `/requests/${request.id}`); // Tom steps out again, so the rooms are as before this step
+  });
+
+  await check("on the groups page a tap on 'Join with …' puts this student into the room together with the friend", async () => {
+    const yuTing = otherApis.get("b00000002")!;
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("No group yet");
+    await liveConnectionOpen();
+    const request = await yuTing("POST", `/rooms/${(await roomNamed(yuTing, "Campus")).id}/requests`, { friendStudentId: ME });
+    await b.waitForText("Yu-Ting invites you to Campus"); // live
+    await shot("08d-invitation-on-the-groups-page");
+    await b.click("Join with Yu-Ting");
+    await b.waitForText(FINDING);
+    await b.waitForText("Together with b00000002");
+    await shot("08e-invitation-accepted");
+    const hers = (await roomNamed(yuTing, "Campus")).myRequest;
+    if (!hers.friendConfirmed) throw new Error(`Yu-Ting's request after the yes: ${JSON.stringify(hers)}`);
+
+    // both step out again, so the rooms are as before this step
+    const status = await b.eval<number>(`fetch("/api/rooms").then((r) => r.json()).then(({ data }) =>
+      fetch("/api/requests/" + data.find((room) => room.nameEn === "Campus").myRequest.id, { method: "DELETE" })).then((r) => r.status)`);
+    if (status !== 204) throw new Error(`stepping out of Campus answered ${status}`);
+    await yuTing("DELETE", `/requests/${request.id}`);
     await b.goto(`${BASE}/waiting`);
     await b.waitForText("Together with b00000001");
-    if (await b.hasText("Waiting for b00000001")) throw new Error("still shown as not agreed");
+    if (await b.hasText("Campus")) throw new Error("Campus is still listed after stepping out");
   });
 
   await check("a room the student already waits in is marked, and joining twice is not offered", async () => {

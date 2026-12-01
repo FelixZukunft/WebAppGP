@@ -1,4 +1,5 @@
 // Rooms and join requests: GET /rooms, POST /rooms/:id/requests, DELETE /requests/:id.
+// A request can name one friend. The friend sees that as an invitation (routes/invitations.ts).
 import {
   MATCHING_TIME,
   NOTICE_AFTER_EVENINGS,
@@ -14,9 +15,10 @@ import { Router } from "express";
 import { isUniqueViolation, prisma } from "../db";
 import { HttpError, parseId, parseInput, sendData } from "../http";
 import { loadMe } from "../profile";
+import { publishInvitationChange } from "../realtime";
 
-function toMyRequest(
-  request: { id: number; createdAt: Date; friend: { email: string } | null },
+export function toMyRequest(
+  request: { id: number; createdAt: Date; friendDeclinedAt: Date | null; friend: { email: string } | null },
   busierRoom: RoomSuggestion | null = null,
   friendConfirmed = false,
 ): MyRequest {
@@ -27,10 +29,26 @@ function toMyRequest(
     createdAt: request.createdAt.toISOString(),
     friendStudentId: request.friend ? studentIdFromEmail(request.friend.email) : null,
     friendConfirmed,
+    // a friend who said no and then typed this student's ID after all counts as together
+    friendDeclined: request.friendDeclinedAt !== null && !friendConfirmed,
     matchingAt: MATCHING_TIME,
     eveningsWaited: evenings,
     tryRoom: evenings >= NOTICE_AFTER_EVENINGS ? busierRoom : null,
   };
+}
+
+/** Joining a room, also by accepting an invitation, needs the profile the matching works with. */
+export async function requireCompleteProfile(userId: number) {
+  const me = await loadMe(userId);
+  if (!me.profileComplete) {
+    throw new HttpError(
+      422,
+      "profile_incomplete",
+      `Finish your profile before you join a room. Missing: ${me.missingFields.join(", ")}`,
+      Object.fromEntries(me.missingFields.map((field) => [field, "missing"])),
+    );
+  }
+  return me;
 }
 
 type RoomWithMyRequest = { id: number; type: RoomType; nameEn: string; nameZh: string; requests: { createdAt: Date }[] };
@@ -101,15 +119,7 @@ export function roomRoutes(): Router {
     const room = await prisma.room.findUnique({ where: { id: roomId } });
     if (!room || !room.active) throw new HttpError(404, "not_found", "This room does not exist");
 
-    const me = await loadMe(userId);
-    if (!me.profileComplete) {
-      throw new HttpError(
-        422,
-        "profile_incomplete",
-        `Finish your profile before you join a room. Missing: ${me.missingFields.join(", ")}`,
-        Object.fromEntries(me.missingFields.map((field) => [field, "missing"])),
-      );
-    }
+    const me = await requireCompleteProfile(userId);
 
     let friendUserId: number | null = null;
     if (friendStudentId) {
@@ -138,6 +148,8 @@ export function roomRoutes(): Router {
       const namedBack =
         friendUserId !== null &&
         (await prisma.matchRequest.count({ where: { status: "waiting", roomId, userId: friendUserId, friendUserId: userId } })) > 0;
+      // the friend's screen shows the invitation (or, if they had invited this student, that the two are together)
+      publishInvitationChange([friendUserId]);
       sendData(res, toMyRequest(request, null, namedBack), 201);
     } catch (error) {
       // two taps at the same moment: the unique index in the database catches the second one
@@ -156,6 +168,12 @@ export function roomRoutes(): Router {
     }
     if (request.status === "waiting") {
       await prisma.matchRequest.update({ where: { id: request.id }, data: { status: "cancelled" } });
+      // the invitation goes from the friend's screen; whoever had named this student for the room waits alone again
+      const namingMe = await prisma.matchRequest.findMany({
+        where: { status: "waiting", roomId: request.roomId, friendUserId: userId },
+        select: { userId: true },
+      });
+      publishInvitationChange([request.friendUserId, ...namingMe.map((other) => other.userId)]);
     }
     res.status(204).end();
   });

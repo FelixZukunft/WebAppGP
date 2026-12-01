@@ -62,7 +62,8 @@ export const ZH: Record<string, string> = {
   "See what I am waiting for": "查看目前已選的選項",
   Close: "關閉",
   "Bring a friend (optional)": "和一位朋友一起配對（選填）",
-  "Enter their student ID. You end up in the same group if your friend enters yours too.": "輸入朋友的學號。當你和朋友填入彼此的學號，你們就會分在同一組。",
+  "Enter their student ID. Your friend sees an invitation with your name and student ID, and you end up in the same group once they join.":
+    "輸入朋友的學號。朋友會在 BUJU 看到一則邀請，上面有你的名字和學號；朋友加入後，你們就會分在同一組。",
   "Joining…": "加入中…",
   "Not now": "先不要",
 
@@ -73,7 +74,21 @@ export const ZH: Record<string, string> = {
     "小組一天只組一次，這樣才有足夠的同學可以配對。{time} 之後再回來看，你的小組會出現在「小組」頁。",
   "You are waiting in": "等待中…",
   "Together with {id}": "和 {id} 一起",
-  "Waiting for {id} to enter your student ID": "等 {id} 也輸入你的學號",
+  "Waiting for {id} to answer your invitation": "等 {id} 回覆你的邀請",
+  "{id} can't join this time. You take part on your own.": "{id} 這次不能加入。你會自己一個人參加配對。",
+
+  // ---------- invitations from a friend ----------
+  // added 1 Dec 2026, after Chiang's read, and still to be read by a native speaker: this block, the two lines
+  // above it and the hint under "Bring a friend (optional)"
+  Invitations: "邀請",
+  "{name} invites you to {room}": "{name} 邀請你加入「{room}」",
+  "Student ID {id}. Join, and you two end up in the same group {when} at {time}.": "學號 {id}。加入後，{when} {time} 配對時你們會分在同一組。",
+  "Join with {name}": "和 {name} 一起加入",
+  "No thanks": "不用了，謝謝",
+  "You said no to {name}.": "你已婉拒 {name} 的邀請。",
+  "Don't know this student? Block them, and they cannot invite you again.": "不認識這位同學嗎？封鎖之後，對方就不能再邀請你。",
+  "{name} is blocked.": "已封鎖 {name}。",
+  "This invitation is no longer open": "這個邀請已經失效了",
   "On your own": "自己一個人",
   "Step out": "退出等待",
   "Join another room": "再加入一個房間",

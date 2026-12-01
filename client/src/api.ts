@@ -16,6 +16,7 @@ import type {
   ApiFailure,
   ChatMessage,
   Group,
+  Invitation,
   JoinRequestInput,
   Me,
   MessagePage,
@@ -239,13 +240,59 @@ export function useCancelRequest() {
   });
 }
 
+// ---------- invitations from a friend ----------
+
+/** An answer to an invitation changes the invitations and the rooms the student waits in: load both again. */
+function refreshInvitations(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: ["invitations"] });
+  void queryClient.invalidateQueries({ queryKey: ["rooms"] });
+}
+
+/** Students who named the signed-in student as the friend to bring, and wait for an answer. */
+export function useInvitations() {
+  return useQuery({ queryKey: ["invitations"], queryFn: () => call<Invitation[]>("GET", "/invitations") });
+}
+
+/** While a screen that shows invitations is open: hear at once when one is made, answered or withdrawn. */
+export function useLiveInvitations() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const socket = liveConnection();
+    const reload = () => refreshInvitations(queryClient);
+    socket.on("connect", reload); // also after every reconnect, to catch up on what was missed
+    socket.on("invitations", reload);
+    return () => {
+      socket.off("connect", reload);
+      socket.off("invitations", reload);
+    };
+  }, [queryClient]);
+}
+
+/** "Join with Mei": joins the room's matching together with the friend who invited. */
+export function useAcceptInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: number) => call<MyRequest>("POST", `/invitations/${invitationId}/accept`),
+    onSettled: () => refreshInvitations(queryClient),
+  });
+}
+
+export function useDeclineInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: number) => call<void>("POST", `/invitations/${invitationId}/decline`),
+    onSettled: () => refreshInvitations(queryClient),
+  });
+}
+
 // ---------- safety ----------
 
-/** After a block, leave or report the group data and the chat change: load them again. */
+/** After a block, leave or report the group data, the chat and the invitations change: load them again. */
 function refreshGroups(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ["groups"] });
   void queryClient.invalidateQueries({ queryKey: ["messages"] });
   void queryClient.invalidateQueries({ queryKey: ["blocks"] });
+  void queryClient.invalidateQueries({ queryKey: ["invitations"] });
 }
 
 export function useReport() {
