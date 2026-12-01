@@ -15,7 +15,7 @@ import {
   type AdminStudent,
   type MatchingSummary,
 } from "../api";
-import { Chip, ErrorNote, IconBack, TextInput } from "../components/ui";
+import { Chip, ErrorNote, IconBack, Loading as LoadingShape, TextInput } from "../components/ui";
 
 const TABS = ["Overview", "Reports", "Students", "Groups", "Rooms", "Log"] as const;
 type Tab = (typeof TABS)[number];
@@ -69,7 +69,7 @@ function Card({ children, className = "" }: { children: ReactNode; className?: s
 }
 
 function Loading<T>({ query, children }: { query: { data?: T; error: Error | null; isPending: boolean }; children: (data: T) => ReactNode }) {
-  if (query.isPending) return <p className="text-ink-soft">Loading…</p>;
+  if (query.isPending) return <LoadingShape shape="rows" />;
   if (query.error) return <ErrorNote>{query.error.message}</ErrorNote>;
   return <>{children(query.data as T)}</>;
 }

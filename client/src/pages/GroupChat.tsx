@@ -8,7 +8,7 @@ import { useGroup, useLeaveGroup, useLiveMessages, useMessages, useSendMessage }
 import { MeetupPanel } from "../components/MeetupPanel";
 import { SafetySheet, Sheet, type SafetyTarget } from "../components/SafetySheet";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
-import { Avatar, Button, ErrorNote, IconBack } from "../components/ui";
+import { Avatar, Button, ErrorNote, IconBack, IconForward, Loading } from "../components/ui";
 import { useLanguage, useNames, useT } from "../i18n";
 
 export function GroupChat({ me }: { me: Me }) {
@@ -16,7 +16,7 @@ export function GroupChat({ me }: { me: Me }) {
   const group = useGroup(groupId);
   const t = useT();
 
-  if (group.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
+  if (group.isPending) return <Loading shape="chat" />;
   if (group.error) {
     return (
       <>
@@ -66,8 +66,9 @@ function Chat({ group, me }: { group: Group; me: Me }) {
         <RoomArt room={group.room} size={40} />
         <button type="button" onClick={() => setShowMembers(true)} className="min-w-0 flex-1 text-left" aria-label={t("Members and safety")}>
           <h1 className="truncate text-lg leading-tight font-bold">{names(group.room).main}</h1>
-          <p className="truncate text-sm text-ink-soft">
-            {group.members.map((m) => (m.isMe ? t("you") : m.displayName)).join(lang === "zh" ? "、" : ", ")} ›
+          <p className="flex items-center text-sm text-ink-soft">
+            <span className="truncate">{group.members.map((m) => (m.isMe ? t("you") : m.displayName)).join(lang === "zh" ? "、" : ", ")}</span>
+            <IconForward size={16} />
           </p>
         </button>
       </header>

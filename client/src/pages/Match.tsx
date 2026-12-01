@@ -10,7 +10,7 @@ import { useJoinRoom, useRooms } from "../api";
 import { Invitations } from "../components/Invitations";
 import { ScreenTitle } from "../components/Shell";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
-import { Button, ErrorNote, Field, IconBack, IconCheck, TextInput } from "../components/ui";
+import { Button, ErrorNote, Field, IconBack, IconCheck, IconForward, Loading, TextInput } from "../components/ui";
 import { useLanguage, useNames, useT } from "../i18n";
 import { useMatchingDay } from "../when";
 
@@ -39,7 +39,7 @@ export function MatchStart({ me }: { me: Me }) {
           <span className="flex-1">
             {t("You are in the matching {when}: {rooms}", { when, rooms: waitingNames })}
           </span>
-          <span aria-hidden>→</span>
+          <IconForward size={20} />
         </Link>
       )}
 
@@ -90,7 +90,7 @@ export function MatchRooms() {
           : t("Pick the pair you want to practise. Your group decides whether, where and when to meet.")}
       </ScreenTitle>
 
-      {rooms.isPending && <p className="text-ink-soft">{t("Loading…")}</p>}
+      {rooms.isPending && <Loading shape="tiles" />}
       {rooms.error && <ErrorNote>{t(rooms.error.message)}</ErrorNote>}
 
       <div className="grid grid-cols-2 gap-3">

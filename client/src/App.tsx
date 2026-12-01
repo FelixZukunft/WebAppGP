@@ -4,7 +4,9 @@
 //   otherwise               -> the app with its bottom navigation
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { ApiError, useMe } from "./api";
+import { useEffect, useState } from "react";
 import { useT } from "./i18n";
+import { Loading } from "./components/ui";
 import { Admin } from "./pages/Admin";
 import { Shell } from "./components/Shell";
 import { GroupChat } from "./pages/GroupChat";
@@ -19,7 +21,7 @@ export function App() {
   const { pathname } = useLocation();
   const t = useT();
 
-  if (me.isPending) return <Splash text={t("Loading…")} />;
+  if (me.isPending) return <Opening />;
   if (me.isError) {
     const suspended = me.error instanceof ApiError && me.error.code === "account_suspended";
     return <Splash text={suspended ? t(me.error.message) : t("BUJU cannot reach its server right now. Try again in a moment.")} />;
@@ -49,6 +51,25 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>
+  );
+}
+
+/**
+ * The first moment, before BUJU knows who is there. The free server sleeps when nobody uses it, so a first visit
+ * can take most of a minute: after a few seconds the screen says so.
+ */
+function Opening() {
+  const t = useT();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <div className="mx-auto min-h-dvh max-w-[430px] bg-paper px-5 pt-7">
+      <Loading shape="start" />
+      {slow && <p className="mt-6 text-[15px] leading-relaxed text-ink-soft">{t("BUJU is waking up. The first visit can take up to a minute.")}</p>}
+    </div>
   );
 }
 

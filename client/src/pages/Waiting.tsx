@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { useCancelRequest, useRooms } from "../api";
 import { Invitations } from "../components/Invitations";
 import { ScreenTitle } from "../components/Shell";
-import { Button, Contours, ErrorNote } from "../components/ui";
+import { Button, Contours, ErrorNote, Loading } from "../components/ui";
 import { useLanguage, useNames, useT } from "../i18n";
 import { useMatchingDay } from "../when";
 
@@ -17,7 +17,7 @@ export function Waiting() {
   const names = useNames();
   const when = useMatchingDay();
 
-  if (rooms.isPending) return <p className="text-ink-soft">{t("Loading…")}</p>;
+  if (rooms.isPending) return <Loading shape="rows" />;
 
   if (waiting.length === 0) {
     return (

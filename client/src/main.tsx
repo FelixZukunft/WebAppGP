@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { LanguageProvider } from "./i18n";
+import { ScrollKeeper } from "./scroll";
 import "./index.css";
 
 // TanStack Query keeps what the server sent, so screens do not load the same data twice.
@@ -16,6 +17,7 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
         <BrowserRouter>
+          <ScrollKeeper />
           <App />
         </BrowserRouter>
       </LanguageProvider>

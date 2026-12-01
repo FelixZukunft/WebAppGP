@@ -24,7 +24,7 @@ ok    the group chat opens empty, with a hello note
 ok    a message is sent and shown
 ok    the word filter hides an offensive word and says so
 ok    a message from another member arrives live, without reloading
-ok    in the meetup form every field has a label that stays, the example for the place fits, and the fields sit evenly in their box
+ok    in the meetup form every field has a label that stays, the example for the place fits, and the four fields are of one kind
 ok    the day and the time of a meetup are picked from BUJU's own lists, written the same way whatever language the phone is set to
 ok    a member proposes a meetup with two options; the others vote live
 ok    the proposer ticks an option, fixes the one with most votes, and says I'm in
@@ -35,6 +35,8 @@ ok    on a phone the admin page can be read: the table headers stand apart, the 
 ok    the suspended student cannot use BUJU any more
 ok    the café request is still waiting, because two students are not enough for a group
 ok    after three evenings without a group, the waiting screen says so and names a room where students wait
+ok    while a screen waits for its data it shows the shape of what is coming, never the bare word
+ok    a page comes back where it was left, and a page reached by a link opens at its top
 ok    the saved profile is shown again after a reload
 ok    the layout also holds on a desktop screen
 ok    the switch on the profile page puts every screen into Chinese, and back into English
@@ -46,4 +48,4 @@ ok    a phone set to Chinese opens in Chinese, and the student's own choice wins
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-47 checks passed
+49 checks passed

@@ -5,6 +5,8 @@
 export const ZH: Record<string, string> = {
   // ---------- app frame ----------
   "Loading…": "載入中…",
+  // added 1 Dec 2026, after Chiang's read, and still to be read by a native speaker
+  "BUJU is waking up. The first visit can take up to a minute.": "BUJU 正在啟動，第一次開啟可能需要一分鐘。",
   "BUJU cannot reach its server right now. Try again in a moment.": "BUJU 目前連不上伺服器，請稍後再試。",
   Main: "主選單",
   Groups: "小組",
@@ -163,7 +165,7 @@ export const ZH: Record<string, string> = {
   "Vote now": "去投票",
   "{when}, {place}, {n} going": "{when}，{place}，{n} 人會到",
   "Are you in?": "你會到嗎？",
-  "You're in ✓": "你會到 ✓",
+  "You're in": "你會到",
   "You can't come": "你不能來",
   "{when}, {place}": "{when}，{place}",
   "Did you meet?": "有見到面嗎？",

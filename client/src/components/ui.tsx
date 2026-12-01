@@ -1,5 +1,6 @@
 // Small building blocks used on every screen.
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useT } from "../i18n";
 
 // ---------- buttons and inputs ----------
 
@@ -80,6 +81,59 @@ export function Switch(props: { checked: boolean; onChange: (checked: boolean) =
   );
 }
 
+// ---------- while data arrives ----------
+
+/**
+ * The shape of what is coming, in place of the word "Loading…": soft blocks that breathe (index.css, .loading).
+ * A screen reader hears the word. `shape` says which screen is on its way.
+ */
+export function Loading({ shape }: { shape: "start" | "tiles" | "rows" | "card" | "chat" }) {
+  const t = useT();
+  const block = "rounded-[var(--radius-inner)] bg-line";
+  const tile = "rounded-[var(--radius-tile)] bg-line";
+  return (
+    <div role="status" aria-label={t("Loading…")} data-loading={shape} className="loading">
+      {shape === "start" && (
+        <div className="space-y-4">
+          <div className={`h-9 w-3/4 ${block}`} />
+          <div className={`h-4 w-full ${block}`} />
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className={`aspect-[3/4] ${tile}`} />
+            <div className={`aspect-[3/4] ${tile}`} />
+          </div>
+        </div>
+      )}
+      {shape === "tiles" && (
+        <div className="grid grid-cols-2 gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`aspect-square ${tile}`} />
+          ))}
+        </div>
+      )}
+      {shape === "rows" && (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`h-16 ${block}`} />
+          ))}
+        </div>
+      )}
+      {shape === "card" && (
+        <div className="space-y-4">
+          <div className={`h-9 w-1/2 ${block}`} />
+          <div className={`h-72 ${tile}`} />
+        </div>
+      )}
+      {shape === "chat" && (
+        <div className="space-y-3">
+          <div className={`h-12 ${block}`} />
+          <div className={`ml-auto h-11 w-3/5 ${block}`} />
+          <div className={`h-11 w-1/2 ${block}`} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---------- avatar ----------
 
 /**
@@ -156,6 +210,13 @@ export const IconProfile = () => (
 export const IconBack = () => (
   <Icon>
     <path d="M14.5 5.5 8 12l6.5 6.5" />
+  </Icon>
+);
+
+/** "This leads on": the mirror of IconBack. */
+export const IconForward = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M9.5 5.5 16 12l-6.5 6.5" />
   </Icon>
 );
 

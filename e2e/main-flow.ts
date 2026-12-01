@@ -199,6 +199,14 @@ async function main(): Promise<void> {
   await b.viewport(390, 844, true); // a phone
   await b.language("en-US"); // so the run does not depend on the language of this machine
 
+  /** The app's own parts that show an emoji, an arrow or a tick as a character (what a student wrote does not count). */
+  const glyphs = () =>
+    b.eval<string[]>(`[...document.querySelectorAll("main *")].filter((e) => !e.closest(".whitespace-pre-wrap, blockquote, svg") && [...e.childNodes].some((n) => n.nodeType === 3 && /[\u{1F300}-\u{1FAFF}\u{2190}-\u{21FF}\u{2700}-\u{27BF}›‹]/u.test(n.textContent))).map((e) => e.textContent.trim().slice(0, 40))`);
+  const noGlyphs = async (where: string) => {
+    const found = await glyphs();
+    if (found.length > 0) throw new Error(`${where}: a character stands where an icon is drawn elsewhere: ${found.join(" | ")}`);
+  };
+
   await check("the sign-in screen loads", async () => {
     await b.goto(`${BASE}/`);
     await b.waitForText("Sign in with your NTU student ID");
@@ -350,6 +358,7 @@ async function main(): Promise<void> {
     const request = await tom("POST", `/rooms/${(await roomNamed(tom, "Beach")).id}/requests`, { friendStudentId: ME });
     await b.waitForText("Tom invites you to Beach"); // live
     await b.waitForText("Student ID t00000002");
+    await noGlyphs("the start page with the line about the matching");
     await shot("08a-invitation");
 
     await b.eval(`localStorage.setItem("bujiu_lang", "zh")`);
@@ -443,6 +452,8 @@ async function main(): Promise<void> {
     await b.waitForText("Germany"); // the home country was switched on
     await b.waitForText("Mandarin (elementary A2) for everyday conversation, travel");
     await b.waitForText("Amis (beginner A1)");
+    const way = await b.eval<{ chat: number; firstMember: number; screen: number }>(`(() => { const link = [...document.querySelectorAll("a")].find((a) => a.textContent.includes("Open group chat")); return { chat: link.getBoundingClientRect().bottom + scrollY, firstMember: link.closest("article").querySelector("li").getBoundingClientRect().top + scrollY, screen: innerHeight }; })()`);
+    if (way.chat > way.firstMember || way.chat > way.screen) throw new Error(`"Open group chat" ends at ${Math.round(way.chat)} px, the first member starts at ${Math.round(way.firstMember)} px, the screen is ${way.screen} px high`);
     await shot("10-groups", true);
   });
 
@@ -534,7 +545,7 @@ async function main(): Promise<void> {
   const labelOf = (field: string) =>
     b.eval<string>(`(() => { const label = ${field}.closest("label"); const words = label && [...label.children].find((el) => el.tagName === "SPAN"); return words && words.getBoundingClientRect().height > 4 ? words.textContent.trim() : ""; })()`);
 
-  await check("in the meetup form every field has a label that stays, the example for the place fits, and the fields sit evenly in their box", async () => {
+  await check("in the meetup form every field has a label that stays, the example for the place fits, and the four fields are of one kind", async () => {
     const chat = await b.eval<string>("location.href");
     await b.click("Plan a meetup");
     await b.waitForText("Suggest one or more times and places");
@@ -542,7 +553,11 @@ async function main(): Promise<void> {
     if (labels.join(" | ") !== "Day | Time | Where?") throw new Error(`the labels above day, time and place read: ${labels.join(" | ")}`);
     const missing = await hintOverflow(`document.querySelector('[name="place0"]')`);
     if (missing > 0) throw new Error(`the example in the place field is cut off, ${Math.round(missing)} px do not fit`);
-    evenGaps("the place field in its option box", await cornerGaps(`document.querySelector('[name="place0"]')`, `document.querySelector('[name="place0"]').closest("fieldset")`));
+    // one corner and one fill for the plan's name, the day, the time and the place; and no box round an option
+    const looks = await b.eval<string[]>(`["meetupTitle", "day0", "time0", "place0"].map((name) => { const style = getComputedStyle(document.querySelector('[name="' + name + '"]')); return style.borderTopLeftRadius + " " + style.backgroundColor; })`);
+    if (new Set(looks).size !== 1) throw new Error(`the four fields do not share one corner and one fill: ${looks.join(" | ")}`);
+    const box = await b.eval<string>(`(() => { const style = getComputedStyle(document.querySelector('[name="place0"]').closest("fieldset")); return style.borderTopWidth + " " + style.paddingLeft; })()`);
+    if (box !== "0px 0px") throw new Error(`an option still has a box of its own (border and padding: ${box})`);
     await b.goto(chat);
     await b.waitForText("Plan a meetup");
   });
@@ -664,7 +679,8 @@ async function main(): Promise<void> {
     await b.click("I'm in");
     await b.waitForText("Jonas");
     await b.click("Close");
-    await b.waitForText("You're in ✓");
+    await b.waitForText("You're in");
+    await noGlyphs("the chat with a fixed plan");
     await shot("20-meetup-fixed");
   });
 
@@ -774,6 +790,67 @@ async function main(): Promise<void> {
     await shot("21-long-wait");
     await b.click("Join Beach too");
     await b.waitForText("What are you up for?");
+  });
+
+  await check("while a screen waits for its data it shows the shape of what is coming, never the bare word", async () => {
+    await b.send("Network.enable");
+    await b.send("Network.emulateNetworkConditions", { offline: false, latency: 500, downloadThroughput: -1, uploadThroughput: -1 });
+    try {
+      for (const [path, ready] of [["/groups", "Your groups"], ["/waiting", "You are waiting in"], ["/match/interest", "What are you up for?"]] as const) {
+        void b.send("Page.navigate", { url: `${BASE}${path}` });
+        const shapes = new Set<string>();
+        let word = false;
+        for (let i = 0; i < 200; i++) {
+          const now = await b.eval<{ shape: string | null; text: string }>(`({ shape: document.querySelector("[data-loading]")?.getAttribute("data-loading") ?? null, text: document.body?.innerText ?? "" })`).catch(() => ({ shape: null, text: "" }));
+          if (now.shape && shapes.size === 0 && path === "/groups") await shot("29-waiting-for-data");
+          if (now.shape) shapes.add(now.shape);
+          if (/Loading…/.test(now.text)) word = true;
+          if (now.text.includes(ready) && !now.shape) break;
+          await sleep(30);
+        }
+        if (word) throw new Error(`${path} shows the word "Loading…"`);
+        if (shapes.size === 0) throw new Error(`${path} showed no shape while it waited`);
+      }
+    } finally {
+      await b.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    }
+  });
+
+  await check("a page comes back where it was left, and a page reached by a link opens at its top", async () => {
+    const place = () => b.eval<number>("Math.round(scrollY)");
+    const settle = async (want: number) => {
+      for (let i = 0; i < 60; i++) { if (Math.abs((await place()) - want) <= 20) return; await sleep(50); }
+    };
+    // All steps are taken inside the app, as a student takes them, so each page's data is already there when it
+    // opens. A page that still waits for its data is one screen tall and stands at its top by itself.
+    const nav = (label: string) => b.eval(`[...document.querySelectorAll("nav a")].find((a) => a.textContent.includes(${JSON.stringify(label)})).click()`);
+    await b.goto(`${BASE}/groups`);
+    await b.waitForText("Open group chat");
+    await nav("Profile");
+    await b.waitForText("Signed in as");
+    await b.eval("scrollTo(0, 600)");
+    await sleep(200);
+    // a page reached by a link opens at its top
+    await nav("Groups");
+    await b.waitForText("Open group chat");
+    await sleep(300);
+    const opened = await place();
+    if (opened > 20) throw new Error(`the groups page, opened from a profile scrolled to 600 px, stands at ${opened} px`);
+    // going back puts a page where it was left
+    await b.eval("scrollTo(0, 300)");
+    await sleep(200);
+    await b.eval(`[...document.querySelectorAll("a")].find((a) => a.textContent.includes("Open group chat")).click()`);
+    await b.waitForText("Night market on Friday"); // the plan card of the chat
+    await b.eval("history.back()");
+    await b.waitForText("Your groups");
+    await settle(300);
+    const back = await place();
+    if (Math.abs(back - 300) > 20) throw new Error(`the groups page was left at 300 px and came back at ${back} px`);
+    await b.eval("history.back()");
+    await b.waitForText("Signed in as");
+    await settle(600);
+    const profile = await place();
+    if (Math.abs(profile - 600) > 20) throw new Error(`the profile was left at 600 px and came back at ${profile} px`);
   });
 
   await check("the saved profile is shown again after a reload", async () => {
