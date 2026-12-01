@@ -5,7 +5,7 @@
 //   upcoming  -> "I'm in" / "Can't come"
 //   past      -> "Did you meet?" and "Would you come again?", then plan the next meetup
 import { MEETUP_MAX_OPTIONS, meetupInput, type MeetupView } from "@buju/shared";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   useCancelMeetup,
   useFixMeetup,
@@ -14,13 +14,10 @@ import {
   useRespondMeetup,
   useVoteMeetup,
 } from "../api";
-import { useLanguage, useT, type Lang } from "../i18n";
+import { useLanguage, useT } from "../i18n";
+import { dayChoices, dayValue, formatWhen, TIME_CHOICES, toIso } from "../meetupTime";
 import { Sheet } from "./SafetySheet";
 import { Button, ErrorNote, IconCheck, TextInput } from "./ui";
-
-export function formatWhen(iso: string, lang: Lang = "en"): string {
-  return new Date(iso).toLocaleString(lang === "zh" ? "zh-TW" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-}
 
 export function MeetupPanel({ groupId }: { groupId: number }) {
   const meetups = useMeetups(groupId);
@@ -99,31 +96,30 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
 
 // ---------- propose ----------
 
-/** The value of a <input type="datetime-local"> for a Date, in the browser's own time zone. */
-function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+type Option = { day: string; time: string; place: string };
+// the day and the time are two lists of BUJU's own, so they read the same on every phone (see meetupTime.ts)
+const PICKER = "min-h-12 rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px]";
 
-function suggestedTime(daysAhead: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + daysAhead);
-  d.setHours(19, 0, 0, 0);
-  return toLocalInput(d);
+/** What the form suggests for a new option: an evening some days from now. */
+function suggested(daysAhead: number, place = ""): Option {
+  return { day: dayValue(daysAhead), time: "19:00", place };
 }
 
 function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => void }) {
   const propose = useProposeMeetup(groupId);
   const [title, setTitle] = useState("");
-  const [options, setOptions] = useState([{ when: suggestedTime(2), place: "" }]);
+  const [options, setOptions] = useState<Option[]>([suggested(2)]);
   const [error, setError] = useState<string | null>(null);
   const t = useT();
+  const { lang } = useLanguage();
+  const days = useMemo(() => dayChoices(lang), [lang]);
+  const change = (i: number, changed: Partial<Option>) => setOptions((all) => all.map((o, j) => (j === i ? { ...o, ...changed } : o)));
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const input = {
       title,
-      options: options.map((o) => ({ startsAt: o.when ? new Date(o.when).toISOString() : "", place: o.place })),
+      options: options.map((o) => ({ startsAt: toIso(o.day, o.time), place: o.place })),
     };
     const checked = meetupInput.safeParse(input);
     if (!checked.success) {
@@ -148,18 +144,26 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
           <fieldset key={i} className="rounded-[var(--radius-inner)] border border-line bg-card p-3">
             <legend className="px-1 text-sm font-semibold">{t("Option {n}", { n: i + 1 })}</legend>
             <div className="space-y-2">
-              <input
-                type="datetime-local"
-                name={`when${i}`}
-                value={option.when}
-                min={toLocalInput(new Date())}
-                onChange={(e) => setOptions((all) => all.map((o, j) => (j === i ? { ...o, when: e.target.value } : o)))}
-                className="min-h-12 w-full rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px]"
-              />
+              <div className="flex gap-2">
+                <select name={`day${i}`} aria-label={t("Day")} value={option.day} onChange={(e) => change(i, { day: e.target.value })} className={`min-w-0 flex-1 ${PICKER}`}>
+                  {days.map((day) => (
+                    <option key={day.value} value={day.value}>
+                      {day.label}
+                    </option>
+                  ))}
+                </select>
+                <select name={`time${i}`} aria-label={t("Time")} value={option.time} onChange={(e) => change(i, { time: e.target.value })} className={`w-28 ${PICKER}`}>
+                  {TIME_CHOICES.map((time) => (
+                    <option key={time} value={time}>
+                      {time}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <TextInput
                 name={`place${i}`}
                 value={option.place}
-                onChange={(e) => setOptions((all) => all.map((o, j) => (j === i ? { ...o, place: e.target.value } : o)))}
+                onChange={(e) => change(i, { place: e.target.value })}
                 placeholder={t("Where? e.g. Shilin night market, MRT exit 1")}
                 maxLength={80}
                 className="min-h-12"
@@ -175,7 +179,7 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
         {options.length < MEETUP_MAX_OPTIONS && (
           <button
             type="button"
-            onClick={() => setOptions((all) => [...all, { when: suggestedTime(all.length + 2), place: all.at(-1)?.place ?? "" }])}
+            onClick={() => setOptions((all) => [...all, suggested(all.length + 2, all.at(-1)?.place ?? "")])}
             className="min-h-11 text-[15px] font-semibold text-lantern"
           >
             {t("+ Add another option")}

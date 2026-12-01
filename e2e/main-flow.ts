@@ -421,10 +421,88 @@ async function main(): Promise<void> {
     await shot("14-group-chat");
   });
 
+  // what the lists for the day and the time of option 1 offer, and what is picked in them
+  const meetupLists = () =>
+    b.eval<{ phoneFields: number; days: string[]; times: string[]; day: string; time: string }>(`(() => {
+      const day = document.querySelector('select[name="day0"]');
+      const time = document.querySelector('select[name="time0"]');
+      return {
+        phoneFields: document.querySelectorAll('input[type="datetime-local"], input[type="date"], input[type="time"]').length,
+        days: day ? [...day.options].map((o) => o.textContent) : [],
+        times: time ? [...time.options].map((o) => o.textContent) : [],
+        day: day ? day.selectedOptions[0].textContent : "",
+        time: time ? time.selectedOptions[0].textContent : "",
+      };
+    })()`);
+  let pickedWhen = ""; // the day and time Jonas picks for option 1, as the group has to see it afterwards
+
+  await check("the day and the time of a meetup are picked from BUJU's own lists, written the same way whatever language the phone is set to", async () => {
+    const chat = await b.eval<string>("location.href");
+    const openForm = async (button: string, intro: string) => {
+      await b.goto(chat);
+      await b.click(button);
+      await b.waitForText(intro);
+    };
+    // the day as BUJU writes it in English, worked out here from the parts the en-GB calendar names
+    const english = (daysAhead: number) => {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).formatToParts(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead),
+      );
+      const part = (type: string) => parts.find((p) => p.type === type)!.value;
+      return `${part("weekday")} ${part("day")} ${part("month")}`;
+    };
+
+    await openForm("Plan a meetup", "Suggest one or more times and places");
+    const lists = await meetupLists();
+    if (lists.phoneFields > 0) throw new Error("the form still has a date field that the phone draws in its own way");
+    if (lists.days.length !== 60) throw new Error(`the list has ${lists.days.length} days, not the 60 the server accepts`);
+    for (const [i, day] of lists.days.entries()) {
+      if (day !== english(i)) throw new Error(`day ${i} of the list reads "${day}", not "${english(i)}"`);
+    }
+    if (lists.times.length !== 96 || lists.times[0] !== "00:00" || lists.times[77] !== "19:15" || lists.times[95] !== "23:45") {
+      throw new Error(`the times are not every quarter of an hour from 00:00 to 23:45: ${lists.times.length} entries, ${lists.times[0]} to ${lists.times.at(-1)}`);
+    }
+    if (lists.day !== english(2) || lists.time !== "19:00") throw new Error(`the form suggests "${lists.day}" at "${lists.time}", not "${english(2)}" at "19:00"`);
+
+    // a phone set to German: the browser now writes dates the German way, the form must not
+    await b.send("Emulation.setLocaleOverride", { locale: "de-DE" });
+    await b.language("de-DE");
+    await openForm("Plan a meetup", "Suggest one or more times and places");
+    const german = await b.eval<string>("new Date(2026, 11, 3, 19, 0).toLocaleString()");
+    if (!german.startsWith("3.12.2026")) throw new Error(`the browser was not switched to German: it writes "${german}"`);
+    const onGermanPhone = await meetupLists();
+    if (JSON.stringify(onGermanPhone) !== JSON.stringify(lists)) throw new Error(`on a German phone the lists read differently: ${onGermanPhone.day}, ${onGermanPhone.time}`);
+    await shot("18a-meetup-day-and-time-on-a-german-phone");
+
+    // BUJU in Chinese: the days the Chinese way, the times as before
+    await b.eval(`localStorage.setItem("bujiu_lang", "zh")`);
+    await openForm("規劃聚會", "提出一個或多個時間和地點");
+    const chinese = await meetupLists();
+    const now = new Date();
+    for (const [i, day] of chinese.days.entries()) {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const expected = `${date.getMonth() + 1}月${date.getDate()}日 週${"日一二三四五六"[date.getDay()]}`;
+      if (day !== expected) throw new Error(`in Chinese day ${i} reads "${day}", not "${expected}"`);
+    }
+    if (JSON.stringify(chinese.times) !== JSON.stringify(lists.times)) throw new Error("in Chinese the times read differently");
+    await shot("18b-meetup-day-and-time-in-chinese");
+
+    await b.eval(`localStorage.removeItem("bujiu_lang")`);
+    await b.send("Emulation.setLocaleOverride", {});
+    await b.language("en-US");
+    await b.goto(chat);
+    await b.waitForText("Plan a meetup");
+  });
+
   await check("a member proposes a meetup with two options; the others vote live", async () => {
     await b.click("Plan a meetup");
     await b.waitForText("Suggest one or more times and places");
     await b.type('input[name="meetupTitle"]', "Night market on Friday");
+    const day = (await meetupLists()).days[1]!; // tomorrow, where the form suggests the day after
+    await b.choose('select[name="day0"]', day);
+    await b.choose('select[name="time0"]', "18:30");
+    pickedWhen = `${day}, 18:30`;
     await b.type('input[name="place0"]', "Shilin night market, MRT exit 1");
     await b.click("+ Add another option");
     await b.eval(`(() => { const el = document.querySelector('input[name="place1"]'); el.focus(); el.select(); })()`);
@@ -449,6 +527,7 @@ async function main(): Promise<void> {
   await check("the proposer ticks an option, fixes the one with most votes, and says I'm in", async () => {
     await b.click("Vote now");
     await b.waitForText("Tick every option that works for you");
+    await b.waitForText(pickedWhen); // the group reads the day and time exactly as they were picked
     await b.eval(`[...document.querySelectorAll('[aria-pressed]')].find((el) => el.textContent.includes("Shilin")).click()`);
     await b.waitForText("Fix this one (most votes)");
     await shot("19-meetup-vote");

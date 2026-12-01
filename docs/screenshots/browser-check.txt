@@ -22,6 +22,7 @@ ok    the group chat opens empty, with a hello note
 ok    a message is sent and shown
 ok    the word filter hides an offensive word and says so
 ok    a message from another member arrives live, without reloading
+ok    the day and the time of a meetup are picked from BUJU's own lists, written the same way whatever language the phone is set to
 ok    a member proposes a meetup with two options; the others vote live
 ok    the proposer ticks an option, fixes the one with most votes, and says I'm in
 ok    tapping another member's message lets you report it, and then block the sender
@@ -42,4 +43,4 @@ ok    a phone set to Chinese opens in Chinese, and the student's own choice wins
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-43 checks passed
+44 checks passed
