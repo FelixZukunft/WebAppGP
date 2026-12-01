@@ -32,47 +32,65 @@ The app is one column of at most 430px, also on a desktop screen. There is no da
 
 ## 2. Rules for every new screen
 
-These are about how a screen behaves. They do not depend on the look.
+These are about how a screen behaves and how its parts sit together. They do not depend on the colours.
+The browser run counts rules 2, 3, 9, 10 and 13 on every screen and fails when one is broken (section 5).
 
 1. **One main action.** A screen, or the sheet that is open on it, has at most one button in the lantern
-   colour. Everything else is a quiet button, a link or a tile. (Measured: 0 or 1 on all 36 screens.)
+   colour. Everything else is a quiet button, a link or a tile. It stands where the hand is: on the groups page
+   "Open group chat" comes before the member list.
 2. **A field has a label above it that stays when the student types.** A placeholder is an example, never the
-   only label. Use `Field` from `components/ui.tsx`.
+   only label, and it fits its field at 390px. Use `Field`, or a small label as in the meetup form. One exception:
+   the chat's writing box, whose label is for screen readers.
 3. **A button that is off says why**, in a quiet line beside it or as its title. A button that is only waiting
    for the server changes its words instead ("Joining…").
 4. **An error says what to do next**, not only what went wrong.
 5. **An empty list says what will fill it** and offers the way there ("No group yet" with "Find a group").
-6. **Never the bare word "Loading…".** Show the shape of what is coming.
+6. **Never the bare word "Loading…".** Show the shape of what is coming: `Loading` in `components/ui.tsx`.
 7. **What is chosen looks chosen**: peach fill and a dark border for a chip, peach for the tab, a leaf outline
    and a "waiting" tag for a room.
 8. **An action that cannot be undone asks first** and stands apart from the others (leaving a group, deleting
    the account).
-9. **Icons are drawn**, with one stroke weight, like the ones in `components/ui.tsx`. No emoji and no arrow
-   character in the app's own parts.
-10. **Running text stays within 45 to 75 characters a line.** (Measured: no line is longer.)
+9. **Icons are drawn**, with one stroke weight, like the ones in `components/ui.tsx`. No emoji and no arrow or
+   tick character in the app's own parts. A list to pick from is a `SelectBox`: its arrow is drawn and has room
+   to its right, where the browser's own sits about 4px from the border.
+10. **Running text stays within 45 to 75 characters a line.**
 11. **Both languages.** Every sentence a student sees goes through `t("…")` and gets its Chinese in
     `client/src/zh.ts`; `npm run check:i18n` lists what is missing. New Chinese is read by a native speaker.
 12. **Phone width first.** Look at 390px, then at a desktop width, then in Chinese, and in the state after the
     action, not only at rest.
+13. **Nested corners.** A rounded part in the corner of a rounded box has the box's radius minus its inset
+    (padding plus border). Then the gap between the two is the same at the sides and round the corner; a part
+    that is too round leaves a bigger gap at the corner. The scale gives two pairs: a 24px box with 12px parts
+    at a 12px inset, or with 16px parts at 8px.
+14. **A set of fields that repeats gets a box.** The options of a meetup each have their own, so it is clear
+    which day, time and place belong together. Inside a box the fields are of one kind: one corner, one fill,
+    one size. A single field or a single group needs no box.
+15. **A page reached by a link opens at its top, and a page comes back where it was left.** `ScrollKeeper`
+    (`client/src/scroll.tsx`) does both; change the address through the router, so it hears of it.
 
 ## 3. Where BUJU stands, measured
 
-`npm run check:browser` measures every screen at the moment it takes its screenshot, 36 states in English and
+`npm run check:browser` measures every screen at the moment it takes its screenshot, 37 states in English and
 Chinese, and writes the table to `docs/screenshots/design-check.txt` (`e2e/design.ts`). The numbers below are
-that table on 1 Dec 2026, main `c455c7f4`. What a script cannot count was judged on the 36 screenshots.
+that table on 2 Dec 2026, main `473cfbf9`. What a script cannot count was judged on the screenshots.
 
-### 3a. Behaviour: what is open against section 2
+### 3a. Behaviour: what was open, and what is left
 
-| rule | BUJU on 1 Dec 2026 |
+The first measure, on 1 Dec 2026, found the points below. All but the last two were closed the same night
+(pull requests 15 and 16), and the browser run now holds them at zero.
+
+| found on 1 Dec | now |
 |---|---|
-| 2, label above a field | Open on 10 of 36 screens. The chat box and the admin note have only a placeholder. In "Plan a meetup" the day list, the time list and the place have no visible label, and the place's example is cut off at 390px. |
-| 3, a button that is off says why | Open. "Send" in the chat says nothing while the box is empty. Read from the code, not reached by the run: "Send report" without a reason, "Sign in" with fewer than 6 digits, "Add" without a language. |
-| 6, no bare "Loading…" | Open in six places (`App`, `Waiting`, `Match`, `Groups`, `GroupChat`, `Admin`). The free server sleeps, so a first visit can show this word for most of a minute. |
-| 9, drawn icons | Open. The calendar emoji on the meetup card and button; the characters → (start page), › (chat header, meetup card) and ✓ ("You're in ✓"). |
-| nested corners: the gap round a corner equals the gap at the sides | Open in three pairs, each an inner part that is too round for how close it sits to the corner. The place field in a meetup option (sides 13px, corner 18.4px), "Fix this one" in a vote option (13px, 16.7px), the note field in the admin's confirm box (8px, 13px). The cure is in the scale itself: a 24px box with 12px parts at a 12px inset, or a 24px box with 16px parts at 8px. |
-| the way on stands where the hand is | On the groups page "Open group chat" stands under the whole member list; with five members it is below the first screen. |
-| a page comes back where it was left | Not measured yet. |
-| 1, 4, 5, 7, 8, 10 | Hold on every screen that was measured or read. |
+| fields with only a placeholder on 10 of 36 screens (meetup form, admin note) | labels above them; the chat box is the one exception |
+| "Send" in the chat off without a word | it says why, as its title |
+| the bare word "Loading…" in six places | shapes of what is coming; after four seconds the first screen says that BUJU is waking up |
+| the calendar emoji and the characters →, › and ✓ | drawn icons |
+| three nested corners with a bigger gap at the corner than at the sides | even; the meetup's option box is 24px with 12px fields |
+| the browser's own arrow on a list, 4px from the border | `SelectBox` with a drawn arrow |
+| "Open group chat" under the whole member list | right under the head of the card |
+| a page reached by a link opened where the last page was scrolled to (the groups page at 380px) | `ScrollKeeper` |
+| read from the code, not reached by the run: "Send report" without a reason, "Sign in" with fewer than 6 digits and "Add" without a language are off without a word | open |
+| a fixed meetup cannot be moved: the proposer calls it off and the group plans again | open; a feature, not a matter of looks |
 
 ### 3b. The rule sheets, point by point
 
@@ -80,7 +98,7 @@ that table on 1 Dec 2026, main `c455c7f4`. What a script cannot count was judged
 
 | rule | here |
 |---|---|
-| nested rounded corners | mostly. The scale in `index.css` is built for it, and the navigation, the switches and the tags hold it. Three pairs break it (3a). |
+| nested rounded corners | yes, measured: no pair differs between its sides and its corner (rule 13) |
 | borders in alpha colours | yes, `--color-line` |
 | palette in OKLCH, gradients "in oklch" | yes |
 | icon stroke matched to the text | yes, one weight in `ui.tsx` and `RoomArt.tsx` |
@@ -93,14 +111,14 @@ those are named in section 4.
 
 | # | sign | here |
 |---|---|---|
-| 1 | Tags & pills | On 20 of 36 screens: 24 small chips on the profile, the switches, the chat's "Send" button, the "waiting" and "you" tags. |
+| 1 | Tags & pills | On 21 of 37 screens: 24 small chips on the profile, the switches, the chat's "Send" button, the "waiting" and "you" tags. |
 | 2 | Excessive italics | None. |
 | 3 | Instrument Serif | None; no serif at all. |
 | 4 | Negative kerning | Two places: the title of the sign-in screen and the large "20:00" (both -1.6px). |
 | 5 | Over-the-top detailed UI | The groups page gives every member three to four lines (119 words for a group of five). |
-| 6 | Overusing dividers | Ruled rows on 24 of 36 screens: member lists, the chat's header and writing box, the admin tables. |
+| 6 | Overusing dividers | Ruled rows on 24 of 37 screens: member lists, the chat's header and writing box, the admin tables. |
 | 7 | Color shades & opacities | 3 to 9 fills on a screen; the most on the profile. |
-| 8 | Containers with borders | On 27 of 36 screens: tiles, cards, list rows, the admin page's boxes. |
+| 8 | Containers with borders | On 27 of 37 screens: tiles, cards, list rows, the admin page's boxes. |
 | 9 | Overly detailed diagrams | None; the room drawings are a few strokes. |
 | 10 | Verbose, redundant text | Under 135 words at rest on every screen but the profile form (214 to 293). |
 | 11 | Code breadcrumbs | None. |
@@ -110,22 +128,22 @@ those are named in section 4.
 | 16 | Squircles | Radii over 14px on every screen (16px buttons and fields, 24px tiles). |
 | 17 | Excessive mono fonts | None. |
 | 18 | ALL CAPS subtitles | The letter-spaced "BUJU" on the sign-in screen; nothing else. |
-| 19 | Gradient backgrounds | On 34 of 36 screens: the glow, the room tiles, the avatars, the head of a group card. |
+| 19 | Gradient backgrounds | On 34 of 37 screens: the glow, the room tiles, the avatars, the head of a group card. |
 | 20 | Periods in titles | The line under the sign-in title ends with one. |
 
 **"10 design tips for better UI/UX"** (1 Dec). Section 2 is built from this list; 3a says what is open.
 
 | # | tip | here |
 |---|---|---|
-| 1 | Main button same spot | The lantern button closes a form or a sheet, full width. One exception: the groups page (3a). |
-| 2 | Labels above inputs | 3a |
+| 1 | Main button same spot | The lantern button closes a form or a sheet, full width; on the groups page it leads the card. |
+| 2 | Labels above inputs | Yes (rule 2). |
 | 3 | Errors explain the fix | Yes: "Choose a display name with at least 2 characters", "That code is not right. 4 tries left." |
-| 4 | Preserve scroll position | Not measured yet. |
-| 5 | Show progress | Buttons say what they wait for; the waiting page shows 20:00 and the evenings waited. "Loading…" is the gap (3a). |
+| 4 | Preserve scroll position | Yes (rule 15). |
+| 5 | Show progress | Buttons say what they wait for; the waiting page shows 20:00 and the evenings waited; a screen shows the shape of what is coming. |
 | 6 | Selected states | Yes (section 2, rule 7). |
 | 7 | Separate destructive actions | Leaving a group and deleting the account ask first. Deleting uses the lantern colour, which is also the colour of every main action. |
 | 8 | Empty states teach | Yes: "No group yet", the hello note of an empty chat. |
-| 9 | Explain disabled buttons | 3a |
+| 9 | Explain disabled buttons | "Send" does; three more are open (3a). |
 | 10 | Readable line length | Yes, no line over 75 characters. |
 
 **"10 design tips", second list** (1 Dec, motion), **"9 tricks"** (1 Dec) and **"20 things to look less AI-made"**
@@ -144,23 +162,26 @@ so the team can decide once, with pictures, and not screen by screen.
 
 | point | what the sheets say | where it shows |
 |---|---|---|
-| pill shapes | 22 Nov, sign 1 | 24 small chips on the profile, the chat's "Send" button, tags, switches |
-| cards and rows with a border | 22 Nov, sign 8 | 27 of 36 screens |
+| pill shapes | 22 Nov, sign 1; they also stand outside BUJU's own radius scale (24, 16, 12) | 24 small chips on the profile, the chat's "Send" button, tags, switches |
+| cards and rows with a border | 22 Nov, sign 8 | 27 of 37 screens |
 | lines between rows | 22 Nov, sign 6 | member lists, chat header and writing box, admin |
 | gradients | 22 Nov, sign 19, against 16 Nov and 27 Nov, which ask for grainy gradients | room tiles, glow, avatars |
 | radii of 16 and 24px | 22 Nov, sign 16 | every screen |
 | warm paper with an orange-red | 1 Dec, "kill cream + orange" | every screen |
 | the label "BUJU" and the period on the sign-in screen | 22 Nov, signs 13, 18, 20 | sign-in |
 | tight letter-spacing on the two large headings | 22 Nov, sign 4 | sign-in, waiting |
-| "Open group chat" under the member list | 1 Dec, tip 1 | groups page |
 | delete in the colour of every main action | 1 Dec, tip 7 | delete sheet |
+| the Match tab wears the filter symbol (two sliders) | none; in the wireframes this tab was the filter, the name changed and the symbol stayed. A symbol for matching could be two overlapping circles | the navigation on every screen |
 
 ## 5. Checking a change
 
 1. Write the step in `e2e/main-flow.ts` first and see it fail.
 2. `npm run typecheck`, `npm test`, `npm run check:i18n`.
 3. `npm run check:browser`: the whole flow in a real headless Chrome, the screenshots in `docs/screenshots/`,
-   and the design table in `docs/screenshots/design-check.txt` (`npm run check:design` prints it).
+   and the design table in `docs/screenshots/design-check.txt` (`npm run check:design` prints it). The run fails
+   when a screen breaks a rule that is held at zero: a field without a label, a button that is off without a
+   reason, a line over 75 characters, an emoji or arrow character, a nested corner with an uneven gap. The
+   counts of the look (pills, borders, gradients and so on) are reported and not judged.
 4. Open the screenshots of every screen the change touched: 390px, a desktop width, Chinese, and the state after
    the action.
 5. Hold a new screen against section 2, rule by rule.

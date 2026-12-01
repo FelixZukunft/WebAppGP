@@ -20,6 +20,8 @@
 
 export type Count = { n: number; what: string };
 export const BEHAVIOUR = ["bare", "mute", "long", "glyph"] as const;
+/** The counts the browser run holds at zero: it fails when a screen breaks one of them (DESIGN.md, section 2). */
+export const HELD = ["bare", "mute", "long", "glyph", "nested"] as const;
 export const LOOK = ["nested", "pills", "rounded", "boxed", "ruled", "shadow", "gradient", "spaced", "caps", "italic", "mono", "colour"] as const;
 export type Seen = Record<(typeof BEHAVIOUR)[number] | (typeof LOOK)[number], Count> & { main: number; fills: number; words: number };
 export type Row = Seen & { screen: string };
@@ -151,6 +153,7 @@ export const MEASURE = `(() => {
   // a field has a label that can be seen and stays: a label element with words, or the words it points to
   for (const e of document.querySelectorAll("input, textarea, select")) {
     if (!shown(e) || /^(hidden|checkbox|radio|submit|button|file)$/.test(e.type)) continue;
+    if (e.id === "chat-text") continue; // the chat's writing box: its label is for screen readers, as in every chat
     const label = (e.id && document.querySelector('label[for="' + e.id + '"]')) || e.closest("label");
     const by = (e.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean).map((id) => document.getElementById(id));
     if (said(label) || by.some(said)) continue;

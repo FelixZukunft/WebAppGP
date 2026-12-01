@@ -13,7 +13,7 @@ import { config } from "dotenv";
 import pg from "pg";
 import { nextMatching } from "@buju/shared";
 import { Browser } from "./cdp";
-import { MEASURE, table, type Row, type Seen } from "./design";
+import { HELD, MEASURE, table, type Row, type Seen } from "./design";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -986,6 +986,9 @@ async function main(): Promise<void> {
 
   writeFileSync(`${SHOTS}/browser-check.txt`, `${results.join("\n")}\n\n${results.length} checks passed\n`);
   writeFileSync(`${SHOTS}/design-check.txt`, table(measured));
+  // the rules of DESIGN.md that are held at zero; the look counts in the table are reported, not judged
+  const broken = measured.flatMap((row) => HELD.filter((rule) => row[rule].n > 0).map((rule) => `${row.screen}: ${rule}: ${row[rule].what}`));
+  if (broken.length > 0) throw new Error(`a screen breaks a rule that DESIGN.md holds at zero (docs/screenshots/design-check.txt):\n${broken.join("\n")}`);
   console.log(`\n${results.length} checks passed. Screenshots: docs/screenshots/`);
 }
 
