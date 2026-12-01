@@ -138,6 +138,14 @@ export class Browser {
     await this.send("Input.insertText", { text });
   }
 
+  /** Picks the entry with this text in a <select>, as a tap in the phone's list does (fires the change event). */
+  async choose(selector: string, label: string): Promise<void> {
+    const ok = await this.eval<boolean>(`(() => { const el = document.querySelector(${JSON.stringify(selector)});
+      const option = el && [...el.options].find((o) => o.textContent === ${JSON.stringify(label)});
+      if (!option) return false; el.value = option.value; el.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+    if (!ok) throw new Error(`no entry "${label}" in ${selector}`);
+  }
+
   /** Sets the size of the screen. mobile=true behaves like a phone (the viewport meta decides the layout width). */
   async viewport(width: number, height: number, mobile: boolean): Promise<void> {
     this.size = { width, height, mobile };
