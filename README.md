@@ -17,15 +17,15 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Group chat, live (Socket.IO), text only | runs |
 | Word filter on chat messages and public profile fields (English and Chinese) | runs |
 | Report a message or member, block, leave a group | runs |
-| Admin page for the team (`ADMIN_STUDENT_IDS`): reports, suspensions, groups, rooms, matching, decision log | runs |
+| Admin page for the team (`ADMIN_STUDENT_IDS`, and the team's own list in `server/src/env.ts`): reports, suspensions, groups, rooms, matching, decision log | runs |
 | Meetup plan: options to vote on, the proposer fixes one, "I'm in", "did we meet?" and "would you come again?" | runs |
 | Ready for free hosting: health check, matching by an outside timer, login emails through Apps Script | runs (see `DEPLOY.md`) |
 | Email to every member when the matching formed their group | runs |
 | Notice after three evenings without a group, with the busiest other room to try | runs |
 | Deleting the account (reports and blocks stay on record under the student ID) | runs |
-| English/Chinese switch on every student screen (sign-in and profile page); a phone set to Chinese starts in Chinese; the admin page stays English | runs; the Chinese of the screens was read and corrected by Chiang on 29 Nov 2026, the word list is still under review |
+| English/Chinese switch on every student screen (sign-in and profile page); a phone set to Chinese starts in Chinese; the admin page stays English | runs; the Chinese of the screens was read and corrected by Chiang on 29 Nov 2026, the word list is still under review, and the texts added on 1 Dec (invitation, day and time of a meetup) are still to be read |
 
-Checked by 127 automated tests against a real PostgreSQL database and by a browser run of 41 steps (see "Tests").
+Checked by 139 automated tests against a real PostgreSQL database and by a browser run of 46 steps (see "Tests").
 
 <p>
   <img src="docs/screenshots/01-sign-in.png" width="190" alt="Sign-in screen">
@@ -64,7 +64,7 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 ## Tests
 
 ```bash
-npm test                  # 127 tests: the API against a real test database, and the matching rules
+npm test                  # 139 tests: the API against a real test database, and the matching rules
 npm run check:browser     # 46 steps in a real headless Chrome; needs Google Chrome
 npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
 npm run simulate          # measures the matching on made-up rooms (no database): fit of the groups and time
@@ -124,13 +124,13 @@ for 3,000 students; it now keeps each student's fit to each group up to date and
 shared/   what both sides agree on: fixed lists, input rules (Zod), the shapes of the API answers
 server/   Node.js + Express + Prisma
   prisma/schema.prisma      the seventeen tables
-  src/routes/               one file per area: signIn, me, rooms, groups, messages, safety, meetups, admin, system
+  src/routes/               one file per area: signIn, me, rooms, invitations, groups, messages, safety, meetups, admin, system
   src/matching/rules.ts     the matching rules as plain functions (no database)
   src/matching/run.ts       reads who is waiting, forms the groups, saves them
   src/matching/simulate.ts  made-up rooms and the measure of how good a set of groups is
   test/                     API tests and matching tests
 client/   React + Vite + Tailwind CSS, built for phone width
-  src/pages/                SignIn, Profile, Match (two filter screens), Waiting, Groups
+  src/pages/                SignIn, Profile, Match (two filter screens), Waiting, Groups, GroupChat, Admin
   src/api.ts                every call to the back end
 e2e/      the browser run
 ```
