@@ -1,43 +1,43 @@
 What a script can count of the design rules (DESIGN.md), at every screenshot of the browser run.
 bare, mute, long, glyph: behaviour. main: buttons in the colour of the main action. The rest describes the look.
 
-screen                                    bare    mute    long   glyph    main   pills rounded   boxed   ruled  shadow gradien  spaced    caps  italic    mono  colour   fills   words
-01-sign-in                                   0       0       0       0       1       0       2       0       0       2       1       3       0       0       0       0       3      52
-02-wrong-code                                0       0       0       0       1       0       3       0       0       2       1       3       0       0       0       0       3      62
-03-profile-errors                            0       0       0       0       1       2       5       0       2       4       1       0       0       0       0       0       5     214
-04-profile                                   0       0       0       0       1      26       8       3       2       4       1       0       0       0       0       2       7     293
-05-filter-kind                               0       0       0       0       0       0       4       3       0       4       2       0       0       0       0       0       4      32
-06-filter-rooms                              0       0       0       0       0       0       6       1       0       6       4       0       0       0       0       0       4      29
-07-join-sheet                                0       0       0       0       1       0      10       1       0       8       4       0       0       0       0       0       6      54
-08-waiting                                   0       0       0       0       0       0       5       3       0       2       1       1       0       0       0       0       4      56
-08a-invitation                               0       0       0       1       1       0       7       4       1       6       3       0       0       0       0       3       6      67
-08b-invitation-zh                            0       0       0       1       1       0       7       4       1       6       3       0       0       0       0       3       6      24
-08c-invitation-declined                      0       0       0       1       0       0       6       4       0       4       2       0       0       0       0       3       5      62
-08d-invitation-on-the-groups-page            0       0       0       0       1       0       5       2       1       4       1       0       0       0       0       0       5      46
-08e-invitation-accepted                      0       0       0       0       0       0       6       4       0       2       1       1       0       0       0       0       4      59
-09-rooms-waiting                             0       0       0       0       0       2       6       1       0       6       4       0       0       0       0       2       5      31
-13-language-rooms                            0       0       0       0       0       0       5       1       0       5       3       0       0       0       0       3       4      31
-10-groups                                    0       0       0       0       1       1       4       2       5       4       6       0       0       0       0       2       5     119
-14-group-chat                                1       1       0       2       1       2       4       0       2       1       2       0       0       0       0       0       4      40
-18a-meetup-day-and-time-on-a-german-phone       4       1       0       2       1       2       9       1       2       3       2       0       0       0       0       0       5      54
-18b-meetup-day-and-time-in-chinese           4       1       0       2       1       2       9       1       2       3       2       0       0       0       0       0       5      11
-18-meetup-propose                            7       1       0       2       1       2      11       2       2       3       2       0       0       0       0       0       5      65
-19-meetup-vote                               1       1       0       3       1       2       8       4       2       2       2       0       0       0       0       0       7      52
-20-meetup-fixed                              1       1       0       3       1       2       4       0       2       1       2       0       0       0       0       0       4      57
-15-report                                    1       1       0       3       1       2       8       0       2       3       2       0       0       0       0       0       6      44
-16-members                                   1       1       0       3       0       2       5       0       6       2       6       0       0       0       0       2       5      27
-17-admin-overview                            0       0       0       0       0       1       9       8       2       0       0       0       0       0       0       0       4     130
-17b-admin-note-on-a-phone                    1       0       0       0       0       1      10       8       2       0       0       0       0       0       0       0       5     132
-21-long-wait                                 0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      65
-11-profile-saved                             0       0       0       0       1      26      11       4       3       5       1       0       0       0       0       2       8     257
-12-desktop-groups                            0       0       0       0       1       1       4       2       5       4       6       0       0       0       0       2       5     119
-23-profile-zh                                0       0       0       0       1      26      11       4       3       5       1       0       0       0       0       2       8     115
-24-match-zh                                  0       0       0       1       0       0       5       3       0       4       2       0       0       0       0       3       5      15
-25-waiting-zh                                0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      18
-26-groups-zh                                 0       0       0       0       1       1       4       2       5       4       6       0       0       0       0       2       5      59
-27-chat-zh                                   1       1       0       3       1       2       3       0       2       1       1       0       0       0       0       0       4      37
-22-delete-account                            0       0       0       0       1      26      14       4       3       7       1       0       0       0       0       2       9      62
-28-sign-in-zh                                0       0       0       0       1       0       2       0       0       2       1       3       0       0       0       0       3      10
+screen                                    bare    mute    long   glyph    main  nested   pills rounded   boxed   ruled  shadow gradien  spaced    caps  italic    mono  colour   fills   words
+01-sign-in                                   0       0       0       0       1       0       0       2       0       0       2       1       3       0       0       0       0       3      52
+02-wrong-code                                0       0       0       0       1       0       0       3       0       0       2       1       3       0       0       0       0       3      62
+03-profile-errors                            0       0       0       0       1       0       2       5       0       2       4       1       0       0       0       0       0       5     214
+04-profile                                   0       0       0       0       1       0      26       8       3       2       4       1       0       0       0       0       2       7     293
+05-filter-kind                               0       0       0       0       0       0       0       4       3       0       4       2       0       0       0       0       0       4      32
+06-filter-rooms                              0       0       0       0       0       0       0       6       1       0       6       4       0       0       0       0       0       4      29
+07-join-sheet                                0       0       0       0       1       0       0      10       1       0       8       4       0       0       0       0       0       6      54
+08-waiting                                   0       0       0       0       0       0       0       5       3       0       2       1       1       0       0       0       0       4      56
+08a-invitation                               0       0       0       1       1       0       0       7       4       1       6       3       0       0       0       0       3       6      67
+08b-invitation-zh                            0       0       0       1       1       0       0       7       4       1       6       3       0       0       0       0       3       6      24
+08c-invitation-declined                      0       0       0       1       0       0       0       6       4       0       4       2       0       0       0       0       3       5      62
+08d-invitation-on-the-groups-page            0       0       0       0       1       0       0       5       2       1       4       1       0       0       0       0       0       5      46
+08e-invitation-accepted                      0       0       0       0       0       0       0       6       4       0       2       1       1       0       0       0       0       4      59
+09-rooms-waiting                             0       0       0       0       0       0       2       6       1       0       6       4       0       0       0       0       2       5      31
+13-language-rooms                            0       0       0       0       0       0       0       5       1       0       5       3       0       0       0       0       3       4      31
+10-groups                                    0       0       0       0       1       0       1       4       2       5       4       6       0       0       0       0       2       5     119
+14-group-chat                                1       1       0       2       1       0       2       4       0       2       1       2       0       0       0       0       0       4      40
+18a-meetup-day-and-time-on-a-german-phone       4       1       0       2       1       1       2       9       1       2       3       2       0       0       0       0       0       5      54
+18b-meetup-day-and-time-in-chinese           4       1       0       2       1       1       2       9       1       2       3       2       0       0       0       0       0       5      11
+18-meetup-propose                            7       1       0       2       1       0       2      11       2       2       3       2       0       0       0       0       0       5      65
+19-meetup-vote                               1       1       0       3       1       2       2       8       4       2       2       2       0       0       0       0       0       7      52
+20-meetup-fixed                              1       1       0       3       1       0       2       4       0       2       1       2       0       0       0       0       0       4      57
+15-report                                    1       1       0       3       1       0       2       8       0       2       3       2       0       0       0       0       0       6      44
+16-members                                   1       1       0       3       0       0       2       5       0       6       2       6       0       0       0       0       2       5      27
+17-admin-overview                            0       0       0       0       0       0       1       9       8       2       0       0       0       0       0       0       0       4     130
+17b-admin-note-on-a-phone                    1       0       0       0       0       1       1      10       8       2       0       0       0       0       0       0       0       5     132
+21-long-wait                                 0       0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      65
+11-profile-saved                             0       0       0       0       1       0      26      11       4       3       5       1       0       0       0       0       2       8     257
+12-desktop-groups                            0       0       0       0       1       0       1       4       2       5       4       6       0       0       0       0       2       5     119
+23-profile-zh                                0       0       0       0       1       0      26      11       4       3       5       1       0       0       0       0       2       8     115
+24-match-zh                                  0       0       0       1       0       0       0       5       3       0       4       2       0       0       0       0       3       5      15
+25-waiting-zh                                0       0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      18
+26-groups-zh                                 0       0       0       0       1       0       1       4       2       5       4       6       0       0       0       0       2       5      59
+27-chat-zh                                   1       1       0       3       1       0       2       3       0       2       1       1       0       0       0       0       0       4      37
+22-delete-account                            0       0       0       0       1       0      26      14       4       3       7       1       0       0       0       0       2       9      62
+28-sign-in-zh                                0       0       0       0       1       0       0       2       0       0       2       1       3       0       0       0       0       3      10
 
 Behaviour, screen by screen:
 08a-invitation: glyph 1: span →
@@ -74,6 +74,7 @@ Behaviour, screen by screen:
 27-chat-zh: glyph 3: p.truncate.text-sm ›; span.text-2xl 📅; span.shrink-0.text-sm ✓
 
 The look, rule by rule:
+nested    on  4 of 36 screens; most on 19-meetup-vote (2): button.mt-2.min-h-10 in li.rounded-[var(--radius-inner)].border: sides 13px, corner 16.7px (radius 12, would be 3) ×2
 pills     on 20 of 36 screens; most on 04-profile (26): button.min-h-9.rounded-full ×24; button.relative.h-8 ×2
 rounded   on 36 of 36 screens; most on 22-delete-account (14): button.min-h-13.w-full ×5; input.min-h-13.w-full ×3; div.rounded-[var(--radius-inner)].border ×3; div.max-h-[90dvh].w-full; ul.grid.grid-cols-3
 boxed     on 27 of 36 screens; most on 17-admin-overview (8): div.rounded-[var(--radius-inner)].border ×8
@@ -85,3 +86,8 @@ caps      on  0 of 36 screens
 italic    on  0 of 36 screens
 mono      on  0 of 36 screens
 colour    on 14 of 36 screens; most on 08a-invitation (3): a drawing's stroke; span.flex-1 text; span text
+
+Nested corners, each pair once (the gap at the sides against the gap round the corner):
+input.min-h-13.w-full in fieldset.rounded-[var(--radius-inner)].borde: sides 13px, corner 18.4px (radius 16, would be 3); on 2 screens
+button.mt-2.min-h-10 in li.rounded-[var(--radius-inner)].border: sides 13px, corner 16.7px (radius 12, would be 3); on 1 screen
+input.min-h-13.w-full in div.flex.w-full: sides 8px, corner 13.0px (radius 16, would be 4); on 1 screen

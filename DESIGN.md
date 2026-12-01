@@ -20,7 +20,7 @@ and one strong colour for the main action. All of it is defined once, in `client
 | peach | `--color-peach`, `--color-peach-soft` | what is chosen: a chip, the tab of the page you are on |
 | lantern | `--color-lantern`, `--color-lantern-dark` | the one main action of a screen, and your own chat messages |
 | leaf | `--color-leaf`, `--color-leaf-soft` | "you are in": waiting in a room, a switch that is on |
-| radii | 24px tile, 16px inside it, 12px chip | nested corners: inner radius = outer radius minus the padding |
+| radii | 24px tile, 16px inside it, 12px chip | nested corners: inner radius = outer radius minus the inset (padding plus border), so the gap between the two is the same at the sides and round the corner |
 | type | the system's sans; a rounded face for headings (`--font-display`) | no web font is loaded |
 | shadows | `--shadow-soft`, `--shadow-lift` | in the ink colour, never black |
 | texture | `.grain` (a fine noise), `.glow` (a warm light from the top right), contour lines | so a screen is not flat |
@@ -69,6 +69,7 @@ that table on 1 Dec 2026, main `c455c7f4`. What a script cannot count was judged
 | 3, a button that is off says why | Open. "Send" in the chat says nothing while the box is empty. Read from the code, not reached by the run: "Send report" without a reason, "Sign in" with fewer than 6 digits, "Add" without a language. |
 | 6, no bare "Loading…" | Open in six places (`App`, `Waiting`, `Match`, `Groups`, `GroupChat`, `Admin`). The free server sleeps, so a first visit can show this word for most of a minute. |
 | 9, drawn icons | Open. The calendar emoji on the meetup card and button; the characters → (start page), › (chat header, meetup card) and ✓ ("You're in ✓"). |
+| nested corners: the gap round a corner equals the gap at the sides | Open in three pairs, each an inner part that is too round for how close it sits to the corner. The place field in a meetup option (sides 13px, corner 18.4px), "Fix this one" in a vote option (13px, 16.7px), the note field in the admin's confirm box (8px, 13px). The cure is in the scale itself: a 24px box with 12px parts at a 12px inset, or a 24px box with 16px parts at 8px. |
 | the way on stands where the hand is | On the groups page "Open group chat" stands under the whole member list; with five members it is below the first screen. |
 | a page comes back where it was left | Not measured yet. |
 | 1, 4, 5, 7, 8, 10 | Hold on every screen that was measured or read. |
@@ -79,7 +80,7 @@ that table on 1 Dec 2026, main `c455c7f4`. What a script cannot count was judged
 
 | rule | here |
 |---|---|
-| nested rounded corners | yes, the radius scale in `index.css` |
+| nested rounded corners | mostly. The scale in `index.css` is built for it, and the navigation, the switches and the tags hold it. Three pairs break it (3a). |
 | borders in alpha colours | yes, `--color-line` |
 | palette in OKLCH, gradients "in oklch" | yes |
 | icon stroke matched to the text | yes, one weight in `ui.tsx` and `RoomArt.tsx` |

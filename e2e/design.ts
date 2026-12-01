@@ -8,7 +8,9 @@
 //              long   running text with more than 75 characters a line
 //              glyph  an emoji or an arrow character used where an icon is drawn elsewhere
 //              main   buttons in the colour of the main action; a screen has one
-//   look       pills, rounded (a radius over 14px), boxed (a container with a border all round), ruled (a line
+//   look       nested (a rounded part in the corner of a rounded part, where the gap round the corner is not the
+//              gap at the sides: that holds only when inner radius = outer radius - inset),
+//              pills, rounded (a radius over 14px), boxed (a container with a border all round), ruled (a line
 //              above or below a row), shadow, gradient, spaced (letter-spacing), caps, italic, mono, and the
 //              colours whose hue is neither the paper's, the ink's nor the main action's
 // The look counts describe BUJU's look as it is. They are reported and not judged here: which of them the team
@@ -18,7 +20,7 @@
 
 export type Count = { n: number; what: string };
 export const BEHAVIOUR = ["bare", "mute", "long", "glyph"] as const;
-export const LOOK = ["pills", "rounded", "boxed", "ruled", "shadow", "gradient", "spaced", "caps", "italic", "mono", "colour"] as const;
+export const LOOK = ["nested", "pills", "rounded", "boxed", "ruled", "shadow", "gradient", "spaced", "caps", "italic", "mono", "colour"] as const;
 export type Seen = Record<(typeof BEHAVIOUR)[number] | (typeof LOOK)[number], Count> & { main: number; fills: number; words: number };
 export type Row = Seen & { screen: string };
 
@@ -27,7 +29,7 @@ export const MEASURE = `(() => {
   const shown = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; };
   const said = (e) => !!e && shown(e) && (e.innerText || "").trim().length > 0;
   const ownText = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
-  const out = {}; for (const k of ["bare", "mute", "long", "glyph", "pills", "rounded", "boxed", "ruled", "shadow", "gradient", "spaced", "caps", "italic", "mono", "colour"]) out[k] = new Map();
+  const out = {}; for (const k of ["bare", "mute", "long", "glyph", "nested", "pills", "rounded", "boxed", "ruled", "shadow", "gradient", "spaced", "caps", "italic", "mono", "colour"]) out[k] = new Map();
   const add = (k, what) => out[k].set(what, (out[k].get(what) || 0) + 1);
 
   // a computed colour as red, green, blue (0 to 1) and opacity; the browser prints BUJU's colours as oklch(…),
@@ -89,6 +91,31 @@ export const MEASURE = `(() => {
     if (/^(button|a)$/.test(tag) && !circle && s.backgroundColor === MAIN && (!SHEET || SHEET.contains(e))) main++;
   }
 
+  // nested corners. For a rounded part whose corner lies inside the rounded corner of the part it sits in, with the
+  // same inset on both sides: the gap at the sides is the inset p; the gap round the corner, measured along the
+  // diagonal, is (p + r) * sqrt(2) - r - R * (sqrt(2) - 1). The two are equal only when r = R - p.
+  const isDrawn = (e) => { const s = getComputedStyle(e); return solid(s.backgroundColor) || /gradient/.test(s.backgroundImage) || ["Top", "Right", "Bottom", "Left"].some((d) => parseFloat(s["border" + d + "Width"]) > 0 && s["border" + d + "Style"] !== "none" && solid(s["border" + d + "Color"])); };
+  const radius = (e, corner) => { const r = e.getBoundingClientRect(); return Math.min(parseFloat(getComputedStyle(e)["border" + corner + "Radius"]) || 0, r.width / 2, r.height / 2); };
+  const CORNERS = [["TopLeft", "left", "top", 1, 1], ["TopRight", "right", "top", -1, 1], ["BottomLeft", "left", "bottom", 1, -1], ["BottomRight", "right", "bottom", -1, -1]];
+  for (const e of document.querySelectorAll("body *")) {
+    if (e.closest("svg") || !shown(e) || !isDrawn(e)) continue;
+    let outer = e.parentElement;
+    while (outer && outer !== document.body && !isDrawn(outer)) outer = outer.parentElement;
+    if (!outer || outer === document.body) continue;
+    const a = e.getBoundingClientRect(), b = outer.getBoundingClientRect();
+    let worst = null;
+    for (const [corner, x, y, sx, sy] of CORNERS) {
+      const R = radius(outer, corner), r = radius(e, corner);
+      if (R < 4) continue;
+      const px = (a[x] - b[x]) * sx, py = (a[y] - b[y]) * sy;
+      if (px < 2 || py < 2 || px >= R || py >= R || Math.abs(px - py) > 1.5) continue;
+      const p = (px + py) / 2;
+      const gap = (p + r) * Math.SQRT2 - r - R * (Math.SQRT2 - 1);
+      if (Math.abs(gap - p) >= 1 && (!worst || Math.abs(gap - p) > Math.abs(worst.gap - worst.p))) worst = { p, gap, r, R };
+    }
+    if (worst) add("nested", name(e) + " in " + name(outer) + ": sides " + worst.p.toFixed(0) + "px, corner " + worst.gap.toFixed(1) + "px (radius " + worst.r.toFixed(0) + ", would be " + Math.max(0, worst.R - worst.p).toFixed(0) + ")");
+  }
+
   // line length: a block's lines are read off the screen letter by letter; a block that wraps is judged by its full lines
   const range = document.createRange();
   for (const e of document.querySelectorAll("body *")) {
@@ -147,6 +174,10 @@ export function table(rows: Row[]): string {
     const most = [...screens].sort((a, b) => b[k].n - a[k].n)[0];
     return `${k.padEnd(9)} on ${String(screens.length).padStart(2)} of ${rows.length} screens${most ? `; most on ${most.screen} (${most[k].n}): ${most[k].what}` : ""}`;
   });
+  // each nested pair once, with the number of screens it shows on
+  const pairs = new Map<string, number>();
+  for (const row of rows) for (const pair of row.nested.what.split("; ").filter(Boolean)) { const key = pair.replace(/ ×\d+$/, ""); pairs.set(key, (pairs.get(key) ?? 0) + 1); }
+  const nested = [...pairs].sort((a, b) => b[1] - a[1]).map(([pair, screens]) => `${pair}; on ${screens} screen${screens === 1 ? "" : "s"}`);
   return [
     "What a script can count of the design rules (DESIGN.md), at every screenshot of the browser run.",
     "bare, mute, long, glyph: behaviour. main: buttons in the colour of the main action. The rest describes the look.",
@@ -159,6 +190,9 @@ export function table(rows: Row[]): string {
     "",
     "The look, rule by rule:",
     ...look,
+    "",
+    "Nested corners, each pair once (the gap at the sides against the gap round the corner):",
+    ...(nested.length ? nested : ["every pair that was found has the same gap at the sides and round the corner"]),
     "",
   ].join("\n");
 }
