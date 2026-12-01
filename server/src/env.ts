@@ -43,6 +43,8 @@ function readSmtp() {
  */
 export const TEAM_ADMIN_STUDENT_IDS: readonly string[] = [
   "a15741103", // Dustin, since 30 Nov 2026
+  "b12303014", // Louis, since 1 Dec 2026
+  "b13104002", // Joanna, since 1 Dec 2026
 ];
 
 /** Who may open the admin page: the team's list above plus the comma-separated setting, lower case, each ID once. */
