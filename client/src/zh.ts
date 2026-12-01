@@ -176,7 +176,9 @@ export const ZH: Record<string, string> = {
   "Option {n}": "選項 {n}",
   Day: "日期", // these two name the lists for the day and the time; added 1 Dec 2026, after Chiang's read
   Time: "時間",
-  "Where? e.g. Shilin night market, MRT exit 1": "在哪裡？例如：士林夜市，捷運 1 號出口",
+  // the label and the example of the place field: the two halves of a sentence Chiang read on 29 Nov
+  "Where?": "在哪裡？",
+  "Shilin night market, MRT exit 1": "士林夜市，捷運 1 號出口",
   "Remove this option": "移除這個選項",
   "+ Add another option": "+ 再加一個選項",
   "Send to the group": "送出給小組",

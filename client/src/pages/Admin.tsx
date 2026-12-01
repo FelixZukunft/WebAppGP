@@ -91,16 +91,21 @@ function Decide(props: { label: string; danger?: boolean; onConfirm: (note: stri
     );
   }
   return (
-    <div className="flex w-full flex-wrap items-center gap-2 rounded-[var(--radius-chip)] bg-peach-soft p-2">
-      <TextInput
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="Why? (optional, logged)"
-        maxLength={300}
-        // wide enough for the hint; on a phone the field takes its own line and the buttons go below it
-        className="min-h-10 min-w-[min(100%,17rem)] flex-1 text-[15px]"
-        autoFocus
-      />
+    // nested corners: a 24px box holds the 16px field at an 8px inset
+    <div className="flex w-full flex-wrap items-end gap-2 rounded-[var(--radius-tile)] bg-peach-soft p-2">
+      {/* wide enough for the example; on a phone the field takes its own line and the buttons go below it */}
+      <label className="min-w-[min(100%,17rem)] flex-1">
+        <span className="mb-1 block px-1 text-sm font-semibold">Why? (optional, logged)</span>
+        <TextInput
+          name="adminNote"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="e.g. test run with the team"
+          maxLength={300}
+          className="!min-h-10 text-[15px]"
+          autoFocus
+        />
+      </label>
       <button
         type="button"
         disabled={props.pending}

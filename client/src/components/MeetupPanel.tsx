@@ -17,7 +17,7 @@ import {
 import { useLanguage, useT } from "../i18n";
 import { dayChoices, dayValue, formatWhen, TIME_CHOICES, toIso } from "../meetupTime";
 import { Sheet } from "./SafetySheet";
-import { Button, ErrorNote, IconCheck, TextInput } from "./ui";
+import { Button, ErrorNote, IconCalendar, IconCheck, TextInput } from "./ui";
 
 export function MeetupPanel({ groupId }: { groupId: number }) {
   const meetups = useMeetups(groupId);
@@ -39,7 +39,7 @@ export function MeetupPanel({ groupId }: { groupId: number }) {
           onClick={() => setOpen("plan")}
           className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-inner)] border border-dashed border-line-strong bg-card text-[15px] font-semibold"
         >
-          📅 {current ? t("Plan the next meetup") : t("Plan a meetup")}
+          <IconCalendar size={20} /> {current ? t("Plan the next meetup") : t("Plan a meetup")}
         </button>
       )}
       {open === "plan" && <ProposeSheet groupId={groupId} onClose={() => setOpen(null)} />}
@@ -82,9 +82,7 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
         needsMe ? "border-lantern bg-peach-soft" : "border-line bg-card"
       }`}
     >
-      <span className="text-2xl" aria-hidden>
-        📅
-      </span>
+      <IconCalendar size={24} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[16px] font-semibold">{meetup.title}</span>
         <span className="block truncate text-sm text-ink-soft">{line}</span>
@@ -98,7 +96,9 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupView; onOpen: () => void
 
 type Option = { day: string; time: string; place: string };
 // the day and the time are two lists of BUJU's own, so they read the same on every phone (see meetupTime.ts)
-const PICKER = "min-h-12 rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px]";
+const PICKER = "min-h-12 w-full rounded-[var(--radius-chip)] border border-line-strong bg-paper px-3 text-[16px]";
+// the label above a field inside an option box; it stays when the student types
+const SMALL_LABEL = "mb-1 block text-sm text-ink-soft";
 
 /** What the form suggests for a new option: an evening some days from now. */
 function suggested(daysAhead: number, place = ""): Option {
@@ -141,33 +141,43 @@ function ProposeSheet({ groupId, onClose }: { groupId: number; onClose: () => vo
           <TextInput name="meetupTitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Night market on the weekend")} maxLength={60} />
         </label>
         {options.map((option, i) => (
-          <fieldset key={i} className="rounded-[var(--radius-inner)] border border-line bg-card p-3">
+          // nested corners: the box has the tile's radius (24px) and its parts the chip's (12px) at a 12px inset
+          <fieldset key={i} className="rounded-[var(--radius-tile)] border border-line bg-card p-3">
             <legend className="px-1 text-sm font-semibold">{t("Option {n}", { n: i + 1 })}</legend>
             <div className="space-y-2">
               <div className="flex gap-2">
-                <select name={`day${i}`} aria-label={t("Day")} value={option.day} onChange={(e) => change(i, { day: e.target.value })} className={`min-w-0 flex-1 ${PICKER}`}>
-                  {days.map((day) => (
-                    <option key={day.value} value={day.value}>
-                      {day.label}
-                    </option>
-                  ))}
-                </select>
-                <select name={`time${i}`} aria-label={t("Time")} value={option.time} onChange={(e) => change(i, { time: e.target.value })} className={`w-28 ${PICKER}`}>
-                  {TIME_CHOICES.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
-                    </option>
-                  ))}
-                </select>
+                <label className="min-w-0 flex-1">
+                  <span className={SMALL_LABEL}>{t("Day")}</span>
+                  <select name={`day${i}`} value={option.day} onChange={(e) => change(i, { day: e.target.value })} className={PICKER}>
+                    {days.map((day) => (
+                      <option key={day.value} value={day.value}>
+                        {day.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="w-28">
+                  <span className={SMALL_LABEL}>{t("Time")}</span>
+                  <select name={`time${i}`} value={option.time} onChange={(e) => change(i, { time: e.target.value })} className={PICKER}>
+                    {TIME_CHOICES.map((time) => (
+                      <option key={time} value={time}>
+                        {time}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
-              <TextInput
-                name={`place${i}`}
-                value={option.place}
-                onChange={(e) => change(i, { place: e.target.value })}
-                placeholder={t("Where? e.g. Shilin night market, MRT exit 1")}
-                maxLength={80}
-                className="min-h-12"
-              />
+              <label className="block">
+                <span className={SMALL_LABEL}>{t("Where?")}</span>
+                <TextInput
+                  name={`place${i}`}
+                  value={option.place}
+                  onChange={(e) => change(i, { place: e.target.value })}
+                  placeholder={t("Shilin night market, MRT exit 1")}
+                  maxLength={80}
+                  className="!min-h-12 !rounded-[var(--radius-chip)]"
+                />
+              </label>
               {options.length > 1 && (
                 <button type="button" onClick={() => setOptions((all) => all.filter((_, j) => j !== i))} className="text-sm font-semibold text-ink-soft">
                   {t("Remove this option")}
@@ -232,7 +242,7 @@ function Voting({ meetup }: { meetup: MeetupView }) {
         {meetup.options.map((option) => {
           const ticked = option.votedByMe;
           return (
-            <li key={option.id} className={`rounded-[var(--radius-inner)] border p-3 ${ticked ? "border-ink bg-peach-soft" : "border-line bg-card"}`}>
+            <li key={option.id} className={`rounded-[var(--radius-tile)] border p-3 ${ticked ? "border-ink bg-peach-soft" : "border-line bg-card"}`}>
               <button
                 type="button"
                 aria-pressed={ticked}
