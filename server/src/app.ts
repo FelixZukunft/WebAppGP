@@ -13,6 +13,7 @@ import { groupReadyNotifier } from "./matching/notify";
 import { groupRoutes } from "./routes/groups";
 import { meRoutes } from "./routes/me";
 import { messageRoutes } from "./routes/messages";
+import { invitationRoutes } from "./routes/invitations";
 import { roomRoutes } from "./routes/rooms";
 import { adminRoutes } from "./routes/admin";
 import { safetyRoutes } from "./routes/safety";
@@ -71,6 +72,7 @@ export function createApp(options: {
   api.use(requireUser); // everything below needs the session cookie
   api.use(meRoutes());
   api.use(roomRoutes());
+  api.use(invitationRoutes());
   api.use(groupRoutes());
   api.use(messageRoutes(sendLimiter));
   api.use(safetyRoutes());

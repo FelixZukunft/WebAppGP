@@ -7,6 +7,7 @@ import { MATCHING_TIME, studentIdSchema, type Me, type Room, type RoomType } fro
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { useJoinRoom, useRooms } from "../api";
+import { Invitations } from "../components/Invitations";
 import { ScreenTitle } from "../components/Shell";
 import { RoomArt, roomTileBackground } from "../components/RoomArt";
 import { Button, ErrorNote, Field, IconBack, IconCheck, TextInput } from "../components/ui";
@@ -27,6 +28,7 @@ export function MatchStart({ me }: { me: Me }) {
       <ScreenTitle title={t("Hi {name}, what are you looking for?", { name: me.displayName ?? "" })}>
         {t("Pick one. BUJU puts you into a small group of local and international students {when} at {time}.", { when, time: MATCHING_TIME })}
       </ScreenTitle>
+      <Invitations />
 
       {waiting.length > 0 && (
         <Link
@@ -190,7 +192,7 @@ function JoinSheet({ room, onClose }: { room: Room; onClose: () => void }) {
             <div className="mt-5">
               <Field
                 label={t("Bring a friend (optional)")}
-                hint={t("Enter their student ID. You end up in the same group if your friend enters yours too.")}
+                hint={t("Enter their student ID. Your friend sees an invitation with your name and student ID, and you end up in the same group once they join.")}
                 error={problem ? t(problem) : undefined}
               >
                 <TextInput

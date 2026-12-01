@@ -1,4 +1,4 @@
-// Live updates for the group chat (Socket.IO).
+// Live updates for the group chat and for invitations (Socket.IO).
 // Sending a message goes through the normal API (POST /groups/:id/messages), where it is checked
 // and filtered. This connection only delivers new messages to the members who have the chat open:
 // the browser says "watch group 5", the server checks membership and puts it into the room "group:5".
@@ -33,6 +33,8 @@ export function startRealtime(server: HttpServer): Io {
   });
 
   io.on("connection", (socket) => {
+    // every connection of a student is in the room "user:7", for news that concern only that student
+    void socket.join(`user:${socket.data.userId}`);
     socket.on("watch", async (groupId, done) => {
       const ok = Number.isInteger(groupId) && (await isActiveMember(groupId, socket.data.userId));
       if (ok) await socket.join(`group:${groupId}`);
@@ -68,6 +70,13 @@ export async function publishMessage(message: Omit<ChatMessage, "isMine">): Prom
 /** Tells everyone watching the group that a meetup plan changed. */
 export function publishMeetupChange(groupId: number): void {
   io?.to(`group:${groupId}`).emit("meetup", { groupId });
+}
+
+/** Tells these students that an invitation to or from them was made, answered or withdrawn. */
+export function publishInvitationChange(userIds: (number | null)[]): void {
+  for (const userId of new Set(userIds)) {
+    if (userId !== null) io?.to(`user:${userId}`).emit("invitations");
+  }
 }
 
 /** Closes every live connection of a student, for example after a suspension. */

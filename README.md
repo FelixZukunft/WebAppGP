@@ -11,7 +11,7 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Sign-in with the NTU student ID and a 6-digit code (no password) | runs |
 | Profile with languages, interests and public/private switches | runs |
 | The two filter screens with rooms from the database | runs |
-| Joining the next matching, alone or with a friend (counts once each entered the other's student ID); stepping out again | runs |
+| Joining the next matching, alone or with a friend: the friend named by student ID sees an invitation in BUJU and joins with one tap or says no; stepping out again | runs |
 | Matching: mixed groups of 3 to 6, every evening at 20:00 or by command | runs |
 | Group page with the public profiles of the members | runs |
 | Group chat, live (Socket.IO), text only | runs |
@@ -65,7 +65,7 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 
 ```bash
 npm test                  # 127 tests: the API against a real test database, and the matching rules
-npm run check:browser     # 41 steps in a real headless Chrome; needs Google Chrome
+npm run check:browser     # 46 steps in a real headless Chrome; needs Google Chrome
 npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
 npm run simulate          # measures the matching on made-up rooms (no database): fit of the groups and time
 ```
@@ -75,7 +75,8 @@ npm run simulate          # measures the matching on made-up rooms (no database)
 Every evening, room by room, over everyone waiting there (`server/src/matching/rules.ts`).
 
 **Hard rules.** A group has 3 to 6 students, local and international, neither side above two thirds.
-Two friends who each entered the other's student ID sit in the same group or both keep waiting.
+Two friends who named each other for the room sit in the same group or both keep waiting: one names the other by
+student ID, the other accepts the invitation (or types the first one's student ID, which counts the same).
 Two students with a block between them never share a group.
 
 **Fit between two students**, from 0 to 12, out of their profiles:
@@ -149,7 +150,10 @@ All addresses start with `/api`. Every answer is `{ "data": ... }` or `{ "error"
 | `PUT /me/profile` | saves the whole profile in one step |
 | `GET /options` | the lists to pick from: languages, interests, rooms |
 | `GET /rooms` | all rooms, each with the student's own waiting request |
-| `POST /rooms/:id/requests` | joins tonight's matching for a room, optionally with a friend |
+| `POST /rooms/:id/requests` | joins tonight's matching for a room, optionally with a friend, who then sees an invitation |
+| `GET /invitations` | students who named the signed-in student as their friend for a room and wait for an answer |
+| `POST /invitations/:id/accept` | joins that room's matching together with the friend |
+| `POST /invitations/:id/decline` | says no; the one who invited takes part alone and is told |
 | `DELETE /requests/:id` | steps out of the matching again |
 | `GET /groups` | the student's groups with the members' public profiles |
 | `GET /groups/:id` | one group; members only |

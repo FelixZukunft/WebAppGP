@@ -424,8 +424,10 @@ export type MyRequest = {
   status: "waiting";
   createdAt: string;
   friendStudentId: string | null;
-  /** true once the friend waits in the same room and has entered this student's ID too; only then the two are kept together */
+  /** true once the friend waits in the same room and has named this student too (by accepting the invitation or by typing the ID); only then the two are kept together */
   friendConfirmed: boolean;
+  /** true if the friend said no to the invitation; this student then takes part alone */
+  friendDeclined: boolean;
   matchingAt: string;
   /** how many times the matching has run since the request was made */
   eveningsWaited: number;
@@ -440,6 +442,17 @@ export type Room = {
   nameZh: string;
   /** the signed-in student's open request in this room, if there is one */
   myRequest: MyRequest | null;
+};
+
+/**
+ * GET /api/invitations: a student who waits in a room and named the signed-in student as the friend to bring.
+ * `id` is the id of that student's request; accepting and declining take it. The student ID is shown, because
+ * a display name is free text and only the student ID tells the invited student who really asks.
+ */
+export type Invitation = {
+  id: number;
+  from: { userId: number; displayName: string; studentId: string };
+  room: { id: number; type: RoomType; nameEn: string; nameZh: string };
 };
 
 export type Options = {
@@ -488,6 +501,8 @@ export type ServerToClientEvents = {
   message: (message: Omit<ChatMessage, "isMine">) => void;
   /** something changed in a meetup plan of the group: load the plans again */
   meetup: (event: { groupId: number }) => void;
+  /** an invitation to or from this student was made, answered or withdrawn: load invitations and requests again */
+  invitations: () => void;
 };
 export type ClientToServerEvents = {
   watch: (groupId: number, done: (ok: boolean) => void) => void;
