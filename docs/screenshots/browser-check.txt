@@ -1,3 +1,7 @@
+ok    on an iPhone the first visit shows how to put BUJU on the home screen; 'Continue in the browser' leads to the sign-in, for good
+ok    on Android the page offers Chrome's own 'add' when Chrome has one, and the steps of Chrome's menu otherwise
+ok    a computer, and BUJU opened from the home screen, go straight to the sign-in
+ok    BUJU can sit on a home screen: a manifest with its name, its own window and icons of 192 and 512 pixels, and an icon for the iPhone
 ok    the sign-in screen loads
 ok    something that is not a student ID is refused before anything is sent
 ok    a student ID gets a code, sent to the NTU address
@@ -39,6 +43,7 @@ ok    while a screen waits for its data it shows the shape of what is coming, ne
 ok    a page comes back where it was left, and a page reached by a link opens at its top
 ok    the saved profile is shown again after a reload
 ok    the layout also holds on a desktop screen
+ok    every page carries BUJU's name at the top, and the titles of the three tabs start at the same height, in English and in Chinese
 ok    the switch on the profile page puts every screen into Chinese, and back into English
 ok    deleting the account asks first and says what goes and what stays
 ok    after deleting, the student is signed out, has left the group, and starts again with an empty profile
@@ -48,4 +53,4 @@ ok    a phone set to Chinese opens in Chinese, and the student's own choice wins
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-49 checks passed
+54 checks passed

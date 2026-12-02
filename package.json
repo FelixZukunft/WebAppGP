@@ -26,6 +26,7 @@
     "mail:password": "npm run mail:password -w server",
     "check:browser": "npm run build && tsx e2e/main-flow.ts",
     "check:i18n": "tsx e2e/check-i18n.ts",
+    "icons": "tsx e2e/make-icons.ts",
     "check:design": "node -e \"process.stdout.write(require('fs').readFileSync('docs/screenshots/design-check.txt','utf8'))\"",
     "db:test-accounts": "npm run test-accounts -w server"
   },

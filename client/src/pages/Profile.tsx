@@ -22,7 +22,7 @@ import { ApiError, useBlocks, useDeleteAccount, useOptions, useSaveProfile, useS
 import { Sheet } from "../components/SafetySheet";
 import { ScreenTitle } from "../components/Shell";
 import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, SelectBox, Switch, TextInput } from "../components/ui";
-import { LanguageSwitch, useLanguage, useT } from "../i18n";
+import { useLanguage, useT } from "../i18n";
 import { GOAL_LABEL, LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
 
 export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean }) {
@@ -93,9 +93,7 @@ export function Profile({ me, firstTime = false }: { me: Me; firstTime?: boolean
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <div className="-mt-4 flex justify-end">
-        <LanguageSwitch />
-      </div>
+      {/* the language switch sits in the name bar on top (Shell), so this title starts where the other pages' titles do */}
       <ScreenTitle title={firstTime ? t("Tell us a bit about you") : t("Your profile")}>
         {firstTime
           ? t("The matching uses this to put you into a group that fits. It takes about a minute.")

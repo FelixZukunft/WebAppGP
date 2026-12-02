@@ -23,9 +23,11 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | Email to every member when the matching formed their group | runs |
 | Notice after three evenings without a group, with the busiest other room to try | runs |
 | Deleting the account (reports and blocks stay on record under the student ID) | runs |
+| On a phone BUJU can sit on the home screen and open like an app: the first visit from a phone's browser shows how (iPhone: Safari's steps; Android: Chrome's own dialog or its menu), once; icons from `client/icon/app-icon.svg` with `npm run icons` | runs; the Chinese of this page is still to be read |
+| BUJU's name and mark on top of every page, on the sign-in screen and as the home-screen icon: a question mark with a lantern for its dot (`client/src/components/Logo.tsx`, `client/icon/app-icon.svg`) | runs |
 | English/Chinese switch on every student screen (sign-in and profile page); a phone set to Chinese starts in Chinese; the admin page stays English | runs; the Chinese of the screens was read and corrected by Chiang on 29 Nov 2026, the word list is still under review, and the texts added on 1 Dec (invitation, day and time of a meetup) are still to be read |
 
-Checked by 139 automated tests against a real PostgreSQL database and by a browser run of 46 steps (see "Tests").
+Checked by 139 automated tests against a real PostgreSQL database and by a browser run of 54 steps (see "Tests").
 
 <p>
   <img src="docs/screenshots/01-sign-in.png" width="190" alt="Sign-in screen">
@@ -65,8 +67,9 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 
 ```bash
 npm test                  # 139 tests: the API against a real test database, and the matching rules
-npm run check:browser     # 46 steps in a real headless Chrome; needs Google Chrome
+npm run check:browser     # 54 steps in a real headless Chrome; needs Google Chrome
 npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
+npm run icons             # draws the home-screen icons (client/public/*.png) from client/icon/app-icon.svg
 npm run simulate          # measures the matching on made-up rooms (no database): fit of the groups and time
 ```
 
@@ -130,7 +133,9 @@ server/   Node.js + Express + Prisma
   src/matching/simulate.ts  made-up rooms and the measure of how good a set of groups is
   test/                     API tests and matching tests
 client/   React + Vite + Tailwind CSS, built for phone width
-  src/pages/                SignIn, Profile, Match (two filter screens), Waiting, Groups, GroupChat, Admin
+  src/pages/                HomeScreen (first visit on a phone), SignIn, Profile, Match (two filter screens), Waiting, Groups, GroupChat, Admin
+  src/homeScreen.ts         when the home-screen page shows, and Chrome's own "add" on Android
+  public/manifest.webmanifest  name, icons and own window when BUJU sits on a home screen
   src/api.ts                every call to the back end
 e2e/      the browser run
 ```
