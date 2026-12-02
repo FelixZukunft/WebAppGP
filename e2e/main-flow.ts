@@ -516,8 +516,9 @@ async function main(): Promise<void> {
   await check("the language rooms are listed on their own screen", async () => {
     await b.goto(`${BASE}/match/language`);
     await b.waitForText("Which languages?");
-    for (const room of ["Mandarin–English", "Mandarin–Japanese", "Mandarin–Korean"]) await b.waitForText(room);
-    await shot("13-language-rooms");
+    const rooms = ["English", "Japanese", "Korean", "Spanish", "French", "Italian", "German"].map((l) => `Mandarin–${l}`);
+    for (const room of rooms) await b.waitForText(room);
+    await shot("13-language-rooms", true);
   });
 
   await check("before the matching ran, there is no group", async () => {
@@ -1011,6 +1012,9 @@ async function main(): Promise<void> {
     await b.goto(`${BASE}/`); // the choice is remembered across pages
     await b.waitForText("你想找什麼");
     await shot("24-match-zh");
+    await b.goto(`${BASE}/match/language`);
+    await b.waitForText("中文–義大利文");
+    await shot("24b-language-rooms-zh", true);
     await b.goto(`${BASE}/waiting`);
     await b.waitForText("等待中…");
     await b.waitForText("個晚上，還沒有小組");

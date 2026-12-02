@@ -22,6 +22,11 @@ export const ROOMS = [
   { type: "language", nameEn: "Mandarin–English", nameZh: "中文–英文" },
   { type: "language", nameEn: "Mandarin–Japanese", nameZh: "中文–日文" },
   { type: "language", nameEn: "Mandarin–Korean", nameZh: "中文–韓文" },
+  // added 2 Dec 2026: many local students want to learn these four too
+  { type: "language", nameEn: "Mandarin–Spanish", nameZh: "中文–西班牙文" },
+  { type: "language", nameEn: "Mandarin–French", nameZh: "中文–法文" },
+  { type: "language", nameEn: "Mandarin–Italian", nameZh: "中文–義大利文" },
+  { type: "language", nameEn: "Mandarin–German", nameZh: "中文–德文" },
   { type: "interest", nameEn: "Night market", nameZh: "夜市" },
   { type: "interest", nameEn: "Beach", nameZh: "海邊" },
   { type: "interest", nameEn: "Campus", nameZh: "校園" },

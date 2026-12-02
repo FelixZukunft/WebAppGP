@@ -55,6 +55,11 @@ const LOOKS: Record<string, Look> = {
   "Mandarin–English": { hue: 300, art: <Bubbles left="中" right="EN" /> },
   "Mandarin–Japanese": { hue: 350, art: <Bubbles left="中" right="日" /> },
   "Mandarin–Korean": { hue: 195, art: <Bubbles left="中" right="韓" /> },
+  // hues spread so that no two tiles on the language screen look alike
+  "Mandarin–Spanish": { hue: 25, art: <Bubbles left="中" right="ES" /> },
+  "Mandarin–French": { hue: 255, art: <Bubbles left="中" right="FR" /> },
+  "Mandarin–Italian": { hue: 130, art: <Bubbles left="中" right="IT" /> },
+  "Mandarin–German": { hue: 75, art: <Bubbles left="中" right="DE" /> },
 };
 
 function Bubbles({ left, right }: { left: string; right: string }) {
