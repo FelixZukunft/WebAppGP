@@ -1,4 +1,5 @@
 // Decides which screen to show:
+//   first visit from a phone's browser -> how to put BUJU on the home screen (once)
 //   nobody signed in        -> sign-in
 //   profile not finished    -> profile (nothing else, because the matching needs it)
 //   otherwise               -> the app with its bottom navigation
@@ -7,20 +8,33 @@ import { ApiError, useMe } from "./api";
 import { useEffect, useState } from "react";
 import { useT } from "./i18n";
 import { Loading } from "./components/ui";
+import { markSeen, wantsHomeScreenPage } from "./homeScreen";
 import { Admin } from "./pages/Admin";
-import { Shell } from "./components/Shell";
+import { NameBar, Shell, TOP_SPACE } from "./components/Shell";
 import { GroupChat } from "./pages/GroupChat";
 import { Groups } from "./pages/Groups";
+import { HomeScreen } from "./pages/HomeScreen";
 import { MatchRooms, MatchStart } from "./pages/Match";
 import { Profile } from "./pages/Profile";
 import { SignIn } from "./pages/SignIn";
 import { Waiting } from "./pages/Waiting";
 
 export function App() {
-  const me = useMe();
+  const me = useMe(); // asked for right away, so a sleeping server wakes while the student reads the home-screen page
   const { pathname } = useLocation();
   const t = useT();
+  const [homeScreenPage, setHomeScreenPage] = useState(wantsHomeScreenPage);
 
+  if (homeScreenPage) {
+    return (
+      <HomeScreen
+        onContinue={() => {
+          markSeen();
+          setHomeScreenPage(false);
+        }}
+      />
+    );
+  }
   if (me.isPending) return <Opening />;
   if (me.isError) {
     const suspended = me.error instanceof ApiError && me.error.code === "account_suspended";
@@ -33,7 +47,7 @@ export function App() {
 
   if (!me.data.profileComplete) {
     return (
-      <Shell showNav={false}>
+      <Shell showNav={false} languageSwitch>
         <Profile me={me.data} firstTime />
       </Shell>
     );
@@ -66,7 +80,8 @@ function Opening() {
     return () => clearTimeout(id);
   }, []);
   return (
-    <div className="mx-auto min-h-dvh max-w-[430px] bg-paper px-5 pt-7">
+    <div className={`mx-auto min-h-dvh max-w-[430px] bg-paper px-5 ${TOP_SPACE}`}>
+      <NameBar />
       <Loading shape="start" />
       {slow && <p className="mt-6 text-[15px] leading-relaxed text-ink-soft">{t("BUJU is waking up. The first visit can take up to a minute.")}</p>}
     </div>

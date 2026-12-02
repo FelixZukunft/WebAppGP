@@ -201,6 +201,23 @@ function Icon({ children, size = 24 }: { children: ReactNode; size?: number }) {
   );
 }
 
+/** Safari's Share button: a box with an arrow out of its top. */
+export const IconShare = ({ size = 20 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M12 3.5v11M8.2 7.2 12 3.5l3.8 3.7" />
+    <path d="M8.5 10.5H7a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5" />
+  </Icon>
+);
+
+/** Three dots in a row (Safari's "more" button) or in a column (Chrome's menu on Android). */
+export const IconDots = ({ size = 20, upright = false }: { size?: number; upright?: boolean }) => (
+  <Icon size={size}>
+    {[6, 12, 18].map((at) => (
+      <circle key={at} cx={upright ? 12 : at} cy={upright ? at : 12} r="1.4" fill="currentColor" stroke="none" />
+    ))}
+  </Icon>
+);
+
 export const IconGroups = () => (
   <Icon>
     <circle cx="6" cy="8" r="2.2" />

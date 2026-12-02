@@ -1,18 +1,65 @@
-// The frame around every signed-in screen: a phone-width column and the bottom navigation
-// with the three entries of the wireframes (groups, filter, profile).
+// The frame around every signed-in screen: a phone-width column, BUJU's name at the top and the bottom
+// navigation with the three entries of the wireframes (groups, filter, profile).
 import type { ReactNode } from "react";
-import { NavLink, useLocation } from "react-router";
-import { useT } from "../i18n";
+import { Link, NavLink, useLocation } from "react-router";
+import { LanguageSwitch, useT } from "../i18n";
+import { NameZh } from "./Logo";
 import { IconFilter, IconGroups, IconProfile } from "./ui";
 
-export function Shell({ children, showNav: wantsNav = true }: { children: ReactNode; showNav?: boolean }) {
-  // inside a chat the writing box takes the bottom of the screen
-  const inChat = /^\/groups\/\d+/.test(useLocation().pathname);
+/** Space above the name bar; on a phone that runs BUJU from the home screen, at least the height of the status bar. */
+export const TOP_SPACE = "pt-[max(6px,env(safe-area-inset-top))]";
+
+export function Shell({
+  children,
+  showNav: wantsNav = true,
+  languageSwitch = false,
+}: {
+  children: ReactNode;
+  showNav?: boolean;
+  /** The switch sits in the name bar, so it never pushes the title down. The profile page always has it. */
+  languageSwitch?: boolean;
+}) {
+  const { pathname } = useLocation();
+  // inside a chat the chat's own header takes the top and the writing box takes the bottom of the screen
+  const inChat = /^\/groups\/\d+/.test(pathname);
   const showNav = wantsNav && !inChat;
+  const withSwitch = languageSwitch || pathname.startsWith("/profile");
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper shadow-[0_0_60px_oklch(0.33_0.035_55/0.12)]">
-      <main className={`flex-1 px-5 pt-7 ${showNav ? "pb-32" : inChat ? "pb-0" : "pb-10"}`}>{children}</main>
+      <main className={`flex-1 px-5 ${inChat ? "pt-7" : TOP_SPACE} ${showNav ? "pb-32" : inChat ? "pb-0" : "pb-10"}`}>
+        {!inChat && <NameBar link={showNav} right={withSwitch ? <LanguageSwitch className="-mr-2" /> : undefined} />}
+        {children}
+      </main>
       {showNav && <BottomNav />}
+    </div>
+  );
+}
+
+/** BUJU's name as on the sign-in screen, small: 不揪 with the lantern question mark, then BUJU. */
+export function Brand() {
+  return (
+    <span className="flex items-baseline gap-1.5">
+      <NameZh className="text-[22px] leading-none font-black" />
+      <span className="text-[13px] leading-none font-semibold text-ink-soft">BUJU</span>
+    </span>
+  );
+}
+
+/** The bar on top of every page: the name on the left (a way back to the start page), room for the language switch on the right. */
+export function NameBar({ link = false, right }: { link?: boolean; right?: ReactNode }) {
+  const name = "flex min-h-11 items-center";
+  return (
+    <div className="mb-3 flex items-center justify-between">
+      {link ? (
+        <Link to="/" data-brand className={name}>
+          <Brand />
+        </Link>
+      ) : (
+        <p data-brand className={name}>
+          <Brand />
+        </p>
+      )}
+      {right}
     </div>
   );
 }

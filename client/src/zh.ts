@@ -8,6 +8,21 @@ export const ZH: Record<string, string> = {
   // added 1 Dec 2026, after Chiang's read, and still to be read by a native speaker
   "BUJU is waking up. The first visit can take up to a minute.": "BUJU 正在啟動，第一次開啟可能需要一分鐘。",
   "BUJU cannot reach its server right now. Try again in a moment.": "BUJU 目前連不上伺服器，請稍後再試。",
+  // ---------- home screen (first visit from a phone's browser) ----------
+  // added 2 Dec 2026, still to be read by a native speaker; the names of the buttons are those of
+  // Safari and Chrome in Traditional Chinese as far as known here, so please check them on a phone set to Chinese
+  "Put BUJU on your home screen": "把 BUJU 加到主畫面",
+  "Then BUJU opens like an app: full screen, one tap from your home screen.": "之後 BUJU 就像一個 App：全螢幕開啟，在主畫面點一下就到。",
+  "Tap {share} Share in Safari. If you don't see it, tap {more} first.": "在 Safari 點 {share}「分享」。如果沒看到，先點 {more}。",
+  "Tap “Add to Home Screen” (under “View More” if it is not in the list), then “Add”.": "點「加入主畫面」（清單裡沒有的話，先點「顯示更多」），再點「加入」。",
+  "Tap {menu} at the top right of Chrome.": "點 Chrome 右上角的 {menu}。",
+  "Tap “Add to home screen”, then “Install”.": "點「加到主畫面」，再點「安裝」。",
+  "Open BUJU from your home screen and sign in there.": "從主畫面打開 BUJU，在那裡登入。",
+  "Add BUJU to your home screen": "加到主畫面",
+  "BUJU is on your home screen now. Open it from there.": "BUJU 已經在你的主畫面上了，從那裡打開吧。",
+  "Continue in the browser": "先在瀏覽器繼續使用",
+  More: "更多",
+  Menu: "選單",
   Main: "主選單",
   Groups: "小組",
   Match: "配對",

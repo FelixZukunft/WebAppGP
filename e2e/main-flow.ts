@@ -213,6 +213,97 @@ async function main(): Promise<void> {
     if (found.length > 0) throw new Error(`${where}: a character stands where an icon is drawn elsewhere: ${found.join(" | ")}`);
   };
 
+  // The run reports the Mac's browser; these are what the phones of the pilot report.
+  const RUN_AGENT = await b.eval<string>("navigator.userAgent");
+  const IPHONE =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
+  const ANDROID =
+    "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36";
+  const actAs = (userAgent: string) => b.send("Emulation.setUserAgentOverride", { userAgent, acceptLanguage: "en-US" });
+  const forgetHomeScreenPage = () => b.eval(`localStorage.removeItem("buju_home_screen")`);
+
+  await check("on an iPhone the first visit shows how to put BUJU on the home screen; 'Continue in the browser' leads to the sign-in, for good", async () => {
+    await actAs(IPHONE);
+    await b.goto(`${BASE}/`);
+    await forgetHomeScreenPage();
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Put BUJU on your home screen");
+    await b.waitForText("Add to Home Screen");
+    if (await b.hasText("top right of Chrome")) throw new Error("an iPhone was shown the steps for Android");
+    await noGlyphs("home-screen page");
+    await shot("00a-home-screen-iphone");
+    await b.click("中文");
+    await b.waitForText("把 BUJU 加到主畫面");
+    await shot("00b-home-screen-iphone-zh");
+    await b.click("English");
+    await b.click("Continue in the browser");
+    await b.waitForText("Sign in with your NTU student ID");
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Sign in with your NTU student ID");
+    if (await b.hasText("Put BUJU on your home screen")) throw new Error("the page came back after 'Continue in the browser'");
+  });
+
+  await check("on Android the page offers Chrome's own 'add' when Chrome has one, and the steps of Chrome's menu otherwise", async () => {
+    await forgetHomeScreenPage();
+    await actAs(ANDROID);
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Put BUJU on your home screen");
+    await b.waitForText("top right of Chrome");
+    if (await b.hasText("in Safari")) throw new Error("an Android phone was shown the steps for an iPhone");
+    await noGlyphs("home-screen page on Android");
+    await shot("00c-home-screen-android");
+    // Chrome hands the page this event once BUJU can be installed; prompt() opens Chrome's own dialog
+    await b.eval(`(() => { const e = new Event("beforeinstallprompt"); e.prompt = () => { window.__asked = true; return Promise.resolve(); };
+      e.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" }); window.dispatchEvent(e); return true; })()`);
+    await b.click("Add BUJU to your home screen");
+    await b.waitForText("BUJU is on your home screen now");
+    if (!(await b.eval<boolean>("window.__asked === true"))) throw new Error("the button did not open Chrome's own dialog");
+    await shot("00d-home-screen-android-added");
+  });
+
+  await check("a computer, and BUJU opened from the home screen, go straight to the sign-in", async () => {
+    await forgetHomeScreenPage();
+    await actAs(RUN_AGENT);
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Sign in with your NTU student ID");
+    if (await b.hasText("Put BUJU on your home screen")) throw new Error("a computer was asked to add BUJU to a home screen");
+    // an iPhone tells a page that runs from the home screen with navigator.standalone
+    await actAs(IPHONE);
+    const { identifier } = await b.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `Object.defineProperty(navigator, "standalone", { get: () => true })`,
+    });
+    await b.goto(`${BASE}/`);
+    await b.waitForText("Sign in with your NTU student ID");
+    const shown = await b.hasText("Put BUJU on your home screen");
+    await b.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+    await actAs(RUN_AGENT);
+    await forgetHomeScreenPage();
+    if (shown) throw new Error("BUJU opened from the home screen asked to be put on the home screen");
+  });
+
+  await check("BUJU can sit on a home screen: a manifest with its name, its own window and icons of 192 and 512 pixels, and an icon for the iPhone", async () => {
+    await b.goto(`${BASE}/`);
+    const found = await b.eval<string>(`(async () => {
+      const link = document.querySelector('link[rel="manifest"]');
+      if (!link) return "no manifest named in the page";
+      const m = await (await fetch(link.href)).json();
+      if (m.display !== "standalone") return "display is " + m.display;
+      if (m.short_name !== "BUJU") return "short_name is " + m.short_name;
+      const size = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth + "x" + i.naturalHeight); i.onerror = () => ok("missing"); i.src = src; });
+      for (const want of ["192x192", "512x512"]) {
+        const icon = m.icons.find((i) => i.sizes === want);
+        if (!icon) return "no icon of " + want;
+        const got = await size(new URL(icon.src, link.href).href);
+        if (got !== want) return icon.src + " is " + got;
+      }
+      const apple = document.querySelector('link[rel="apple-touch-icon"]');
+      if (!apple) return "no icon for the iPhone";
+      const got = await size(apple.href);
+      return got === "180x180" ? "ok" : "the iPhone's icon is " + got;
+    })()`);
+    if (found !== "ok") throw new Error(found);
+  });
+
   await check("the sign-in screen loads", async () => {
     await b.goto(`${BASE}/`);
     await b.waitForText("Sign in with your NTU student ID");
@@ -883,6 +974,32 @@ async function main(): Promise<void> {
     await b.waitForText("Your groups");
     await shot("12-desktop-groups");
     await b.viewport(390, 844, true);
+  });
+
+  await check("every page carries BUJU's name at the top, and the titles of the three tabs start at the same height, in English and in Chinese", async () => {
+    const pages: Record<"en" | "zh", [string, string][]> = {
+      en: [["/", "what are you looking for"], ["/groups", "Your groups"], ["/profile", "Your profile"]],
+      zh: [["/", "你想找什麼"], ["/groups", "你的小組"], ["/profile", "你的個人檔案"]],
+    };
+    for (const lang of ["en", "zh"] as const) {
+      await b.eval(`localStorage.setItem("bujiu_lang", "${lang}")`);
+      const tops: string[] = [];
+      for (const [path, title] of pages[lang]) {
+        await b.goto(`${BASE}${path}`);
+        await b.waitForText(title);
+        tops.push(`${path} ${await b.eval<number>(`(window.scrollTo(0, 0), Math.round(document.querySelector("main h1").getBoundingClientRect().top))`)}`);
+      }
+      if (new Set(tops.map((t) => t.split(" ")[1])).size !== 1) throw new Error(`${lang}: the titles start at different heights: ${tops.join(", ")}`);
+      for (const [path, title] of pages[lang]) {
+        await b.goto(`${BASE}${path}`);
+        await b.waitForText(title);
+        const name = await b.eval<string>(`document.querySelector("main [data-brand]")?.textContent ?? ""`);
+        if (!name.includes("不揪") || !name.includes("BUJU")) throw new Error(`${lang} ${path}: BUJU's name is not at the top`);
+      }
+      if (lang === "en") await shot("12b-name-on-profile");
+      else await shot("12c-name-on-profile-zh");
+    }
+    await b.eval(`localStorage.setItem("bujiu_lang", "en")`);
   });
 
   await check("the switch on the profile page puts every screen into Chinese, and back into English", async () => {

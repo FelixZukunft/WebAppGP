@@ -4,6 +4,7 @@
 import { NTU_EMAIL_DOMAIN, studentIdSchema } from "@buju/shared";
 import { useState, type FormEvent } from "react";
 import { useRequestCode, useSignIn } from "../api";
+import { NameZh } from "../components/Logo";
 import { Button, Contours, ErrorNote, Field, TextInput } from "../components/ui";
 import { LanguageSwitch, useT } from "../i18n";
 
@@ -51,7 +52,7 @@ export function SignIn() {
       <header className="relative">
         <p className="text-[15px] font-semibold tracking-[0.2em] text-ink-soft">BUJU</p>
         <h1 className="mt-1 text-[64px] leading-none font-black tracking-tight">
-          不揪<span className="text-lantern">？</span>
+          <NameZh />
         </h1>
         <p className="mt-5 max-w-[16ch] text-[22px] leading-snug font-semibold" style={{ fontFamily: "var(--font-display)" }}>
           {t("Meet beyond borders, connect beyond classes.")}
