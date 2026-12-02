@@ -20,7 +20,7 @@ screen                                    bare    mute    long   glyph    main  
 08d-invitation-on-the-groups-page            0       0       0       0       1       0       0       5       2       1       4       1       0       0       0       0       0       5      49
 08e-invitation-accepted                      0       0       0       0       0       0       0       6       4       0       2       1       1       0       0       0       0       4      62
 09-rooms-waiting                             0       0       0       0       0       0       2       6       1       0       6       4       0       0       0       0       2       5      34
-13-language-rooms                            0       0       0       0       0       0       0       5       1       0       5       3       0       0       0       0       3       4      34
+13-language-rooms                            0       0       0       0       0       0       0       9       1       0       9       7       0       0       0       0       5       4      50
 10-groups                                    0       0       0       0       1       0       1       4       2       5       4       6       0       0       0       0       2       5     122
 14-group-chat                                0       0       0       0       1       0       2       4       0       2       1       2       0       0       0       0       0       4      38
 18a-meetup-day-and-time-on-a-german-phone       0       0       0       0       1       0       2       8       1       2       3       2       0       0       0       0       0       5      58
@@ -30,8 +30,8 @@ screen                                    bare    mute    long   glyph    main  
 20-meetup-fixed                              0       0       0       0       1       0       2       4       0       2       1       2       0       0       0       0       0       4      53
 15-report                                    0       0       0       0       1       0       2       8       0       2       3       2       0       0       0       0       0       6      44
 16-members                                   0       0       0       0       0       0       2       5       0       6       2       6       0       0       0       0       2       5      27
-17-admin-overview                            0       0       0       0       0       0       1       9       8       2       0       0       0       0       0       0       0       4     130
-17b-admin-note-on-a-phone                    0       0       0       0       0       0       1      11       8       2       0       0       0       0       0       0       0       5     135
+17-admin-overview                            0       0       0       0       0       0       1       9       8       2       0       0       0       0       0       0       0       4     146
+17b-admin-note-on-a-phone                    0       0       0       0       0       0       1      11       8       2       0       0       0       0       0       0       0       5     151
 21-long-wait                                 0       0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      68
 29-waiting-for-data                          0       0       0       0       0       0       1       3       0       0       0       0       0       0       0       0       0       2       3
 11-profile-saved                             0       0       0       0       1       0      26      11       4       3       5       1       0       0       0       0       2       8     260
@@ -40,6 +40,7 @@ screen                                    bare    mute    long   glyph    main  
 12c-name-on-profile-zh                       0       0       0       0       1       0      26      11       4       3       5       1       0       0       0       0       2       8     118
 23-profile-zh                                0       0       0       0       1       0      26      11       4       3       5       1       0       0       0       0       2       8     118
 24-match-zh                                  0       0       0       0       0       0       0       5       3       0       4       2       0       0       0       0       3       5      17
+24b-language-rooms-zh                        0       0       0       0       0       0       0       9       1       0       9       7       0       0       0       0       5       4      34
 25-waiting-zh                                0       0       0       0       0       0       0       4       2       1       2       1       1       0       0       0       0       4      21
 26-groups-zh                                 0       0       0       0       1       0       1       4       2       5       4       6       0       0       0       0       2       5      62
 27-chat-zh                                   0       0       0       0       1       0       2       3       0       2       1       1       0       0       0       0       0       4      33
@@ -50,18 +51,18 @@ Behaviour, screen by screen:
 nothing counted
 
 The look, rule by rule:
-nested    on  0 of 43 screens
-pills     on 23 of 43 screens; most on 04-profile (26): button.min-h-9.rounded-full ×24; button.relative.h-8 ×2
-rounded   on 43 of 43 screens; most on 22-delete-account (14): button.min-h-13.w-full ×5; input.min-h-13.w-full ×3; div.rounded-[var(--radius-inner)].border ×3; div.max-h-[90dvh].w-full; ul.grid.grid-cols-3
-boxed     on 29 of 43 screens; most on 17-admin-overview (8): div.rounded-[var(--radius-inner)].border ×8
-ruled     on 26 of 43 screens; most on 16-members (6): li.flex.items-center ×4; header.grain.sticky; form.sticky.bottom-0
-shadow    on 40 of 43 screens; most on 07-join-sheet (8): button.tile.grain ×4; div.mx-auto.flex; div.w-full.rounded-t-[28px]; button.min-h-13.w-full; ul.grid.grid-cols-3
-gradient  on 36 of 43 screens; most on 10-groups (6): span.inline-flex.shrink-0 ×5; header.grain.flex
-spaced    on  7 of 43 screens; most on 01-sign-in (2): p.text-[15px].font-semibold 3px; span -1.6px
-caps      on  0 of 43 screens
-italic    on  0 of 43 screens
-mono      on  0 of 43 screens
-colour    on 16 of 43 screens; most on 08a-invitation (3): a drawing's stroke ×2; span.flex-1 text
+nested    on  0 of 44 screens
+pills     on 23 of 44 screens; most on 04-profile (26): button.min-h-9.rounded-full ×24; button.relative.h-8 ×2
+rounded   on 44 of 44 screens; most on 22-delete-account (14): button.min-h-13.w-full ×5; input.min-h-13.w-full ×3; div.rounded-[var(--radius-inner)].border ×3; div.max-h-[90dvh].w-full; ul.grid.grid-cols-3
+boxed     on 30 of 44 screens; most on 17-admin-overview (8): div.rounded-[var(--radius-inner)].border ×8
+ruled     on 26 of 44 screens; most on 16-members (6): li.flex.items-center ×4; header.grain.sticky; form.sticky.bottom-0
+shadow    on 41 of 44 screens; most on 13-language-rooms (9): button.tile.grain ×7; div.mx-auto.flex; ul.grid.grid-cols-3
+gradient  on 37 of 44 screens; most on 13-language-rooms (7): button.tile.grain ×7
+spaced    on  7 of 44 screens; most on 01-sign-in (2): p.text-[15px].font-semibold 3px; span -1.6px
+caps      on  0 of 44 screens
+italic    on  0 of 44 screens
+mono      on  0 of 44 screens
+colour    on 17 of 44 screens; most on 13-language-rooms (5): a drawing's fill ×5
 
 Nested corners, each pair once (the gap at the sides against the gap round the corner):
 every pair that was found has the same gap at the sides and round the corner
