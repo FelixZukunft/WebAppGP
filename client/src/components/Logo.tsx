@@ -1,5 +1,5 @@
 // BUJU's mark: a written question mark whose dot is a lantern. It is the ？ of 不揪？ in the name on top of every
-// page and on the sign-in screen; the home-screen icon (client/icon/app-icon.svg) is the same drawing on sepia ink.
+// page and on the sign-in screen, and the home-screen and tab icon (client/icon/app-icon.svg, the same drawing).
 // The question is the name ("not inviting me?"), the lantern is the evening out the groups meet for.
 // The numbers match client/icon/app-icon.svg; the box is cut to the drawing so it sits in a line of text.
 
