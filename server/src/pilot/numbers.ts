@@ -1,6 +1,7 @@
 // The numbers of the pilot, read from the database: how many students signed up, were matched, planned a
-// meetup, said they would come, met, and would come again. Test accounts and the team are left out.
-import { TEST_ACCOUNTS, emailForStudentId } from "@buju/shared";
+// meetup, said they would come, met, and would come again. Test accounts, the team and the placeholder
+// internationals (placeholders.ts) are left out; how many groups had a placeholder is counted on its own.
+import { PLACEHOLDER_ID_PREFIX, TEST_ACCOUNTS, emailForStudentId } from "@buju/shared";
 import { prisma } from "../db";
 import { env } from "../env";
 
@@ -27,14 +28,19 @@ export type PilotNumbers = {
   reports: number;
   blocks: number;
   suspended: number;
+  /** placeholder accounts (not in any number above) */
+  placeholders: number;
+  /** of the groups formed, those with at least one placeholder */
+  groupsWithPlaceholders: number;
 };
 
 export async function pilotNumbers(): Promise<PilotNumbers> {
   const notCounted = [...TEST_ACCOUNTS.map((account) => account.studentId), ...env.adminStudentIds].map(emailForStudentId);
-  const student = { email: { notIn: notCounted } };
+  const placeholder = { email: { startsWith: PLACEHOLDER_ID_PREFIX } };
+  const student = { email: { notIn: notCounted }, NOT: placeholder };
   const withProfile = { ...student, displayName: { not: null }, studentType: { not: null } };
 
-  const [students, local, international, waiting, groups, members, chatted, proposed, fixed, going, answeredMet, met, answeredAgain, again, reports, blocks, suspended] =
+  const [students, local, international, waiting, groups, members, chatted, proposed, fixed, going, answeredMet, met, answeredAgain, again, reports, blocks, suspended, placeholders, groupsWithPlaceholders] =
     await Promise.all([
       prisma.user.count({ where: withProfile }),
       prisma.user.count({ where: { ...withProfile, studentType: "local" } }),
@@ -53,6 +59,8 @@ export async function pilotNumbers(): Promise<PilotNumbers> {
       prisma.report.count({ where: { reporter: student } }),
       prisma.block.count({ where: { blocker: student } }),
       prisma.user.count({ where: { ...student, suspendedAt: { not: null } } }),
+      prisma.user.count({ where: placeholder }),
+      prisma.group.count({ where: { AND: [{ members: { some: { user: student } } }, { members: { some: { user: placeholder } } }] } }),
     ]);
 
   return {
@@ -73,5 +81,7 @@ export async function pilotNumbers(): Promise<PilotNumbers> {
     reports,
     blocks,
     suspended,
+    placeholders,
+    groupsWithPlaceholders,
   };
 }

@@ -22,6 +22,7 @@
     "match": "npm run match -w server",
     "simulate": "npm run simulate -w server --",
     "pilot": "npm run pilot -w server",
+    "placeholders": "npm run placeholders -w server --",
     "mail:test": "npm run mail:test -w server --",
     "mail:password": "npm run mail:password -w server",
     "check:browser": "npm run build && tsx e2e/main-flow.ts",

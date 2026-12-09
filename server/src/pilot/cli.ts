@@ -19,6 +19,8 @@ console.table([
   { step: "Reports", count: n.reports, note: "" },
   { step: "Blocks", count: n.blocks, note: "" },
   { step: "Suspended accounts", count: n.suspended, note: "" },
+  { step: "Groups with a placeholder", count: n.groupsWithPlaceholders, note: share(n.groupsWithPlaceholders, n.groupsFormed) },
 ]);
-console.log("Test accounts and the team (ADMIN_STUDENT_IDS) are not counted.");
+console.log("Test accounts, the team (ADMIN_STUDENT_IDS) and the placeholder internationals are not counted.");
+if (n.placeholders > 0) console.log(`${n.placeholders} placeholder internationals exist (npm run placeholders).`);
 await prisma.$disconnect();

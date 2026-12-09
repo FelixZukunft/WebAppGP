@@ -57,6 +57,8 @@ describe("pilot numbers", () => {
       reports: 1,
       blocks: 1,
       suspended: 0,
+      placeholders: 0,
+      groupsWithPlaceholders: 0,
     });
   });
 });

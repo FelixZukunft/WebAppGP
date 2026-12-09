@@ -1,5 +1,5 @@
 // Sign-in: POST /login-codes sends a code, POST /session checks it, DELETE /session signs out.
-import { emailForStudentId, loginCodeInput, sessionInput, testAccountCode } from "@buju/shared";
+import { emailForStudentId, isPlaceholderId, loginCodeInput, sessionInput, testAccountCode } from "@buju/shared";
 import { Router, type RequestHandler } from "express";
 import {
   SUSPENDED_MESSAGE,
@@ -31,6 +31,8 @@ export function signInRoutes(
   // Only someone who can read that NTU mailbox gets in, so every account is an NTU student.
   router.post("/login-codes", limiter, async (req, res) => {
     const { studentId } = parseInput(loginCodeInput, req.body);
+    // a placeholder of the pilot (pilot/placeholders.ts) has no mailbox: no code goes out
+    if (isPlaceholderId(studentId)) throw new HttpError(403, "placeholder", "This is a placeholder account of the pilot. It cannot sign in.");
     const email = emailForStudentId(studentId);
     await refuseSuspended(email);
     if (fixedCode(studentId)) {
