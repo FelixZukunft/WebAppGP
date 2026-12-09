@@ -172,6 +172,24 @@ export function testAccountCode(studentId: string): string | null {
   return TEST_ACCOUNTS.find((a) => a.studentId === studentId)?.code ?? null;
 }
 
+/**
+ * Placeholder internationals of the pilot (server/src/pilot/placeholders.ts): made-up international students
+ * the team adds so that local students can be matched while too few international students take part.
+ * Their student IDs are "z99ph" plus four digits, which no NTU student ID is. They cannot sign in, get no
+ * email, and the pilot numbers count them apart.
+ */
+export const PLACEHOLDER_ID_PREFIX = "z99ph";
+const PLACEHOLDER_ID = /^z99ph\d{4}$/;
+
+export function isPlaceholderId(studentId: string): boolean {
+  return PLACEHOLDER_ID.test(studentId);
+}
+
+export function isPlaceholderEmail(email: string): boolean {
+  const domain = `@${NTU_EMAIL_DOMAIN}`;
+  return email.endsWith(domain) && isPlaceholderId(email.slice(0, -domain.length));
+}
+
 export function studentIdFromEmail(email: string): string {
   return email.split("@")[0] ?? email;
 }
@@ -378,6 +396,7 @@ export const ERROR_CODES = [
   "not_a_member", // 403
   "not_admin", // 403
   "account_suspended", // 403
+  "placeholder", // 403: a placeholder of the pilot tried to sign in
   "not_found", // 404
   "already_waiting", // 409
   "already_matched", // 409

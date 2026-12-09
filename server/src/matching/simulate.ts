@@ -38,42 +38,60 @@ const SHARE_WITH_A_FRIEND = 0.1;
 const SHARE_NAMING_IN_VAIN = 0.02;
 const SHARE_WITH_A_BLOCK = 0.02;
 
-/** `size` made-up students waiting in one room. The same seed gives the same room. */
-export function makeRoom(size: number, seed: number): Candidate[] {
-  const random = seededRandom(seed);
+export type DrawnProfile = Pick<Candidate, "nativeLanguages" | "learningLanguages" | "learningLevels" | "goal" | "interestIds">;
+
+function drawing(random: () => number) {
   const chance = (share: number) => random() < share;
   const pick = <T>(options: Weighted<T>): T => {
     let left = random() * options.reduce((sum, [, weight]) => sum + weight, 0);
     for (const [option, weight] of options) if ((left -= weight) < 0) return option;
     return options[options.length - 1]![0];
   };
+  return { chance, pick };
+}
+
+/**
+ * One made-up student's languages, goal and interests, drawn with the shares above. Also used for the
+ * placeholder internationals of the pilot (pilot/placeholders.ts). `interestIds` count from 1 in the order
+ * of INTERESTS in seedData.ts.
+ */
+export function drawProfile(local: boolean, random: () => number): DrawnProfile {
+  const { chance, pick } = drawing(random);
+  const nativeLanguages = local ? (chance(0.3) ? ["zh", "nan"] : ["zh"]) : [pick(NATIVE_OF_INTERNATIONALS)];
+  const learningLevels: Record<string, LanguageLevel> = {};
+  if (local) {
+    if (chance(0.8)) learningLevels.en = pick(LEVELS_OF_LOCALS);
+    if (chance(0.5)) learningLevels[pick(SECOND_LANGUAGE_OF_LOCALS)] = pick(LEVELS_OF_NEWCOMERS);
+  } else {
+    if (chance(0.9)) learningLevels.zh = pick(LEVELS_OF_NEWCOMERS);
+    if (!nativeLanguages.includes("en") && chance(0.3)) learningLevels.en = pick(LEVELS_OF_LOCALS);
+  }
+  const interests = new Set<number>();
+  const wanted = 2 + Math.floor(random() * 4); // 2 to 5
+  while (interests.size < wanted) interests.add(pick(INTEREST_SHARES));
+  return {
+    nativeLanguages,
+    learningLanguages: Object.keys(learningLevels),
+    learningLevels,
+    goal: pick(GOAL_SHARES),
+    interestIds: [...interests].sort((a, b) => a - b),
+  };
+}
+
+/** `size` made-up students waiting in one room. The same seed gives the same room. */
+export function makeRoom(size: number, seed: number): Candidate[] {
+  const random = seededRandom(seed);
+  const { chance } = drawing(random);
   const joinedFirst = new Date(Date.UTC(2026, 10, 27, 1, 0, 0)).getTime();
 
   const room: Candidate[] = Array.from({ length: size }, (_, i) => {
     const local = chance(LOCAL_SHARE);
-    const nativeLanguages = local ? (chance(0.3) ? ["zh", "nan"] : ["zh"]) : [pick(NATIVE_OF_INTERNATIONALS)];
-    const learningLevels: Record<string, LanguageLevel> = {};
-    if (local) {
-      if (chance(0.8)) learningLevels.en = pick(LEVELS_OF_LOCALS);
-      if (chance(0.5)) learningLevels[pick(SECOND_LANGUAGE_OF_LOCALS)] = pick(LEVELS_OF_NEWCOMERS);
-    } else {
-      if (chance(0.9)) learningLevels.zh = pick(LEVELS_OF_NEWCOMERS);
-      if (!nativeLanguages.includes("en") && chance(0.3)) learningLevels.en = pick(LEVELS_OF_LOCALS);
-    }
-    const interests = new Set<number>();
-    const wanted = 2 + Math.floor(random() * 4); // 2 to 5
-    while (interests.size < wanted) interests.add(pick(INTEREST_SHARES));
-
     return {
       requestId: i + 1,
       userId: i + 1,
       studentType: local ? "local" : "international",
       friendUserId: null,
-      nativeLanguages,
-      learningLanguages: Object.keys(learningLevels),
-      learningLevels,
-      goal: pick(GOAL_SHARES),
-      interestIds: [...interests].sort((a, b) => a - b),
+      ...drawProfile(local, random),
       waitingSince: new Date(joinedFirst + i * 1000),
       avoidUserIds: [],
     };

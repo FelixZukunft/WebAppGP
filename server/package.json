@@ -13,6 +13,7 @@
     "match": "tsx src/matching/cli.ts",
     "simulate": "tsx src/matching/simulateCli.ts",
     "pilot": "tsx src/pilot/cli.ts",
+    "placeholders": "tsx src/pilot/placeholdersCli.ts",
     "mail:test": "tsx src/mailCheck.ts",
     "mail:password": "tsx src/mailPassword.ts",
     "test": "vitest run",

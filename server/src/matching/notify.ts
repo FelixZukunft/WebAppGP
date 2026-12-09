@@ -1,5 +1,6 @@
 // After the matching: tell every member of a new group by email that the group is ready.
 // Until Milestone 3 a matched student only found out by opening the app.
+import { isPlaceholderEmail } from "@buju/shared";
 import { env } from "../env";
 import type { Mailer } from "../mail";
 
@@ -14,8 +15,10 @@ export function groupReadyNotifier(mailer: Mailer, siteUrl = env.publicUrl): Gro
   return async (groups) => {
     for (const group of groups) {
       const info = { roomNameEn: group.roomNameEn, roomNameZh: group.roomNameZh, size: group.memberEmails.length, link: `${siteUrl}/groups` };
+      // the placeholders of the pilot have no mailbox; the size above still counts them, they are in the group
+      const realEmails = group.memberEmails.filter((email) => !isPlaceholderEmail(email));
       await Promise.all(
-        group.memberEmails.map(async (email) => {
+        realEmails.map(async (email) => {
           try {
             await mailer.sendGroupReady(email, info);
           } catch (error) {

@@ -283,6 +283,8 @@ export const ZH: Record<string, string> = {
   "Too many wrong tries. Ask for a new code.": "錯誤次數太多，請重新索取驗證碼。",
   "Too many sign-in tries. Wait a few minutes and try again.": "登入嘗試次數過多，請過幾分鐘再試。",
   "We could not send the email right now. Try again in a few minutes.": "目前無法寄出信件，請過幾分鐘再試。",
+  // added 9 Dec 2026, still to be read by a native speaker
+  "This is a placeholder account of the pilot. It cannot sign in.": "這是試辦用的佔位帳號，無法登入。",
   "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJU team.":
     "你的帳號因為其他同學的檢舉而被停用。如果你認為這是誤會，請寫信給 BUJU 團隊。",
   "You are not a member of this group": "你不是這個小組的成員",
