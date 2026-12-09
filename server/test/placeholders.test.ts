@@ -166,6 +166,28 @@ describe("topping up the rooms", () => {
   });
 });
 
+describe("the evening matching with PILOT_PLACEHOLDERS=on", () => {
+  it("first tops up the rooms, so local students waiting without internationals get a group", async () => {
+    await localsWait("Night market", 4);
+    await localsWait("Café", 1, 5);
+
+    const summary = await runMatching(undefined, { placeholders: true });
+
+    expect(await prisma.groupMember.count({ where: { user: { studentType: "local" } } })).toBe(5);
+    expect(await prisma.user.count({ where: placeholderUsers })).toBe(4);
+    expect(summary.find((r) => r.room === "Night market")).toMatchObject({ waitingBefore: 6, groupsFormed: 1, stillWaiting: 0 });
+  });
+
+  it("adds no placeholder when the setting is off, which is the default", async () => {
+    await localsWait("Night market", 4);
+
+    await runMatching();
+
+    expect(await prisma.user.count({ where: placeholderUsers })).toBe(0);
+    expect(await prisma.groupMember.count()).toBe(0);
+  });
+});
+
 describe("the pilot numbers", () => {
   it("leave the placeholders out and say how many groups had one", async () => {
     await localsWait("Night market", 4);
