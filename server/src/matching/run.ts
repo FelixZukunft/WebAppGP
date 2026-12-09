@@ -1,6 +1,8 @@
 // Runs the matching against the database: reads everyone who is waiting, lets rules.ts form
 // the groups, and saves them. Called every evening at 20:00 (index.ts) or by hand: npm run match
 import { prisma } from "../db";
+import { env } from "../env";
+import { topUpPlaceholders } from "../pilot/placeholders";
 import type { FormedGroup, GroupNotifier } from "./notify";
 import { toCandidate } from "./candidate";
 import { formGroups } from "./rules";
@@ -23,9 +25,15 @@ let notifying: Promise<void> = Promise.resolve();
  *
  * With `notify`, the members of every new group are told by email. The emails go out after the groups are
  * saved and are not waited for: the caller (the outside timer has 30 seconds) gets its answer at once.
+ *
+ * With `placeholders` (PILOT_PLACEHOLDERS=on), the rooms where local students wait first get the placeholder
+ * internationals they need for a group (pilot/placeholders.ts).
  */
-export function runMatching(notify?: GroupNotifier): Promise<RoomSummary[]> {
-  running ??= matchAllRooms(notify).finally(() => {
+export function runMatching(
+  notify?: GroupNotifier,
+  { placeholders = env.pilotPlaceholders }: { placeholders?: boolean } = {},
+): Promise<RoomSummary[]> {
+  running ??= matchAllRooms(notify, placeholders).finally(() => {
     running = null;
   });
   return running;
@@ -36,7 +44,7 @@ export function notificationsSettled(): Promise<void> {
   return notifying;
 }
 
-async function matchAllRooms(notify?: GroupNotifier): Promise<RoomSummary[]> {
+async function matchAllRooms(notify: GroupNotifier | undefined, placeholders: boolean): Promise<RoomSummary[]> {
   const summaries: RoomSummary[] = [];
   const formed: FormedGroup[] = [];
   const rooms = await prisma.room.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
@@ -46,6 +54,11 @@ async function matchAllRooms(notify?: GroupNotifier): Promise<RoomSummary[]> {
     where: { status: "waiting", user: { suspendedAt: { not: null } } },
     data: { status: "cancelled" },
   });
+
+  if (placeholders) {
+    const added = (await topUpPlaceholders({ write: true })).filter((row) => row.adding > 0);
+    for (const row of added) console.log(`[pilot] ${row.adding} placeholder(s) added to ${row.room} for ${row.locals} local student(s)`);
+  }
 
   for (const room of rooms) {
     const requests = await prisma.matchRequest.findMany({

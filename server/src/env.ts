@@ -77,4 +77,7 @@ export const env = {
   adminStudentIds: adminList(process.env.ADMIN_STUDENT_IDS),
   // how many sign-in calls one address may make in 15 minutes
   signInLimit: Number(process.env.SIGN_IN_LIMIT ?? 10),
+  // PILOT_PLACEHOLDERS=on: right before each matching, rooms where local students wait get the placeholder
+  // internationals they need (pilot/placeholders.ts). Only for the pilot, and only while the locals know.
+  pilotPlaceholders: process.env.PILOT_PLACEHOLDERS === "on",
 };
