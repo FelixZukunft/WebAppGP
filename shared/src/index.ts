@@ -110,6 +110,21 @@ export function eveningsWaited(createdAt: Date, now: Date = new Date()): number 
   const runsUntil = (moment: Date) => Math.floor((moment.getTime() - matchingIntoUtcDay) / day);
   return Math.max(0, runsUntil(now) - runsUntil(createdAt));
 }
+/**
+ * The most recent 20:00 in Taipei at or before `now`: the evening whose matching is due. Until it has run,
+ * the server keeps trying (server/src/matching/evening.ts), for MATCHING_CATCH_UP_HOURS after it.
+ */
+export function lastMatchingMoment(now: Date = new Date()): Date {
+  const [hour, minute] = MATCHING_TIME.split(":").map(Number) as [number, number];
+  const day = 24 * 60 * 60 * 1000;
+  const matchingIntoUtcDay = ((hour - 8) * 60 + minute) * 60 * 1000; // Taipei is UTC+8 all year
+  return new Date(Math.floor((now.getTime() - matchingIntoUtcDay) / day) * day + matchingIntoUtcDay);
+}
+/**
+ * A matching that did not run at 20:00 (the server was asleep or restarting, a timer failed) is made up as soon
+ * as the server notices, but only until midnight; after that the students wait for the next evening.
+ */
+export const MATCHING_CATCH_UP_HOURS = 4;
 /** Until this hour (Taipei) a student who is still up may read "tonight" as the night that is ending. */
 export const NIGHT_ENDS_HOUR = 5;
 
@@ -575,6 +590,20 @@ export type AdminOverview = {
   blocks: number;
   rooms: { id: number; nameEn: string; active: boolean; waitingLocal: number; waitingInternational: number }[];
   recentActions: AdminActionEntry[];
+  /** the last evening matching the server ran by itself (20:00, or made up later that evening), if any */
+  lastEvening: EveningMatchingEntry | null;
+};
+
+export type EveningMatchingEntry = {
+  /** the 20:00 this run was for, ISO */
+  evening: string;
+  startedAt: string;
+  finishedAt: string | null;
+  /** who started it: "timer", "startup", "cron" */
+  trigger: string;
+  groupsFormed: number;
+  studentsMatched: number;
+  error: string | null;
 };
 
 export type AdminStudent = {

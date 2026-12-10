@@ -86,7 +86,27 @@ From now on, every push to `main` deploys again by itself.
    - URL: `https://<address>/api/cron/matching`
    - Schedule: every day at **20:00**, time zone **Asia/Taipei**
    - **Advanced**: request method **POST**, header `Authorization` with the value `Bearer <CRON_SECRET>` (the word Bearer, a space, the secret)
-   - Save, then **Test run**: the answer is a list of rooms (`"groupsFormed": 0` is fine while nobody waits).
+   - Save, then **Test run**: outside 20:00 to midnight the answer is `"status": "not_due"`, which proves the secret
+     works. Between 20:00 and midnight it is `"matched"` (with the rooms) or `"already_matched"`.
+5. **Check both jobs after saving.** On 9 Dec 2026 neither reached the server: it slept from 16:34 to 21:11 and the
+   20:00 matching was missed. In cron-job.org each job must be **enabled**, show time zone **Asia/Taipei**, and its
+   **History** must show recent runs with status 200. In Render's **Logs**, `==> Running 'npm start'` between
+   8:00 and 23:00 Taiwan time means the server had fallen asleep, so the keep-awake job is not working.
+
+### Backup timer: GitHub
+
+`.github/workflows/evening-matching.yml` wakes the server at 19:50 and asks for the matching at 20:02 and 20:30.
+In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, twice:
+`BUJU_URL` = `https://bujiu.onrender.com` and `CRON_SECRET` = the same value as on Render.
+Check it once with **Actions → Evening matching (backup timer) → Run workflow**.
+
+### Why the matching cannot be missed or run twice any more
+
+Every evening gets one row in the table `matching_runs` before its matching starts. The server checks every 30 seconds
+and right after it starts. cron-job.org and GitHub ask as well. Whoever comes first runs the matching, and the others
+only learn that it ran. A server that was asleep at 20:00 makes up the matching as soon as anything wakes it (a
+timer or a student opening the site), until midnight. A failed run is tried again every 2 minutes. The admin page
+shows the last evening matching: when it ran, what started it and how many groups it formed. Check it the morning after.
 
 ## 5. Check it like a real student
 
