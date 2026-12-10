@@ -285,6 +285,11 @@ export const ZH: Record<string, string> = {
   "We could not send the email right now. Try again in a few minutes.": "目前無法寄出信件，請過幾分鐘再試。",
   // added 9 Dec 2026, still to be read by a native speaker
   "This is a placeholder account of the pilot. It cannot sign in.": "這是試辦用的佔位帳號，無法登入。",
+  // added 10 Dec 2026, still to be read by a native speaker: why a button is off
+  "Type all 6 digits of the code first": "請先輸入完整的 6 位數驗證碼",
+  "Type the test code first": "請先輸入測試驗證碼",
+  "Choose what happened first": "請先選擇發生了什麼事",
+  "Type a language first": "請先輸入語言",
   "Your account is suspended after reports from other students. If you think this is a mistake, write to the BUJU team.":
     "你的帳號因為其他同學的檢舉而被停用。如果你認為這是誤會，請寫信給 BUJU 團隊。",
   "You are not a member of this group": "你不是這個小組的成員",

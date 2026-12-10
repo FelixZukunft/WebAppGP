@@ -4,7 +4,7 @@ import { REPORT_REASONS, type ReportReason } from "@buju/shared";
 import { useState, type ReactNode } from "react";
 import { ApiError, useBlock, useReport, useUnblock } from "../api";
 import { useLanguage, useT } from "../i18n";
-import { Button, Chip, ErrorNote } from "./ui";
+import { Button, Chip, ErrorNote, OffReason } from "./ui";
 
 export type SafetyTarget = {
   userId: number;
@@ -96,9 +96,14 @@ export function SafetySheet({ target, onClose }: { target: SafetyTarget; onClose
           {fieldError && <ErrorNote>{t(fieldError)}</ErrorNote>}
           {report.error && !fieldError && <ErrorNote>{t(report.error.message)}</ErrorNote>}
           <div className="mt-5 space-y-3">
-            <Button type="submit" disabled={!reason || report.isPending}>
+            <Button type="submit" disabled={!reason || report.isPending} aria-describedby={reason ? undefined : "report-reason-missing"}>
               {report.isPending ? t("Sending…") : t("Send report")}
             </Button>
+            {!reason && (
+              <OffReason id="report-reason-missing" className="-mt-1 text-center">
+                {t("Choose what happened first")}
+              </OffReason>
+            )}
             <Button type="button" variant="quiet" onClick={onClose}>
               {t("Cancel")}
             </Button>

@@ -21,7 +21,7 @@ import { Link } from "react-router";
 import { ApiError, useBlocks, useDeleteAccount, useOptions, useSaveProfile, useSignOut, useUnblock } from "../api";
 import { Sheet } from "../components/SafetySheet";
 import { ScreenTitle } from "../components/Shell";
-import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, SelectBox, Switch, TextInput } from "../components/ui";
+import { Avatar, Button, Chip, ErrorNote, Field, IconEye, IconLock, OffReason, SelectBox, Switch, TextInput } from "../components/ui";
 import { useLanguage, useT } from "../i18n";
 import { GOAL_LABEL, LEVEL_CEFR, LEVEL_LABEL, STUDENT_TYPE_LABEL, languageName } from "../labels";
 
@@ -351,30 +351,40 @@ function LanguagePicker(props: {
         {showAll ? t("Fewer languages") : t("More languages ({n})", { n: LANGUAGES.length - MAIN_LANGUAGE_COUNT })}
       </button>
       {typing ? (
-        <div className="flex w-full gap-2">
-          <TextInput
-            name={`otherLanguage-${props.kind}`}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addTyped();
-              }
-            }}
-            placeholder={t("Which language?")}
-            maxLength={30}
-            autoFocus
-            className="min-h-11 flex-1"
-          />
-          <button
-            type="button"
-            onClick={addTyped}
-            disabled={!typed.trim()}
-            className="min-h-11 rounded-[var(--radius-chip)] bg-ink px-4 text-[15px] font-semibold text-paper disabled:opacity-40"
-          >
-            {t("Add")}
-          </button>
+        <div className="w-full">
+          <div className="flex items-end gap-2">
+            {/* a label that stays when the student types (DESIGN.md rule 2), as in the meetup form */}
+            <label className="min-w-0 flex-1">
+              <span className="mb-1 block text-sm text-ink-soft">{t("Which language?")}</span>
+              <TextInput
+                name={`otherLanguage-${props.kind}`}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTyped();
+                  }
+                }}
+                maxLength={30}
+                autoFocus
+              />
+            </label>
+            <button
+              type="button"
+              onClick={addTyped}
+              disabled={!typed.trim()}
+              aria-describedby={typed.trim() ? undefined : `other-missing-${props.kind}`}
+              className="min-h-13 rounded-[var(--radius-chip)] bg-ink px-4 text-[15px] font-semibold text-paper disabled:opacity-40"
+            >
+              {t("Add")}
+            </button>
+          </div>
+          {!typed.trim() && (
+            <OffReason id={`other-missing-${props.kind}`} className="mt-1.5">
+              {t("Type a language first")}
+            </OffReason>
+          )}
         </div>
       ) : (
         <button
