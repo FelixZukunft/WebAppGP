@@ -21,9 +21,23 @@ vi.mock("../src/pilot/placeholders", async (original) => {
   };
 });
 
+// lets a test make the whole matching fail, as a lost database would
+const matchingTrouble = vi.hoisted(() => ({ on: false }));
+vi.mock("../src/matching/run", async (original) => {
+  const real = await original<typeof import("../src/matching/run")>();
+  return {
+    ...real,
+    runMatching: async (...args: Parameters<typeof real.runMatching>) => {
+      if (matchingTrouble.on) throw new Error("database gone");
+      return real.runMatching(...args);
+    },
+  };
+});
+
 beforeEach(resetDatabase);
 afterEach(() => {
   placeholderTrouble.on = false;
+  matchingTrouble.on = false;
   vi.useRealTimers();
 });
 afterAll(() => prisma.$disconnect());
@@ -123,9 +137,11 @@ describe("the evening matching", () => {
     await threeWaiting();
     const evening = taipei(9, 20, 0);
     await prisma.matchingRun.create({ data: { evening, trigger: "timer", startedAt: evening, error: "database gone" } });
-    expect((await matchIfDue(undefined, { trigger: "timer", now: new Date(evening.getTime() + RETRY_AFTER_FAILURE_MS - 1000) })).status).toBe(
-      "in_progress",
-    );
+    // during the pause every caller learns that tonight failed so far (not "in_progress": that read as fine)
+    expect(await matchIfDue(undefined, { trigger: "timer", now: new Date(evening.getTime() + RETRY_AFTER_FAILURE_MS - 1000) })).toMatchObject({
+      status: "retry_pending",
+      error: "database gone",
+    });
     expect((await matchIfDue(undefined, { trigger: "timer", now: new Date(evening.getTime() + RETRY_AFTER_FAILURE_MS) })).status).toBe("matched");
     const run = await prisma.matchingRun.findUniqueOrThrow({ where: { evening } });
     expect(run).toMatchObject({ attempts: 2, error: null });
@@ -182,6 +198,43 @@ describe("the address for cron-job.org and GitHub", () => {
       "not_due",
     );
     expect(await prisma.group.count()).toBe(0);
+  });
+});
+
+// cron-job.org and GitHub judge a call by its HTTP status alone, and only a failure sends their alert mail.
+// So a failed evening must not answer 200 (10 Dec 2026).
+describe("the timers' alerts", () => {
+  const cron = () => request(app).post("/api/cron/matching").set("Authorization", "Bearer test-cron-secret");
+
+  it("answers 500 when the matching this call ran fails", async () => {
+    await threeWaiting();
+    matchingTrouble.on = true;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(taipei(9, 20, 0, 3));
+    expect((await cron().expect(500)).body.data).toMatchObject({ status: "failed", error: "database gone" });
+  });
+
+  it("answers 500 while an earlier failure waits for its retry, whoever ran it", async () => {
+    // the server's own clock usually runs the matching first; a timer calling during the pause must still hear of it
+    await threeWaiting();
+    const evening = taipei(9, 20, 0);
+    await prisma.matchingRun.create({ data: { evening, trigger: "timer", startedAt: evening, error: "database gone" } });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(evening.getTime() + 60_000));
+    expect((await cron().expect(500)).body.data).toMatchObject({ status: "retry_pending", error: "database gone" });
+    expect(await prisma.group.count()).toBe(0);
+
+    vi.setSystemTime(new Date(evening.getTime() + RETRY_AFTER_FAILURE_MS));
+    expect((await cron().expect(200)).body.data.status).toBe("matched");
+  });
+
+  it("stays 200 while a run is really going on", async () => {
+    await threeWaiting();
+    const evening = taipei(9, 20, 0);
+    await prisma.matchingRun.create({ data: { evening, trigger: "timer", startedAt: evening } });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(evening.getTime() + 60_000));
+    expect((await cron().expect(200)).body.data.status).toBe("in_progress");
   });
 });
 
