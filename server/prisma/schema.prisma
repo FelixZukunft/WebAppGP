@@ -361,3 +361,19 @@ model MeetupResponse {
   @@id([meetupId, userId])
   @@map("meetup_responses")
 }
+
+// 18. matching_runs: one row per evening matching (20:00 Taipei). The row is taken before the matching starts,
+// so the server's own timer, cron-job.org, GitHub and a restart can never form the same evening twice, and a
+// missed evening is noticed and made up (server/src/matching/evening.ts). The admin page shows the last one.
+model MatchingRun {
+  id         Int       @id @default(autoincrement())
+  evening    DateTime  @unique // the 20:00 this run is for
+  trigger    String // "timer", "startup", "cron"
+  attempts   Int       @default(1)
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  summary    Json?
+  error      String?
+
+  @@map("matching_runs")
+}

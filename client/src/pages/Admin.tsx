@@ -1,7 +1,7 @@
 // The admin page of the BUJU team. Only students listed in ADMIN_STUDENT_IDS get here.
 // Six tabs: overview (numbers, run the matching), reports, students, groups, rooms, and the log
 // of every decision. Each decision can carry a note ("why"), which is kept in the log.
-import { REPORT_REASONS, type Me } from "@buju/shared";
+import { REPORT_REASONS, type EveningMatchingEntry, type Me } from "@buju/shared";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -134,6 +134,31 @@ function Badge({ children, tone = "soft" }: { children: ReactNode; tone?: "soft"
 
 // ---------- overview ----------
 
+const taipeiTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Whether the last evening matching ran by itself; so the team notices a missed evening the next morning. */
+function LastEvening({ run }: { run: EveningMatchingEntry | null }) {
+  if (!run) return <p className="mb-3 text-sm">Last evening matching: none yet.</p>;
+  const how = { timer: "server clock", startup: "made up when the server woke", cron: "outside timer" }[run.trigger] ?? run.trigger;
+  return (
+    <p className="mb-3 text-sm">
+      Last evening matching ({taipeiTime(run.evening)}, Taipei):{" "}
+      {run.finishedAt ? (
+        <>
+          <Badge tone="ok">ran</Badge> at {taipeiTime(run.finishedAt)} by the {how}, {run.groupsFormed} groups, {run.studentsMatched} students
+        </>
+      ) : run.error ? (
+        <>
+          <Badge tone="warn">failed</Badge> {run.error} (tried again every 2 minutes until midnight)
+        </>
+      ) : (
+        <Badge>running</Badge>
+      )}
+    </p>
+  );
+}
+
 function OverviewTab({ onOpenReports }: { onOpenReports: () => void }) {
   const overview = useAdmin<AdminOverview>("/overview");
   const run = useAdminAction<MatchingSummary>();
@@ -158,6 +183,7 @@ function OverviewTab({ onOpenReports }: { onOpenReports: () => void }) {
             <p className="mb-3 text-sm text-ink-soft">
               Runs by itself every evening at 20:00. A group needs 3 to 6 students with both local and international students.
             </p>
+            <LastEvening run={o.lastEvening} />
             <table className="mb-4 w-full text-left text-[15px]">
               <thead className="text-sm text-ink-soft">
                 <tr>

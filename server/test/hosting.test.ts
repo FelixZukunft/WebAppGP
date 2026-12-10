@@ -28,8 +28,9 @@ describe("hosting", () => {
     await threeWaiting();
     await request(app).post("/api/cron/matching").expect(404);
     await request(app).post("/api/cron/matching").set("Authorization", "Bearer wrong").expect(404);
+    // the right secret is let in; whether it matches depends on the hour (evening.test.ts)
     const res = await request(app).post("/api/cron/matching").set("Authorization", "Bearer test-cron-secret").expect(200);
-    expect(res.body.data).toContainEqual(expect.objectContaining({ room: "Night market", groupsFormed: 1 }));
+    expect(["not_due", "matched"]).toContain(res.body.data.status);
   });
 
   it("two matching runs at the same moment form each group once", async () => {

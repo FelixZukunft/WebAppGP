@@ -1,0 +1,38 @@
+# Backup timer for the 20:00 matching, next to cron-job.org (DEPLOY.md, step 4).
+# Render's free server sleeps; this wakes it and asks for tonight's matching. The server runs each evening once,
+# whoever asks first, so this can never form groups twice. GitHub may start scheduled jobs some minutes late;
+# that is fine, the server makes up a missed 20:00 until midnight.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   BUJU_URL     https://bujiu.onrender.com
+#   CRON_SECRET  the same value as CRON_SECRET on Render
+name: Evening matching (backup timer)
+
+on:
+  schedule:
+    - cron: "50 11 * * *" # 19:50 Taipei: wake the server before 20:00
+    - cron: "2 12 * * *" # 20:02 Taipei: tonight's matching
+    - cron: "30 12 * * *" # 20:30 Taipei: once more, in case the first call came too early or failed
+  workflow_dispatch: {}
+
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake the server and ask for tonight's matching
+        env:
+          BUJU_URL: ${{ secrets.BUJU_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BUJU_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Set the repository secrets BUJU_URL and CRON_SECRET (see DEPLOY.md, step 4)."
+            exit 1
+          fi
+          # a sleeping server needs up to a minute to wake
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 90 "$BUJU_URL/api/health"; then echo; break; fi
+            echo "not awake yet, try $i"; sleep 15
+          done
+          curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $CRON_SECRET" "$BUJU_URL/api/cron/matching"
+          echo

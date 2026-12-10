@@ -29,7 +29,7 @@ export const app = createApp({
 export async function resetDatabase(): Promise<void> {
   await prisma.$executeRawUnsafe(
     `TRUNCATE "meetup_responses", "meetup_votes", "meetup_options", "meetups", "admin_actions", "blocks", "reports", "messages", "group_members", "groups", "match_requests",
-              "user_interests", "user_languages", "users", "email_codes" RESTART IDENTITY CASCADE`,
+              "user_interests", "user_languages", "users", "email_codes", "matching_runs" RESTART IDENTITY CASCADE`,
   );
   sentCodes.clear();
   sentGroupMails.length = 0;

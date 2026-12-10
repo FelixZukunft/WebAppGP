@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../src/db";
 import { groupReadyMail, webhookMailer, type GroupReadyInfo, type Mailer } from "../src/mail";
 import { groupReadyNotifier } from "../src/matching/notify";
@@ -74,7 +74,13 @@ describe("group-ready email", () => {
 
   it("is sent when the outside timer starts the matching", async () => {
     await fourWaiting();
-    await request(app).post("/api/cron/matching").set("Authorization", "Bearer test-cron-secret").expect(200);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 9, 12, 0, 5))); // 20:00:05 in Taipei: the matching is due
+    try {
+      await request(app).post("/api/cron/matching").set("Authorization", "Bearer test-cron-secret").expect(200);
+    } finally {
+      vi.useRealTimers();
+    }
     await notificationsSettled();
     expect(sentGroupMails.map((mail) => mail.email).sort()).toEqual(["b10000001@ntu.edu.tw", "t10000002@ntu.edu.tw", "t10000003@ntu.edu.tw"]);
   });

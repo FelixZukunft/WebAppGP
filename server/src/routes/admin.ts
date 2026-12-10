@@ -24,6 +24,7 @@ import {
   type AdminActionEntry,
   type AdminGroup,
   type AdminOverview,
+  type EveningMatchingEntry,
   type AdminReport,
   type AdminRoom,
   type AdminStudent,
@@ -58,6 +59,21 @@ async function recentActions(take: number): Promise<AdminActionEntry[]> {
     note: row.note,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+
+async function lastEveningMatching(): Promise<EveningMatchingEntry | null> {
+  const run = await prisma.matchingRun.findFirst({ orderBy: { evening: "desc" } });
+  if (!run) return null;
+  const rooms = (Array.isArray(run.summary) ? run.summary : []) as { groupsFormed?: number; studentsMatched?: number }[];
+  return {
+    evening: run.evening.toISOString(),
+    startedAt: run.startedAt.toISOString(),
+    finishedAt: run.finishedAt?.toISOString() ?? null,
+    trigger: run.trigger,
+    groupsFormed: rooms.reduce((sum, room) => sum + (room.groupsFormed ?? 0), 0),
+    studentsMatched: rooms.reduce((sum, room) => sum + (room.studentsMatched ?? 0), 0),
+    error: run.error,
+  };
 }
 
 export function adminRoutes(notifyGroups?: GroupNotifier): Router {
@@ -100,6 +116,7 @@ export function adminRoutes(notifyGroups?: GroupNotifier): Router {
         waitingInternational: room.requests.filter((r) => r.user.studentType === "international").length,
       })),
       recentActions: await recentActions(8),
+      lastEvening: await lastEveningMatching(),
     };
     sendData(res, overview);
   });

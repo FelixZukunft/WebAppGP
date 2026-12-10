@@ -1,12 +1,10 @@
-// Starts the server and schedules the nightly matching.
-import { MATCHING_TIME } from "@buju/shared";
+// Starts the server and the clock of the nightly matching.
 import { createServer } from "node:http";
-import cron from "node-cron";
 import { createApp } from "./app";
 import { env } from "./env";
 import { createMailer } from "./mail";
 import { groupReadyNotifier } from "./matching/notify";
-import { runMatching } from "./matching/run";
+import { startEveningClock } from "./matching/evening";
 import { startRealtime } from "./realtime";
 
 const mailer = createMailer();
@@ -29,17 +27,7 @@ server.listen(env.port, () => {
   console.log(`BUJU server: http://localhost:${env.port}`);
 });
 
-// Every evening at 20:00 Taipei time: form groups from everyone who is waiting.
-const [hour, minute] = MATCHING_TIME.split(":");
-cron.schedule(
-  `${Number(minute)} ${Number(hour)} * * *`,
-  async () => {
-    try {
-      const summary = await runMatching(groupReadyNotifier(mailer));
-      console.log("[matching]", JSON.stringify(summary));
-    } catch (error) {
-      console.error("[matching] failed", error);
-    }
-  },
-  { timezone: "Asia/Taipei" },
-);
+// Every evening at 20:00 Taipei time: form groups from everyone who is waiting. The clock checks right after
+// the start and every 30 seconds, and makes up a missed 20:00 (server asleep or restarting) until midnight.
+// Each evening is matched once, whoever comes first: this clock, cron-job.org or GitHub (matching/evening.ts).
+startEveningClock(groupReadyNotifier(mailer));
