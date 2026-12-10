@@ -33,7 +33,9 @@ export type EveningOutcome =
   /** another call is matching this evening right now */
   | { status: "in_progress"; evening: string }
   /** this run failed; it is tried again */
-  | { status: "failed"; evening: string; error: string };
+  | { status: "failed"; evening: string; error: string }
+  /** an earlier run this evening failed and waits for its retry (RETRY_AFTER_FAILURE_MS) */
+  | { status: "retry_pending"; evening: string; error: string };
 
 /** Runs tonight's matching if it is due and has not run yet. Safe to call as often as one likes. */
 export async function matchIfDue(
@@ -45,6 +47,7 @@ export async function matchIfDue(
   if (now.getTime() - eveningAt.getTime() >= MATCHING_CATCH_UP_HOURS * HOUR) return { status: "not_due", evening };
 
   const claim = await claimEvening(eveningAt, trigger, now);
+  if (typeof claim === "object") return { ...claim, evening };
   if (claim !== "claimed") return { status: claim, evening };
 
   try {
@@ -64,7 +67,11 @@ export async function matchIfDue(
 }
 
 /** Takes the evening's row. Only one caller can: the row is unique per evening, and taking it over needs the old start time. */
-async function claimEvening(evening: Date, trigger: EveningTrigger, now: Date): Promise<"claimed" | "already_matched" | "in_progress"> {
+async function claimEvening(
+  evening: Date,
+  trigger: EveningTrigger,
+  now: Date,
+): Promise<"claimed" | "already_matched" | "in_progress" | { status: "retry_pending"; error: string }> {
   try {
     await prisma.matchingRun.create({ data: { evening, trigger, startedAt: now } });
     return "claimed";
@@ -75,7 +82,7 @@ async function claimEvening(evening: Date, trigger: EveningTrigger, now: Date): 
   if (row.finishedAt) return "already_matched";
   const since = now.getTime() - row.startedAt.getTime();
   const retry = row.error !== null ? since >= RETRY_AFTER_FAILURE_MS : since >= STALE_AFTER_MS;
-  if (!retry) return "in_progress";
+  if (!retry) return row.error !== null ? { status: "retry_pending", error: row.error } : "in_progress";
   const { count } = await prisma.matchingRun.updateMany({
     where: { evening, startedAt: row.startedAt, finishedAt: null },
     data: { trigger, startedAt: now, attempts: { increment: 1 }, error: null },
@@ -92,6 +99,8 @@ export function describeOutcome(outcome: EveningOutcome): string {
     }
     case "failed":
       return `evening ${outcome.evening} FAILED, will try again: ${outcome.error}`;
+    case "retry_pending":
+      return `evening ${outcome.evening} failed so far, the next try comes shortly: ${outcome.error}`;
     default:
       return `evening ${outcome.evening}: ${outcome.status}`;
   }
