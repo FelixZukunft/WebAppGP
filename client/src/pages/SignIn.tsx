@@ -5,7 +5,7 @@ import { NTU_EMAIL_DOMAIN, studentIdSchema } from "@buju/shared";
 import { useState, type FormEvent } from "react";
 import { useRequestCode, useSignIn } from "../api";
 import { NameZh } from "../components/Logo";
-import { Button, Contours, ErrorNote, Field, TextInput } from "../components/ui";
+import { Button, Contours, ErrorNote, Field, OffReason, TextInput } from "../components/ui";
 import { LanguageSwitch, useT } from "../i18n";
 
 export function SignIn() {
@@ -14,6 +14,8 @@ export function SignIn() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [testAccount, setTestAccount] = useState(false);
   const [inputError, setInputError] = useState<string | null>(null);
+  // a test account's code is one digit; a real one has six
+  const codeMissing = testAccount ? code.length === 0 : code.length !== 6;
   const requestCode = useRequestCode();
   const signIn = useSignIn();
   const t = useT();
@@ -106,9 +108,14 @@ export function SignIn() {
               />
             </Field>
             {signIn.error && <ErrorNote>{t(signIn.error.message)}</ErrorNote>}
-            <Button type="submit" disabled={(testAccount ? code.length === 0 : code.length !== 6) || signIn.isPending}>
+            <Button type="submit" disabled={codeMissing || signIn.isPending} aria-describedby={codeMissing ? "code-missing" : undefined}>
               {signIn.isPending ? t("Checking…") : t("Sign in")}
             </Button>
+            {codeMissing && (
+              <OffReason id="code-missing" className="-mt-2 text-center">
+                {testAccount ? t("Type the test code first") : t("Type all 6 digits of the code first")}
+              </OffReason>
+            )}
             <Button
               type="button"
               variant="quiet"
