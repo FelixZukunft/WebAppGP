@@ -212,6 +212,14 @@ async function main(): Promise<void> {
     const found = await glyphs();
     if (found.length > 0) throw new Error(`${where}: a character stands where an icon is drawn elsewhere: ${found.join(" | ")}`);
   };
+  /** A button that is off says why (DESIGN.md rule 3); the line goes once the button is on again. */
+  const textGone = async (text: string) => {
+    for (let i = 0; i < 40; i++) {
+      if (!(await b.hasText(text))) return;
+      await sleep(100);
+    }
+    throw new Error(`"${text}" is still on the screen`);
+  };
 
   // The run reports the Mac's browser; these are what the phones of the pilot report.
   const RUN_AGENT = await b.eval<string>("navigator.userAgent");
@@ -325,6 +333,20 @@ async function main(): Promise<void> {
 
   const code = await loginCodeFor(ME);
 
+  await check("Sign in is off until all 6 digits are typed, and says so", async () => {
+    await b.waitForText("Type all 6 digits of the code first");
+    await shot("01b-code-not-typed");
+    await b.click("中文");
+    await b.waitForText("請先輸入完整的 6 位數驗證碼");
+    await shot("01c-code-not-typed-zh");
+    await b.click("English");
+    await b.waitForText("Type all 6 digits of the code first");
+    await b.type('input[name="code"]', "123");
+    await b.waitForText("Type all 6 digits of the code first");
+    await b.type('input[name="code"]', "123456");
+    await textGone("Type all 6 digits of the code first");
+  });
+
   await check("a wrong code is refused and says how many tries are left", async () => {
     await b.type('input[name="code"]', code === "000000" ? "111111" : "000000");
     await b.click("Sign in");
@@ -358,7 +380,15 @@ async function main(): Promise<void> {
     await b.click("More languages", "I am learning");
     await b.click("Cantonese", "I am learning");
     await b.click("Other…", "I am learning");
+    await b.waitForText("Type a language first");
+    await shot("03b-other-language", true);
+    await b.click("中文");
+    await b.waitForText("請先輸入語言");
+    await shot("03c-other-language-zh", true);
+    await b.click("English");
+    await b.waitForText("Type a language first");
     await b.type('input[name="otherLanguage-learning"]', "Amis");
+    await textGone("Type a language first");
     await b.click("Add", "I am learning");
     await b.waitForText("What I want from Amis");
     await b.eval(`(() => { const el = document.querySelector('select[name="level-zh"]');
@@ -797,7 +827,10 @@ async function main(): Promise<void> {
     await b.waitForText("Report this message");
     await b.click("Report this message");
     await b.waitForText("What happened?");
+    await b.waitForText("Choose what happened first");
+    await shot("15a-report-no-reason");
     await b.click("Spam, ads or a scam");
+    await textGone("Choose what happened first");
     await b.type('textarea[name="details"]', "Just testing the report");
     await shot("15-report");
     await b.click("Send report");

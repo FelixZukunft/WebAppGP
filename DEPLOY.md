@@ -88,6 +88,9 @@ From now on, every push to `main` deploys again by itself.
    - **Advanced**: request method **POST**, header `Authorization` with the value `Bearer <CRON_SECRET>` (the word Bearer, a space, the secret)
    - Save, then **Test run**: outside 20:00 to midnight the answer is `"status": "not_due"`, which proves the secret
      works. Between 20:00 and midnight it is `"matched"` (with the rooms) or `"already_matched"`.
+   - **Notifications**: turn on the mail for a failed run, after 1 failure. While tonight's matching has failed the
+     address answers HTTP 500 (`"failed"`, or `"retry_pending"` while the server waits to try again, each with the
+     error), so cron-job.org counts the run as failed and mails. The GitHub backup fails the same way.
 5. **Check both jobs after saving.** On 9 Dec 2026 neither reached the server: it slept from 16:34 to 21:11 and the
    20:00 matching was missed. In cron-job.org each job must be **enabled**, show time zone **Asia/Taipei**, and its
    **History** must show recent runs with status 200. In Render's **Logs**, `==> Running 'npm start'` between

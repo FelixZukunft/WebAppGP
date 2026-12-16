@@ -41,7 +41,7 @@ The browser run counts rules 2, 3, 9, 10 and 13 on every screen and fails when o
 2. **A field has a label above it that stays when the student types.** A placeholder is an example, never the
    only label, and it fits its field at 390px. Use `Field`, or a small label as in the meetup form. One exception:
    the chat's writing box, whose label is for screen readers.
-3. **A button that is off says why**, in a quiet line beside it or as its title. A button that is only waiting
+3. **A button that is off says why**, in a quiet line beside it (`OffReason`) or as its title. A button that is only waiting
    for the server changes its words instead ("Joining…").
 4. **An error says what to do next**, not only what went wrong.
 5. **An empty list says what will fill it** and offers the way there ("No group yet" with "Find a group").
@@ -77,7 +77,7 @@ that table on 2 Dec 2026, main `473cfbf9`. What a script cannot count was judged
 ### 3a. Behaviour: what was open, and what is left
 
 The first measure, on 1 Dec 2026, found the points below. All but the last two were closed the same night
-(pull requests 15 and 16), and the browser run now holds them at zero.
+(pull requests 15 and 16), the three silent buttons on 10 Dec, and the browser run now holds them at zero.
 
 | found on 1 Dec | now |
 |---|---|
@@ -89,7 +89,7 @@ The first measure, on 1 Dec 2026, found the points below. All but the last two w
 | the browser's own arrow on a list, 4px from the border | `SelectBox` with a drawn arrow |
 | "Open group chat" under the whole member list | right under the head of the card |
 | a page reached by a link opened where the last page was scrolled to (the groups page at 380px) | `ScrollKeeper` |
-| read from the code, not reached by the run: "Send report" without a reason, "Sign in" with fewer than 6 digits and "Add" without a language are off without a word | open |
+| read from the code, not reached by the run: "Send report" without a reason, "Sign in" with fewer than 6 digits and "Add" without a language are off without a word | a quiet line under each says why (`OffReason`); the run now stops at all three, and the field for another language got its label |
 | a fixed meetup cannot be moved: the proposer calls it off and the group plans again | open; a feature, not a matter of looks |
 
 ### 3b. The rule sheets, point by point
@@ -143,7 +143,7 @@ those are named in section 4.
 | 6 | Selected states | Yes (section 2, rule 7). |
 | 7 | Separate destructive actions | Leaving a group and deleting the account ask first. Deleting uses the lantern colour, which is also the colour of every main action. |
 | 8 | Empty states teach | Yes: "No group yet", the hello note of an empty chat. |
-| 9 | Explain disabled buttons | "Send" does; three more are open (3a). |
+| 9 | Explain disabled buttons | Yes: "Send" as its title, "Sign in", "Send report" and "Add" in a quiet line under them. |
 | 10 | Readable line length | Yes, no line over 75 characters. |
 
 **"10 design tips", second list** (1 Dec, motion), **"9 tricks"** (1 Dec) and **"20 things to look less AI-made"**

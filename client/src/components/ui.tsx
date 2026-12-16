@@ -58,6 +58,18 @@ export function Field(props: { label: string; hint?: string; error?: string; chi
   );
 }
 
+/**
+ * The quiet line that says why a button is off because something is missing (DESIGN.md rule 3). A title alone
+ * shows on no phone. Give the button `aria-describedby={id}` while it is off, so a screen reader says it too.
+ */
+export function OffReason({ id, className = "", children }: { id: string; className?: string; children: ReactNode }) {
+  return (
+    <p id={id} className={`text-sm text-ink-soft ${className}`}>
+      {children}
+    </p>
+  );
+}
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="mt-2 text-sm font-medium text-lantern-dark">

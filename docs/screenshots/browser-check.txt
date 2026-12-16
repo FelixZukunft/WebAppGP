@@ -5,6 +5,7 @@ ok    BUJU can sit on a home screen: a manifest with its name, its own window an
 ok    the sign-in screen loads
 ok    something that is not a student ID is refused before anything is sent
 ok    a student ID gets a code, sent to the NTU address
+ok    Sign in is off until all 6 digits are typed, and says so
 ok    a wrong code is refused and says how many tries are left
 ok    the right code signs in and leads to the empty profile
 ok    an empty profile is not saved, and every missing field is named
@@ -53,4 +54,4 @@ ok    a phone set to Chinese opens in Chinese, and the student's own choice wins
 ok    a test account signs in with its one-digit code and no email
 ok    no errors in the browser console
 
-54 checks passed
+55 checks passed
