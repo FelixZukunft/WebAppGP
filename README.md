@@ -175,4 +175,5 @@ All addresses start with `/api`. Every answer is `{ "data": ... }` or `{ "error"
 
 ## Documents
 
-The milestone reports are in the top folder of this repo (`MS1_…`, `MS2_…`).
+The milestone reports are in `reports/` (`MS1/`, `MS2/`, `MS3/`, and the report figures in `figures/`).
+The slides are in `presentations/`: the rehearsal of 9 December (`BUJU_Rehearsal_MS4.pptx`) and the final presentation of 23 December (`BUJU_Final_with-videos.pptx`).

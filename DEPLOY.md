@@ -114,7 +114,7 @@ shows the last evening matching: when it ran, what started it and how many group
 ## 5. Check it like a real student
 
 - Open the address on your phone, sign in with your NTU student ID; the code arrives by email.
-- Ask someone **outside the team** to do the same (acceptance criterion in `MS3_checklist.md`).
+- Ask someone **outside the team** to do the same (acceptance criterion in `reports/MS3/MS3_checklist.md`).
 - As an admin, open Profile → Admin page, and press "Run the matching now" once a few students wait.
 - After the matching, every member of a new group gets the email "Your BUJU group is ready" with a link to the groups page.
   The link uses the address Render gives the service (`RENDER_EXTERNAL_URL`); set `PUBLIC_URL` only for an own domain.
