@@ -4,6 +4,17 @@ BUJU matches local and international NTU students into small groups (3 to 6) bas
 
 Team J, Web Application Programming (IM5068), National Taiwan University, fall 2026.
 
+**Live:** https://bujiu.onrender.com. Signing in there needs an NTU student ID (the code goes to the NTU mailbox). To try every screen without one, run it locally with the test accounts (see "Run it").
+
+| Team | Role |
+|---|---|
+| 姜宇紘 (Louis) | QA/QC, Chinese word list, safety |
+| Felix Zukunft | back end, chat, login mail, hosting |
+| Dustin Nothwang | front end, matching |
+| 李汪函 (Joanna) | project manager, project plan |
+
+All four of us worked out the screens and the decisions behind them.
+
 ## What runs today
 
 | Function | State |
@@ -27,7 +38,7 @@ Team J, Web Application Programming (IM5068), National Taiwan University, fall 2
 | BUJU's name and mark on top of every page, on the sign-in screen and as the home-screen icon: a question mark with a lantern for its dot (`client/src/components/Logo.tsx`, `client/icon/app-icon.svg`) | runs |
 | English/Chinese switch on every student screen (sign-in and profile page); a phone set to Chinese starts in Chinese; the admin page stays English | runs; the Chinese of the screens was read and corrected by Chiang on 29 Nov 2026, the word list is still under review, and the texts added on 1 Dec (invitation, day and time of a meetup) are still to be read |
 
-Checked by 139 automated tests against a real PostgreSQL database and by a browser run of 54 steps (see "Tests").
+Checked by 165 automated tests against a real PostgreSQL database and by a browser run of 55 steps (see "Tests").
 
 <p>
   <img src="docs/screenshots/01-sign-in.png" width="190" alt="Sign-in screen">
@@ -44,7 +55,7 @@ You need Node.js 22 or newer and Docker.
 cp .env.example .env      # then put a long random string into SESSION_SECRET
 npm install
 npm run db:up             # PostgreSQL 16 in Docker
-npm run db:migrate        # creates the seventeen tables
+npm run db:migrate        # creates the eighteen tables
 npm run db:seed           # fills the interests and the starter rooms
 npm run dev               # API on http://localhost:3000, website on http://localhost:5173
 ```
@@ -67,8 +78,8 @@ on the team's Gmail account (login emails) and cron-job.org (the 20:00 matching)
 ## Tests
 
 ```bash
-npm test                  # 139 tests: the API against a real test database, and the matching rules
-npm run check:browser     # 54 steps in a real headless Chrome; needs Google Chrome
+npm test                  # 165 tests: the API against a real test database, and the matching rules
+npm run check:browser     # 55 steps in a real headless Chrome; needs Google Chrome
 npm run check:i18n        # every sentence of the website has a Chinese text in client/src/zh.ts
 npm run icons             # draws the home-screen icons (client/public/*.png) from client/icon/app-icon.svg
 npm run simulate          # measures the matching on made-up rooms (no database): fit of the groups and time
@@ -127,7 +138,7 @@ for 3,000 students; it now keeps each student's fit to each group up to date and
 ```
 shared/   what both sides agree on: fixed lists, input rules (Zod), the shapes of the API answers
 server/   Node.js + Express + Prisma
-  prisma/schema.prisma      the seventeen tables
+  prisma/schema.prisma      the eighteen tables
   src/routes/               one file per area: signIn, me, rooms, invitations, groups, messages, safety, meetups, admin, system
   src/matching/rules.ts     the matching rules as plain functions (no database)
   src/matching/run.ts       reads who is waiting, forms the groups, saves them
