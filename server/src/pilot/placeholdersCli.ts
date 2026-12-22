@@ -1,13 +1,16 @@
-// npm run placeholders [-- --add | --stop]: placeholder internationals for the pilot (see placeholders.ts).
+// npm run placeholders [-- --add | --stop | --leave]: placeholder internationals for the pilot (see placeholders.ts).
 // Without an option it only shows what --add would do.
 import { prisma } from "../db";
-import { stopPlaceholders, topUpPlaceholders } from "./placeholders";
+import { leavePlaceholders, stopPlaceholders, topUpPlaceholders } from "./placeholders";
 
 const args = process.argv.slice(2);
 
-if (args.includes("--stop")) {
+if (args.includes("--leave")) {
+  const left = await leavePlaceholders();
+  console.log(`${left} placeholder group membership(s) ended. The groups and their real students stay.`);
+} else if (args.includes("--stop")) {
   const ended = await stopPlaceholders();
-  console.log(`${ended} waiting placeholder request(s) ended. Placeholders already in a group stay there.`);
+  console.log(`${ended} waiting placeholder request(s) ended. Placeholders already in a group stay there (--leave takes them out).`);
 } else {
   const write = args.includes("--add");
   const rows = await topUpPlaceholders({ write });

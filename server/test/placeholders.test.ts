@@ -10,7 +10,13 @@ import { notificationsSettled, runMatching } from "../src/matching/run";
 import { formGroups, type Candidate } from "../src/matching/rules";
 import { drawProfile, seededRandom } from "../src/matching/simulate";
 import { pilotNumbers } from "../src/pilot/numbers";
-import { placeholderProfile, placeholdersNeeded, stopPlaceholders, topUpPlaceholders } from "../src/pilot/placeholders";
+import {
+  leavePlaceholders,
+  placeholderProfile,
+  placeholdersNeeded,
+  stopPlaceholders,
+  topUpPlaceholders,
+} from "../src/pilot/placeholders";
 import { app, resetDatabase, roomId, sentCodes, signInWithProfile } from "./helpers";
 
 beforeEach(resetDatabase);
@@ -163,6 +169,27 @@ describe("topping up the rooms", () => {
 
     expect(await stopPlaceholders()).toBe(1);
     expect(await prisma.matchRequest.count({ where: { status: "waiting", user: placeholderUsers } })).toBe(0);
+  });
+
+  it("takes them out of every group they are in on request, and the real students and their chat stay", async () => {
+    const id = await roomId("Night market");
+    const viewer = await signInWithProfile("b20000001", { displayName: "Local 1" });
+    await viewer.post(`/api/rooms/${id}/requests`).send({}).expect(201);
+    await localsWait("Night market", 3, 2);
+    await topUpPlaceholders({ write: true });
+    await runMatching();
+    const names = async () =>
+      (await viewer.get("/api/groups").expect(200)).body.data.flatMap((g: { members: { displayName: string }[] }) =>
+        g.members.map((m) => m.displayName),
+      );
+    expect((await names()).some((n: string) => n.includes("(test)"))).toBe(true);
+    const groupsBefore = (await viewer.get("/api/groups").expect(200)).body.data.length;
+
+    expect(await leavePlaceholders()).toBe(await prisma.user.count({ where: placeholderUsers }));
+    expect((await names()).some((n: string) => n.includes("(test)"))).toBe(false);
+    expect((await viewer.get("/api/groups").expect(200)).body.data.length).toBe(groupsBefore);
+    expect(await prisma.groupMember.count({ where: { user: { studentType: "local" }, leftAt: null } })).toBe(4);
+    expect(await leavePlaceholders()).toBe(0); // a second run changes nothing
   });
 });
 
