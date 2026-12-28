@@ -5,6 +5,7 @@
 //   npm run placeholders              shows per room how many would be added; changes nothing
 //   npm run placeholders -- --add     adds them (before the matching at 20:00)
 //   npm run placeholders -- --stop    takes every placeholder out of the rooms again
+//   npm run placeholders -- --leave   takes every placeholder out of the groups it is in (after the pilot)
 //
 // The local students are told before they join that some international profiles are placeholders run by
 // the team and will not answer. A placeholder has "(test)" in its name and a student ID that no NTU student
@@ -150,6 +151,19 @@ export async function stopPlaceholders(): Promise<number> {
   const { count } = await prisma.matchRequest.updateMany({
     where: { status: "waiting", user: placeholderUser },
     data: { status: "cancelled" },
+  });
+  return count;
+}
+
+/**
+ * Takes every placeholder out of the groups it is in, as if it had left them (after the pilot). The group page
+ * shows only members who have not left, so the "(test)" profiles disappear there; the real students, the group
+ * and its chat stay. Returns how many group memberships ended. Running it again changes nothing.
+ */
+export async function leavePlaceholders(): Promise<number> {
+  const { count } = await prisma.groupMember.updateMany({
+    where: { leftAt: null, user: placeholderUser },
+    data: { leftAt: new Date() },
   });
   return count;
 }
